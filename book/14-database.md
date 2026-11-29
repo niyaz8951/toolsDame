@@ -7,13 +7,13 @@ The database is the wall. Everything else on the site is convenience.
 - All real data is in other schemas (`core`, and one per tool). The site's database roles (`anon`, `authenticated`) have no right to enter those schemas or touch their tables.
 - A visitor who is not signed in can run exactly one function, `dame_site_info`.
 
-So the complete list of things the internet can ask this database to do is a list of 71 named functions. That list is in the access chapter.
+So the complete list of things the internet can ask this database to do is a list of 76 named functions. That list is in the access chapter.
 
 ## The rules every function follows
 1. `security definer`: it runs with the rights of its owner, not of the caller. That is the only way anything reaches a table.
 2. `set search_path = ''`: every name inside is written in full (`core.profiles`, `pg_catalog.now()`), so nobody can slip a look-alike table or function in front of the real one.
 3. The first thing it does is a `core.require_*` check. Before that line, nothing has been read.
-4. `revoke ... from public, anon`; then `grant execute ... to authenticated`, function by function. `db/10_rights.sql` (and every `db/upgrade*.sql`) sets these rights again for **all** `dame_*` functions, so a new function can never be left open by forgetting.
+4. `revoke ... from public, anon`; then `grant execute ... to authenticated`, function by function. `db/09_rights.sql` (and every `db/upgrade*.sql`) sets these rights again for **all** `dame_*` functions, so a new function can never be left open by forgetting.
 5. Values from the caller are passed as parameters, never glued into SQL text.
 
 ## Row security
@@ -37,7 +37,7 @@ A space id and a tool id together may have 59 characters, because a schema name 
 - The page reads the code to decide what to do (for example: back to the start page) and shows the sentence to the person as written. No technical text reaches a person.
 
 ## How the database is changed
-- **The whole database is in one folder, `db/`, once**: the 16 tables in their final form and the 123 functions once each, sorted by subject (base, tables, access, people, spaces and tools, releases, data, quotas, rights). There is no second copy and no chain of step files.
+- **The whole database is in one folder, `db/`, once**: the 18 tables in their final form and the 129 functions once each, sorted by subject (base, tables, access, people, spaces and tools, releases, data, quotas, rights). There is no second copy and no chain of step files.
 - `install.sql` builds an empty database in one transaction: it finishes completely or changes nothing, and it refuses to run where the database already exists.
 - `check.sql` asks any database one question: is it this final version? One row, yes or no. It is how the owner checks the live demo and how IT checks its copy.
 - A change to a database in use comes as one file, `db/upgrade.sql`, holding only the change. The owner reads it, pastes it into the SQL editor and runs it; nobody else pastes SQL, ever. The next delivery removes it, so `db/` always shows the final state.

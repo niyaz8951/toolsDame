@@ -2,6 +2,23 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-29 - Back to the basics: Relay parked; a tool shared with a second space
+Changed (owner: "planning Relay at this early stage before site approval was overkill; keep the site basic till IT approval").
+- **Relay is out of the site.** Gone: `relay.html`, My work and the chain on the hub, tools on the chain, the Relay help page and book chapter, `db/09_relay.sql`. The hub shows My shortcuts and Spaces. Everything is kept under the git tag `relay-parked`.
+- Kept: My shortcuts, the delivery stamp, the clean-up.
+New (owner: "ability to share one department's tile to another department, so one tile can appear in two spaces with the same data").
+- **Share a tool with another space.** Space admin > press the tool's tile > "Share with another space": pick the space and what everyone there may do (read, or also add rows) > Share. The tile shows in the other space marked "Shared by <space>". It is the same tool with the same rows: nothing is copied.
+- Who shares: an admin of the tool's own space, or IT. "Let them add rows" / "Make it read only" changes the level; "End share" ends it. Nothing is deleted.
+- The other space: its admin sees "Tools of other spaces shown here" and can take a tile out. Nobody there can change the tool.
+- The tool's admin page says under Access which spaces it is also shown in.
+- Database: new table `core.tool_shares`; new `core.share_rank`, `core.tool_shares_json`, `dame_tool_share_set`, `dame_tool_share_end`; `core.named_tool_level`, `core.tool_remove`, `dame_space_get`, `dame_space_delete`, `dame_space_admin_get`, `dame_tool_admin_get` know about shares. `db/10_rights.sql` is `db/09_rights.sql` again (unchanged). `db/check.sql` has the new fingerprint.
+- `db/upgrade.sql` for the live project: removes Relay (its sample flows and items are deleted), adds shared tools, adds shortcuts if missing. Tried on databases rebuilt from the two Relay deliveries: both end as the final version.
+- Tests: new `tests/sql/shares_test.sql` (109 cases) and `tests/browser/shares.mjs` (35 checks at each width); the Relay tests are gone. All 15 SQL files pass twice (1,455 cases); phase0 and the eight browser tests pass.
+- Site book: "How the site is organised" (one tool in two spaces), "Who can give what to whom" (the share in the table, two new cases), access, security, status, notes; the Relay chapter is removed; numbers brought up to date (76 functions, 1,455 database cases). `docs/ROADMAP.md` rewritten: basics now, Relay after approval.
+
+Files: `hub.html`, `pages/hub.js`, `pages/space.js`, `pages/admin-space.js`, `admin/space.html`, `pages/admin-tool.js`, `admin/tool.html`, `kit/v1/shell.js`, `kit/v1/shell.css`, `db/02_tables.sql`, `db/03_access.sql`, `db/05_spaces_tools.sql`, `db/09_rights.sql` (renamed), `db/install.sql`, `db/check.sql`, `db/upgrade.sql`, `db/README.md`, `help/`, `book/`, `docs/`, `tests/`; removed: `relay.html`, `pages/relay.js`, `pages/relay.css`, `help/relay.md`, `book/28-relay.md`, `db/09_relay.sql`, `tests/sql/relay_test.sql`, `tests/browser/relay.mjs`.
+SQL to paste: `db/upgrade.sql` (the security check must show no rows; the last result must say yes).
+
 ## 2026-11-27 - Clean-up: one set of shared parts, one place for the address
 Changed (owner: "keep modular and clean implementation"). Nothing a person sees or does changes; no right, no SQL.
 - **Shared parts in `kit/v1/shell.js`:** `dialog` (the window over a page), `tile`, `textField`, `fact`, `slug`. The seven windows that were built by hand (a person, a space, a quota, "New user" on IT admin; a tool on space admin; the review window of a tool's tables; Relay's three windows) and the six kinds of tile (hub, space, IT spaces, IT quotas, space admin tools, Relay flows) now come from them. The pages lost about 230 lines of repeated code and `shell.js` gained the 110 they now share; every window closes the same way (Escape, Close, a press outside where nothing typed can be lost) and gives the focus back to the tile it came from.

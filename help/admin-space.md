@@ -1,10 +1,12 @@
 # Space admin
 
 1. **Add a tool.** Press "Add a tool": name, short id (permanent), icon, colour, who may open it. For the icon pick one of the pictures, or type one or two letters.
-2. **A tool is a tile.** Press its tile to open it. There, and only there: "Build and access", its name and look, its managers, switch off, delete. Press Done to close.
+2. **A tool is a tile.** Press its tile to open it. There, and only there: "Build and access", its name and look, its managers, share with another space, switch off, delete. Press Done to close.
 3. **Access.** Give or take a level per person: read, contribute, edit, approve.
-4. **Admins.** Add or remove admins of this space. The last admin cannot be removed.
-5. **Quota.** What this space uses of the database and what IT allows: rows in the whole space, tools in the space, tables in one tool, columns in one table. From four fifths used the page warns you. When the rows are used up the tools still read, change and delete, but take no new row: delete rows nobody needs, or write the numbers you need and a sentence why under **Ask IT for more**. IT's answer shows on the same part.
-6. **Ideas.** Answer ideas posted on this space; set New, Planned, Done or Declined.
+4. **Share a tool with another space.** In the tool's window: "Share with another space", pick the space, pick what everyone there may do (read, or also add rows), press Share. The tile then shows in both spaces. It stays one tool with one database: both departments see the same rows. The other space cannot change the tool. "End share" takes the tile away there; nothing is deleted. Rows the other space adds count in your quota.
+   **Tools of other spaces shown here** lists what other departments share with your space. You can take such a tile out of your space.
+5. **Admins.** Add or remove admins of this space. The last admin cannot be removed.
+6. **Quota.** What this space uses of the database and what IT allows: rows in the whole space, tools in the space, tables in one tool, columns in one table. From four fifths used the page warns you. When the rows are used up the tools still read, change and delete, but take no new row: delete rows nobody needs, or write the numbers you need and a sentence why under **Ask IT for more**. IT's answer shows on the same part.
+7. **Ideas.** Answer ideas posted on this space; set New, Planned, Done or Declined.
 
 How to make a tool, step by step: `kit/tool-guide.md`. You never need SQL or a repo.

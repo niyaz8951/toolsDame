@@ -5,7 +5,9 @@
  * each button calls one dame_* function and then reloads, so the page shows
  * what the database holds; deleting a tool needs its id typed in full.
  * Tools: the page shows "Add a tool" and one tile per tool; a tool is
- * changed or deleted only inside the window its tile opens.
+ * changed, shared with another space or deleted only inside the window its
+ * tile opens. A shared tool stays one tool with one database; the page only
+ * asks the database to show its tile in the other space too.
  */
 (function () {
   'use strict';
@@ -51,6 +53,8 @@
   }
 
   var tools = [];
+  var others = [];        // the other spaces, to share a tool with
+  var SHARE = { read: 'can read', contribute: 'can read and add rows' };
   var newIcon = null;     // the icon chooser of "Add a tool"
   var spaceIcon = null;   // the icon chooser of the space's own tile
   var win = null;   // the open tool window, or null
@@ -61,7 +65,7 @@
       name: t.name, icon: t.icon, letter: (t.name.trim().charAt(0) || 'T').toUpperCase(), colour: t.colour,
       off: !t.active, data: { tool: t.id },
       text: t.open_to_space ? 'Open to the space' : (t.people + (t.people === 1 ? ' person' : ' people') + ' named'),
-      pills: [!t.active && 'Switched off'],
+      pills: [!t.active && 'Switched off', (t.shares || []).length && 'Shared with ' + (t.shares.length === 1 ? t.shares[0].name : t.shares.length + ' spaces')],
       onClick: function () { openTool(t.id); }
     });
   }
@@ -148,6 +152,8 @@
       inTool('dame_tool_manager_add', { p_space: space, p_tool: t.id, p_user: person.id }, person.name + ' now manages ' + t.name + '.');
     }));
 
+    drawShares(body, t);
+
     body.appendChild(ui.el('p', 'hub-sub', t.active ? 'Switch off' : 'Switch on'));
     body.appendChild(ui.el('p', 'dame-hint', t.active ? 'Nothing is deleted. Only you and its managers can open the tool until it is switched on again.'
       : 'The people who have this tool can open it again.'));
@@ -174,6 +180,98 @@
     }));
 
     win.link.href = api.href('admin/tool.html') + '?space=' + encodeURIComponent(space) + '&tool=' + encodeURIComponent(t.id);
+  }
+
+  // Sharing: the tool's tile also shows in another space. One tool, one database.
+  function drawShares(body, t) {
+    var shares = t.shares || [];
+    body.appendChild(ui.el('p', 'hub-sub', 'Share with another space'));
+    body.appendChild(ui.el('p', 'dame-hint', 'The tile of ' + t.name + ' also shows in the other space. Everyone in that space uses the same tool and the same rows as here. They cannot change the tool, its tables or who has it. Rows they add count in this space\'s quota.'));
+    var list = ui.el('ul', 'hub-list');
+    list.id = 'share-list';
+    if (!shares.length) { list.appendChild(ui.el('li', 'dame-muted', 'Not shared. Only this space has it.')); }
+    shares.forEach(function (h) {
+      var li = ui.el('li', 'hub-person');
+      li.setAttribute('data-share', h.space);
+      var who = ui.el('span', 'hub-grow', h.name + (h.active === false ? ' (switched off)' : ''));
+      who.appendChild(ui.el('span', null, 'Everyone there ' + (SHARE[h.level] || h.level)));
+      li.appendChild(who);
+      var other = h.level === 'read' ? 'contribute' : 'read';
+      var change = ui.el('button', 'dame-btn hub-small', other === 'read' ? 'Make it read only' : 'Let them add rows');
+      change.type = 'button';
+      change.addEventListener('click', function () {
+        inTool('dame_tool_share_set', { p_space: space, p_tool: t.id, p_with: h.space, p_level: other },
+          'Everyone in ' + h.name + ' now ' + SHARE[other] + ' in ' + t.name + '.');
+      });
+      li.appendChild(change);
+      li.appendChild(ui.confirmButton('End share', '', function () {
+        inTool('dame_tool_share_end', { p_space: space, p_tool: t.id, p_with: h.space },
+          t.name + ' is no longer shown in ' + h.name + '. Nothing was deleted.');
+      }));
+      list.appendChild(li);
+    });
+    body.appendChild(list);
+
+    var taken = {};
+    shares.forEach(function (h) { taken[h.space] = true; });
+    var free = others.filter(function (o) { return !taken[o.id]; });
+    if (!free.length) {
+      body.appendChild(ui.el('p', 'dame-hint', others.length ? 'It is shared with every other space.' : 'There is no other space yet. IT creates spaces.'));
+      return;
+    }
+    var form = ui.el('form', 'hub-edit');
+    form.method = 'post';
+    form.noValidate = true;
+    form.id = 'share-form';
+    var pickSpace = ui.el('select', 'dame-input');
+    pickSpace.id = 'share-space';
+    var first = ui.el('option', null, 'Choose a space');
+    first.value = '';
+    pickSpace.appendChild(first);
+    free.forEach(function (o) {
+      var op = ui.el('option', null, o.name);
+      op.value = o.id;
+      pickSpace.appendChild(op);
+    });
+    var pickLevel = ui.el('select', 'dame-input');
+    pickLevel.id = 'share-level';
+    [['read', 'Read: they see the rows'], ['contribute', 'Contribute: they also add rows and change their own']].forEach(function (l) {
+      var op = ui.el('option', null, l[1]);
+      op.value = l[0];
+      pickLevel.appendChild(op);
+    });
+    form.appendChild(field('Show this tool in', pickSpace));
+    form.appendChild(field('What everyone in that space may do', pickLevel));
+    var go = ui.el('button', 'dame-btn hub-small', 'Share');
+    go.type = 'submit';
+    go.id = 'share-go';
+    form.appendChild(go);
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      if (!pickSpace.value) { ui.say(win.msg, 'Choose the space to share with first.', 'warn'); return; }
+      var name = pickSpace.options[pickSpace.selectedIndex].textContent;
+      inTool('dame_tool_share_set', { p_space: space, p_tool: t.id, p_with: pickSpace.value, p_level: pickLevel.value },
+        t.name + ' now also shows in ' + name + '. Everyone there ' + SHARE[pickLevel.value] + '.');
+    });
+    body.appendChild(form);
+  }
+
+  // Tools of other spaces shown in this one: the admin here can only take the tile out.
+  function drawSharedIn(list) {
+    var box = ui.clear($('shared-in'));
+    list.forEach(function (t) {
+      var li = ui.el('li', 'hub-person');
+      li.setAttribute('data-shared-in', t.space + '/' + t.id);
+      var who = ui.el('span', 'hub-grow', t.name + (t.active === false ? ' (switched off)' : ''));
+      who.appendChild(ui.el('span', null, 'From ' + t.space_name + '. Everyone here ' + (SHARE[t.level] || t.level) + '.'));
+      li.appendChild(who);
+      li.appendChild(ui.confirmButton('Take out of this space', '', function () {
+        act('dame_tool_share_end', { p_space: t.space, p_tool: t.id, p_with: space },
+          t.name + ' is no longer shown in this space. The tool itself is untouched.');
+      }));
+      box.appendChild(li);
+    });
+    $('shared-in-block').hidden = !list.length;
   }
 
   function openTool(id, said) {
@@ -217,6 +315,8 @@
     hadLook = true;
 
     tools = s.tools;
+    others = s.spaces || [];
+    drawSharedIn(s.shared_in || []);
     var box = ui.clear($('tools'));
     tools.forEach(function (t) { box.appendChild(toolTile(t)); });
     $('tools-empty').hidden = tools.length > 0;

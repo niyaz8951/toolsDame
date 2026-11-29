@@ -14,25 +14,30 @@
 
   var LEVEL = { read: 'You can read', contribute: 'You can add', edit: 'You can edit', approve: 'You can approve' };
 
-  var pinned = {};   // tool id -> true, for this space
+  var pinned = {};   // '<space>/<tool>' -> true: the person's shortcuts
 
   function $(id) { return document.getElementById(id); }
 
+  // One tile. space is the tool's own space: for a tool shared by another
+  // space (t.space_name is set) the tile opens the same tool, with the same
+  // rows, at its own address.
   function tile(space, t) {
+    var key = space + '/' + t.id;
+    var shared = !!t.space_name;
     var a = ui.tile({
       href: api.href('tool.html') + '?space=' + encodeURIComponent(space) + '&tool=' + encodeURIComponent(t.id),
-      name: t.name, icon: t.icon, letter: (t.name.trim().charAt(0) || 'T').toUpperCase(), colour: t.colour, off: !t.active,
+      name: t.name, icon: t.icon, letter: (t.name.trim().charAt(0) || 'T').toUpperCase(), colour: t.colour, off: !shared && !t.active,
       text: t.description || '',
       pillBox: true,
-      pills: [t.is_manager ? 'You manage it' : (LEVEL[t.level] || ''), !t.active && 'Switched off']
+      pills: [shared && 'Shared by ' + t.space_name, t.is_manager ? 'You manage it' : (LEVEL[t.level] || ''), !shared && !t.active && 'Switched off']
     });
     // The tile and, under it, the button that puts the tool on the person's hub.
     var wrap = ui.el('div', 'hub-tile-wrap');
     var pin = ui.el('button', 'dame-btn hub-small hub-pin');
     pin.type = 'button';
-    pin.setAttribute('data-pin', t.id);
+    pin.setAttribute('data-pin', shared ? key : t.id);
     function show() {
-      var on = !!pinned[t.id];
+      var on = !!pinned[key];
       pin.textContent = on ? 'On your hub' : 'Pin to hub';
       pin.setAttribute('aria-pressed', String(on));
       pin.title = on ? 'Press to take it off your hub' : 'Press to put a shortcut on your hub';
@@ -40,9 +45,9 @@
     pin.addEventListener('click', async function () {
       pin.disabled = true;
       try {
-        await api.rpc('dame_shortcut_set', { p_space: space, p_tool: t.id, p_on: !pinned[t.id] });
-        pinned[t.id] = !pinned[t.id];
-        ui.say($('msg'), pinned[t.id] ? t.name + ' is on your hub now.' : t.name + ' is off your hub.', 'ok');
+        await api.rpc('dame_shortcut_set', { p_space: space, p_tool: t.id, p_on: !pinned[key] });
+        pinned[key] = !pinned[key];
+        ui.say($('msg'), pinned[key] ? t.name + ' is on your hub now.' : t.name + ' is off your hub.', 'ok');
       } catch (err) { ui.sayError($('msg'), err); }
       pin.disabled = false;
       show();
@@ -72,10 +77,13 @@
     $('text').textContent = space.description;
     if (!space.active) { ui.say($('msg'), 'This space is switched off by IT. Only its admins can open it.', 'warn'); }
 
-    try { (await shorts || []).forEach(function (s) { if (s.space === space.id) { pinned[s.id] = true; } }); } catch (err) { /* no pins shown */ }
+    try { (await shorts || []).forEach(function (s) { pinned[s.space + '/' + s.id] = true; }); } catch (err) { /* no pins shown */ }
     var box = ui.clear($('tools'));
     space.tools.forEach(function (t) { box.appendChild(tile(space.id, t)); });
-    $('empty').hidden = space.tools.length > 0;
+    // Tools of other spaces shown here as well: the same tool, the same rows.
+    var shared = space.shared || [];
+    shared.forEach(function (t) { box.appendChild(tile(t.space, t)); });
+    $('empty').hidden = space.tools.length + shared.length > 0;
     $('admin-link').href = api.href('admin/space.html') + '?space=' + encodeURIComponent(space.id);
     $('admin-card').hidden = !space.is_admin;
   }

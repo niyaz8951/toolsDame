@@ -244,9 +244,22 @@ end $$;
 -- 4. Tools: the level of a person on a tool
 -- ---------------------------------------------------------------------------
 
+-- The level a person has on a tool through the spaces it is shared with: he is
+-- admin or member of such a space and that space is on. 0 = none.
+create function core.share_rank(p_uid uuid, p_space text, p_tool text) returns integer
+language sql stable set search_path = '' as $$
+  select coalesce(max(core.level_rank(h.level)), 0)
+    from core.tool_shares h join core.spaces w on w.id = h.with_space and w.active
+   where h.space = p_space and h.tool = p_tool
+     and (exists (select 1 from core.space_members m where m.space = h.with_space and m.user_id = p_uid)
+       or exists (select 1 from core.space_admins a where a.space = h.with_space and a.user_id = p_uid));
+$$;
+
 -- The highest level a user has on a tool by being named, or null: as named
--- admin of the space, as the tool's manager, by access or as a member of a
--- space whose tool is open to it. Leaves IT out (for the account card).
+-- admin of the space, as the tool's manager, by access, as a member of a
+-- space whose tool is open to it, or as admin or member of another space the
+-- tool is shared with (the level of that share; the other space must be on).
+-- Leaves IT out (for the account card).
 create function core.named_tool_level(p_uid uuid, p_space text, p_tool text) returns text
 language plpgsql stable set search_path = '' as $$
 declare
@@ -276,6 +289,7 @@ begin
      and exists (select 1 from core.space_members m where m.space = p_space and m.user_id = p_uid) then
     v_rank := greatest(v_rank, core.level_rank(v_tool.open_level));
   end if;
+  v_rank := greatest(v_rank, core.share_rank(p_uid, p_space, p_tool));
   return case v_rank when 1 then 'read' when 2 then 'contribute'
                      when 3 then 'edit' when 4 then 'approve' end;
 end $$;

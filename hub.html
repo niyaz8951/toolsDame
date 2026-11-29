@@ -1,7 +1,6 @@
 <!doctype html>
 <!--
-  hub.html - the home of every person: his work (Relay), the chain of teams,
-  his shortcuts, and the spaces he may open.
+  hub.html - the home of every person: his shortcuts and the spaces he may open.
   Serves: contract 2 (Structure: Hub > Space > Tool). Must not change: the
   security policy stays the first element of the head; no inline script; the
   page only shows what the database returns, it decides nothing.
@@ -16,40 +15,22 @@
 <meta name="referrer" content="no-referrer">
 <title>Hub - DAME</title>
 <link rel="icon" href="kit/v1/icon.svg">
-<link rel="stylesheet" href="kit/v1/dame.css?v=261127c">
-<link rel="stylesheet" href="kit/v1/shell.css?v=261127c">
-<link rel="stylesheet" href="pages/relay.css?v=261127c">
-<script src="kit/v1/theme.js?v=261127c"></script>
-<script src="kit/v1/config.js?v=261127c" defer></script>
-<script src="kit/v1/api.js?v=261127c" defer></script>
-<script src="kit/v1/shell.js?v=261127c" defer></script>
-<script src="pages/hub.js?v=261127c" defer></script>
+<link rel="stylesheet" href="kit/v1/dame.css?v=261129a">
+<link rel="stylesheet" href="kit/v1/shell.css?v=261129a">
+<script src="kit/v1/theme.js?v=261129a"></script>
+<script src="kit/v1/config.js?v=261129a" defer></script>
+<script src="kit/v1/api.js?v=261129a" defer></script>
+<script src="kit/v1/shell.js?v=261129a" defer></script>
+<script src="pages/hub.js?v=261129a" defer></script>
 </head>
 <body data-page="hub" data-title="Hub">
 <main class="dame-page" id="main" hidden>
   <div class="hub-hero">
     <p class="hub-kicker">DAME</p>
     <h1 id="hello">Hub</h1>
-    <p id="summary">Your work, the chain, and your tools.</p>
+    <p id="summary">Your spaces and your tools.</p>
   </div>
   <p class="dame-card hub-msg" id="msg" role="alert" hidden></p>
-
-  <section class="hub-home" id="work-part" hidden aria-labelledby="work-title">
-    <div class="hub-home-head">
-      <h2 id="work-title">My work</h2>
-      <a class="dame-btn hub-small" id="work-all" href="relay.html">Open Relay</a>
-    </div>
-    <div class="relay-cards" id="work"></div>
-    <p class="dame-empty" id="work-empty" hidden>Nothing waits for you. When a team passes something to one of your teams, it shows here.</p>
-  </section>
-
-  <section class="hub-home" id="chain-part" hidden aria-labelledby="chain-title">
-    <div class="hub-home-head">
-      <h2 id="chain-title">The chain</h2>
-    </div>
-    <p class="dame-muted">How work moves through the company. The numbers are those of your own teams. Press a team to open the flow.</p>
-    <div id="chains"></div>
-  </section>
 
   <section class="hub-home" id="short-part" aria-labelledby="short-title">
     <div class="hub-home-head">
@@ -69,10 +50,9 @@
 
   <div class="dame-card" id="it-card" hidden>
     <h2>IT admin</h2>
-    <p class="dame-muted">People, spaces, site rules, quotas and the audit. Flows are set up in Relay.</p>
+    <p class="dame-muted">People, spaces, site rules, quotas and the audit.</p>
     <div class="dame-row">
       <a class="dame-btn dame-btn-primary" href="admin/it.html">Open IT admin</a>
-      <a class="dame-btn" id="relay-setup" href="relay.html#set-up">Set up a flow</a>
     </div>
   </div>
   <div class="dame-card hub-book-card" id="book-card" hidden>

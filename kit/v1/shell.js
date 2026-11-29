@@ -730,6 +730,8 @@
     'table.created': 'made a table', 'table.column_added': 'added a column', 'table.deleted': 'deleted a table',
     'tool.help_set': 'wrote the usage guide', 'user.created': 'made an account', 'user.password_chosen': 'chose his own password', 'user.password_changed': 'changed his password', 'user.password_reset': 'reset the password of',
     'user.details_changed': 'changed his work details', 'user.details_set': 'corrected the account of', 'user.status_changed': 'let in', 'user.added': 'added a person', 'user.add_removed': 'took an added person back', 'version.uploaded': 'uploaded a version', 'version.made_live': 'made a version live', 'version.rolled_back': 'rolled back',
+    'tool.shared': 'shared the tool with', 'tool.shared_in': 'a tool was shared with this space:', 'tool.share_ended': 'ended the share with', 'tool.share_ended_in': 'a shared tool left this space:', 'site.upgraded': 'upgraded the database',
+    // Relay was taken out on 2026-11-29; its old lines stay in the audit and keep their wording.
     'relay.started': 'started in Relay', 'relay.picked': 'picked up in Relay', 'relay.released': 'put back in Relay',
     'relay.taken_over': 'took over in Relay', 'relay.passed': 'passed on in Relay', 'relay.answered': 'answered back in Relay',
     'relay.sent_back': 'sent back in Relay', 'relay.closed': 'closed in Relay', 'relay.cancelled': 'cancelled in Relay',

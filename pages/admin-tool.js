@@ -123,6 +123,12 @@
     state.versions.forEach(function (v) { versionRow(body, v, state); });
     $('versions-empty').hidden = state.versions.length > 0;
 
+    // Shared with other spaces: shown here so the manager knows who else works on the same rows.
+    var shares = t.shares || [];
+    $('shared-text').hidden = !shares.length;
+    $('shared-text').textContent = shares.length ? 'Also shown in: ' + shares.map(function (h) {
+      return h.name + ' (everyone there ' + (h.level === 'contribute' ? 'can read and add rows' : 'can read') + ')';
+    }).join(', ') + '. They work on the same rows. The space admin starts and ends a share.' : '';
     ui.people($('access'), t.access, 'Nobody is named yet.', 'Take away', function (person) {
       act('dame_tool_access_set', { p_space: space, p_tool: tool, p_user: person.id, p_level: null },
         person.name + ' no longer has access by name.');

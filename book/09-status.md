@@ -4,6 +4,8 @@
 - Sign-in, access requests, approval, accounts made by IT, the hub, the IT admin page.
 - Accounts: My account (details, password, access, sign-ins); IT opens a person, corrects the account and resets a password.
 - Spaces and tools: create, admins, managers, access, on and off, delete.
+- A tool shared with a second space: one tool, one database, a tile in both spaces.
+- My shortcuts on the hub: tools a person pinned.
 - The sealed frame, the tool kit, uploads, versions, preview, make live, roll back.
 - The guided builder: two ways, one step at a time, the starter kit for the AI, the check, the complete fix request (rules, database rules and the page).
 - Tables from the site, the review window, the data service, the three sharing rules.
@@ -20,6 +22,10 @@
 | Email domains, sign-ins in the audit | Yes | When `db/check.sql` says yes there |
 | Usage guide, add by email, space colour, new user | Yes | When `db/check.sql` says yes there |
 | My account, password change, reset by IT | Yes | When `db/check.sql` says yes there |
+| A tool shared with a second space | Yes | After `db/upgrade.sql` ran there |
+
+## Parked until IT approves the basics
+- Relay (work passed from team to team along the value chain), My work and the chain on the hub. Built and tested on 2026-11-27, taken out on 2026-11-29 to keep the first version simple. Kept whole in the repository under the tag `relay-parked`.
 
 ## Not built yet
 - Pinned notes and ideas with votes on every page.
@@ -29,6 +35,6 @@
 - Company sign-in (that is the target, not the demo).
 
 ## What the owner does next
-1. Paste `db/check.sql` into the live project's SQL editor: `yes` means the live database is the final version.
+1. Paste `db/upgrade.sql` into the live project's SQL editor (it takes Relay out and adds shared tools). Its last result must say `yes`.
 2. Try "New user" once on the live demo: it is the part most tied to the sign-in service.
 3. Walk IT through this book. "Threats, one by one", "Questions IT will ask" and "Open gaps and hand-over" are the three chapters to open first.

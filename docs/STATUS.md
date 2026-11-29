@@ -28,27 +28,27 @@
 - **IT admin reaches every space and tool (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** IT acts as admin of every space; opening a tool it is not named in is audited; private rows stay with their owner.
 - **Quotas (2026-11-27): built and tested locally.** Per space: 10,000 rows, 10 tools, 10 tables a tool, 60 columns a table by default. IT admin, Quotas: "Change the default", a tile per space, limits and requests in the space's window. Space admin, Quota: what is used, a warning from 80%, "Ask IT for more".
 - The fix request for a refused page is one complete text (points, rules, database rules, the page); a design of its own and data outside the tables stop the upload. No SQL.
-- **The site book (2026-11-27):** shown to IT admins only (hub card and book page); stays in `book/`. In pictures: a 5-minute chapter of eleven slides, seven kinds of picture drawn from text (`:::kind` blocks), topic nodes, laser, spotlight and pen while presenting. Reread against the repo: 28 chapters in four parts, with a new part "What a reviewer asks" (threats, sharing of rights, data handling, running it). No SQL.
+- **The site book (2026-11-27):** shown to IT admins only (hub card and book page); stays in `book/`. In pictures: a 5-minute chapter of eleven slides, seven kinds of picture drawn from text (`:::kind` blocks), topic nodes, laser, spotlight and pen while presenting. Reread against the repo: 27 chapters in four parts, with a new part "What a reviewer asks" (threats, sharing of rights, data handling, running it). No SQL.
 - **One database, final version (2026-11-27): `db/`.** Nine files by subject plus `install.sql` (one transaction) and `check.sql` (is a database this version? yes or no). Every function once, every table in its final form, the ten Supabase stand-ins marked `SUPABASE:`. Proved identical to the twelve step files that built the demo before they were removed (they are in the repository's history). The pages lost the "not switched on yet" branches that only served a half-built database. Read `db/README.md`.
 - **The Data page as a sheet (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** Each table drawn like a spreadsheet with made-up example rows (saved rows are never shown), "+ Column" at the end, an x on each column to remove it after typing its name (new `dame_table_drop_column`), the five site columns on request, a new table drawn as it is typed, and a request for the AI after each change.
-- **Relay (2026-11-27): built and tested locally. Its upgrade file ran on the live project and was removed after (2026-11-27).** Work passed from team to team along the value chain: IT sets up flows (stages in order, a space for each, a checklist before each hand-over), people pick up, pass on, answer back, send back, close. A card on the hub, `relay.html`, four Daikin-style examples. Reads spaces; changes nothing else. Read `book/28-relay.md`.
-- **The hub as home (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** The hub opens on My work and the chain (each team with the number of items it holds), then My shortcuts (tools pinned from their space, at most 12), then Spaces. A Relay stage names up to 6 tools of its team's space. The Demo tag is gone from every page. Plan: `docs/ROADMAP.md`.
-- **Need to know, pull, the flag (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** A team sees only the items it holds or has held, and of each only the hand-overs it gave or received; other teams' numbers, notes, checklists and tools are not given to it; IT sees all and each look is audited. A stage may have a limit of items at once: a full team takes no more. The person holding an item can raise a flag, "I am blocked". Pages carry a delivery stamp so browsers fetch new files without Ctrl+F5 (`node tools/stamp.mjs` before each delivery).
+- **My shortcuts (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** Tools pinned from their space, at most 12, shown first on the hub. Pages carry a delivery stamp so browsers fetch new files without Ctrl+F5 (`node tools/stamp.mjs` before each delivery).
+- **Relay: built on 2026-11-27, parked on 2026-11-29.** Work passed from team to team, My work and the chain on the hub. Taken out to keep the site basic until IT approves it. Kept whole under the git tag `relay-parked`. `db/upgrade.sql` removes it from the live database.
+- **A tool shared with a second space (2026-11-29): built and tested locally. Needs `db/upgrade.sql` on the live project.** One tool, one database, a tile in both spaces. The admin of the tool's space (or IT) shares it from the tool's window at "read" or "contribute"; the other space's admin can take the tile out; ending a share deletes nothing.
 - **Clean-up (2026-11-27): tested locally; nothing on screen changes, no SQL.** Windows, tiles, text fields, fact lines and ids from names come from the shared parts of `kit/v1/shell.js`; the Data part of the tool admin page is `pages/admin-tool-sheet.js`; the database address is written only in `kit/v1/config.js` and `node tools/stamp.mjs` puts it into the pages' policies.
-- Tests, all passing locally: fifteen SQL test files by subject (1,574 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
+- Tests, all passing locally: fifteen SQL test files by subject (1,455 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
 
 **What is most likely to need a fix on the real project:** the first real upload to Supabase Storage (step 6 below). Locally the file store is a stand-in. If "Upload as a new version" fails, send the exact message on screen.
 
 ## The owner does now, in this order
 **Before any new feature:** prove what is built on the real project: N1 to N4, then steps 1 to 10 (step 6 is the first real upload to the file store). New work waits until these pass.
 
-Clean-up (2026-11-27): nothing to paste. On the site, open IT admin > Spaces and press a tile, open a tool's admin page > Data, and open Relay: each should look and work as before.
+Clean-up (2026-11-27): nothing to paste. On the site, open IT admin > Spaces and press a tile, open a tool's admin page > Data: each should look and work as before.
 
-Need to know, pull and the flag (new, 2026-11-27):
-- N1. **SQL editor:** paste all of `db/upgrade.sql`, Run. The security check must show no rows and the last result must say `yes`. One file: it also adds shortcuts and tools on the chain if the upgrade before was not run.
-- N2. **SQL editor:** paste `tests/sql/relay_test.sql`, Run: first row "... passed, 0 failed".
-- N3. **On the site** (no Ctrl+F5 needed any more): with two trial accounts in two teams of a flow, pass an item on and check that the second team sees the title and the message, not the first team's details; and that the first team sees only "With <the next team>".
-- N4. Relay > Set up > the flow > give a stage "Most items at once" = 1 > Save. Pass two items to it: the second is refused with "full". On an item you hold: **I am blocked**, then **Clear the flag**.
+Back to the basics and shared tools (new, 2026-11-29):
+- N1. **SQL editor:** paste all of `db/upgrade.sql`, Run. It removes Relay (its sample flows and items are deleted; nothing else) and adds shared tools. The security check must show no rows and the last result must say `yes`. If it stops with a message instead, send the message.
+- N2. **SQL editor:** paste `tests/sql/shares_test.sql`, Run: first row "109 passed, 0 failed". The test undoes everything it does.
+- N3. **On the site:** the hub shows My shortcuts and Spaces; My work, the chain and Relay are gone.
+- N4. **Share a tool.** You need two spaces and a tool in the first. Space admin of the first > press the tool's tile > **Share with another space** > pick the second space > **Share**. With a trial account that is a member of the second space only: open the second space, the tile is there marked "Shared by ...", open it. Then in the first space press **Let them add rows**; the trial account adds a row; you see it from the first space. Last: **End share** twice; the tile is gone from the second space and the row is still there.
 
 1. **SQL editor:** paste all of `db/check.sql`, Run.
    - `yes`: the live database is the final version. Go on with step 2.
@@ -78,11 +78,11 @@ Besides this file and the changelog: update the chapter of the site book the cha
 - A "go" for health (per space and for IT), which the owner put before phase 5, or for phase 5.
 
 ## Next
-Read `docs/ROADMAP.md`. Next there: flows exported as standard BPMN; then circulated approval (several teams at once), ideas on each hand-over, the solved-items list.
+Read `docs/ROADMAP.md`. The site stays basic until IT has approved it: prove what is built on the live project, then walk IT through the site book. No new feature before that.
 
 Phase 5: on every page the info icon, pinned notes, ideas with votes, and the AI prompt setting; the tool's help text; a space admin tightening the AI setting.
 
-Relay, later: parallel stages (Product team and Factory at once), files on an item, mail when something arrives, the shared project and customer list (one number from enquiry to service).
+After approval: Relay (parked under the tag `relay-parked`), with the ideas noted for it in `docs/ROADMAP.md`.
 
 Later, noted (ranked in `docs/IT-REVIEW.md`): a second person approving before Make live; a quota by size and for stored files; a version check when two people save the same row; export; charts as a built-in block of the kit (no library); file columns and `Dame.files`; old `.xls` files; renaming or retyping a column; two pasted code blocks merged.
 

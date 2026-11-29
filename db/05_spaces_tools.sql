@@ -50,7 +50,7 @@ begin
 end $$;
 
 -- Deletes a tool with everything it has: its two schemas (live and preview
--- tables), table list, versions, access, managers. Its id is retired for good
+-- tables), table list, versions, access, managers, shares. Its id is retired for good
 -- and the space's row count is taken again.
 create function core.tool_remove(p_space text, p_tool text) returns void
 language plpgsql volatile set search_path = '' as $$
@@ -61,6 +61,7 @@ begin
   delete from core.tool_versions where space = p_space and tool = p_tool;
   delete from core.tool_access where space = p_space and tool = p_tool;
   delete from core.tool_managers where space = p_space and tool = p_tool;
+  delete from core.tool_shares where space = p_space and tool = p_tool;
   delete from core.tools where space = p_space and id = p_tool;
   insert into core.retired_ids (kind, space, id) values ('tool', p_space, p_tool);
   perform core.quota_recount(p_space);
@@ -90,7 +91,9 @@ begin
   ), '[]'::jsonb);
 end $$;
 
--- The space and the tools the caller may open, with his level on each.
+-- The space and the tools the caller may open, with his level on each. Under
+-- "shared": the tools of other spaces shown here as well, for the people of
+-- this space (its admins and members) and for whoever acts as its admin.
 create function public.dame_space_get(p_space text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -98,6 +101,7 @@ declare
   v_space core.spaces;
   v_admin boolean;
   v_tools jsonb;
+  v_shared jsonb := '[]'::jsonb;
 begin
   select * into v_space from core.spaces s where s.id = p_space;
   v_admin := v_space.id is not null and core.can_admin_space(v_uid, p_space);
@@ -111,6 +115,19 @@ begin
       into v_tools
       from core.tools t
      where t.space = p_space and core.tool_level(v_uid, t.space, t.id) is not null;
+    if v_admin or exists (select 1 from core.space_members m where m.space = p_space and m.user_id = v_uid) then
+      select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+               'space', t.space, 'space_name', o.name, 'id', t.id, 'name', t.name, 'description', t.description,
+               'icon', t.icon, 'colour', t.colour, 'level', core.tool_level(v_uid, t.space, t.id),
+               'share_level', h.level)
+             order by t.name, t.space), '[]'::jsonb)
+        into v_shared
+        from core.tool_shares h
+        join core.tools t on t.space = h.space and t.id = h.tool
+        join core.spaces o on o.id = t.space
+       where h.with_space = p_space and v_space.active and o.active and t.active
+         and core.tool_level(v_uid, t.space, t.id) is not null;
+    end if;
   end if;
   if v_space.id is null
      or not (v_admin
@@ -120,7 +137,7 @@ begin
   end if;
   return pg_catalog.jsonb_build_object(
     'id', v_space.id, 'name', v_space.name, 'description', v_space.description,
-    'active', v_space.active, 'is_admin', v_admin, 'tools', v_tools);
+    'active', v_space.active, 'is_admin', v_admin, 'tools', v_tools, 'shared', v_shared);
 end $$;
 
 -- ---------------------------------------------------------------------------
@@ -198,6 +215,7 @@ begin
     perform core.tool_remove(p_space, t.id);
     v_tools := v_tools + 1;
   end loop;
+  delete from core.tool_shares where with_space = p_space;
   delete from core.space_members where space = p_space;
   delete from core.space_admins where space = p_space;
   delete from core.spaces where id = p_space;
@@ -229,9 +247,24 @@ begin
                              'open_to_space', t.open_to_space, 'open_level', t.open_level,
                              'managers', coalesce((select pg_catalog.jsonb_agg(core.person_json(g.user_id) order by g.added_at)
                                                      from core.tool_managers g where g.space = t.space and g.tool = t.id), '[]'::jsonb),
-                             'people', (select count(*) from core.tool_access x where x.space = t.space and x.tool = t.id))
+                             'people', (select count(*) from core.tool_access x where x.space = t.space and x.tool = t.id),
+                             'shares', core.tool_shares_json(t.space, t.id))
                            order by t.name)
-                           from core.tools t where t.space = s.id), '[]'::jsonb))
+                           from core.tools t where t.space = s.id), '[]'::jsonb),
+      -- tools of other spaces shown in this one
+      'shared_in', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+                             'space', t.space, 'space_name', o.name, 'id', t.id, 'name', t.name,
+                             'icon', t.icon, 'colour', t.colour, 'level', h.level,
+                             'active', t.active and o.active, 'at', h.added_at,
+                             'by', (select p.name from core.profiles p where p.id = h.added_by))
+                           order by t.name, t.space)
+                           from core.tool_shares h
+                           join core.tools t on t.space = h.space and t.id = h.tool
+                           join core.spaces o on o.id = t.space
+                          where h.with_space = s.id), '[]'::jsonb),
+      -- the other spaces, to pick from when sharing a tool
+      'spaces', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('id', o.id, 'name', o.name) order by o.name)
+                            from core.spaces o where o.id <> s.id and o.active), '[]'::jsonb))
       from core.spaces s where s.id = p_space);
 end $$;
 
@@ -498,6 +531,7 @@ begin
       'icon', t.icon, 'colour', t.colour, 'active', t.active, 'space_active', s.active,
       'open_to_space', t.open_to_space, 'open_level', t.open_level,
       'is_space_admin', core.can_admin_space(v_uid, t.space),
+      'shares', core.tool_shares_json(t.space, t.id),
       'managers', coalesce((select pg_catalog.jsonb_agg(core.person_json(g.user_id) order by g.added_at)
                               from core.tool_managers g where g.space = t.space and g.tool = t.id), '[]'::jsonb),
       'access', coalesce((select pg_catalog.jsonb_agg(core.person_json(x.user_id) || pg_catalog.jsonb_build_object('level', x.level)
@@ -506,6 +540,88 @@ begin
       from core.tools t join core.spaces s on s.id = t.space
      where t.space = p_space and t.id = p_tool);
 end $$;
+
+-- ---------------------------------------------------------------------------
+-- Sharing: one tool shown in a second space as well
+-- ---------------------------------------------------------------------------
+-- SHARES-BEGIN
+-- The spaces a tool is shared with, by name, with the level their people get.
+create function core.tool_shares_json(p_space text, p_tool text) returns jsonb
+language sql stable set search_path = '' as $$
+  select coalesce(pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
+           'space', h.with_space, 'name', w.name, 'level', h.level, 'active', w.active, 'at', h.added_at,
+           'by', (select p.name from core.profiles p where p.id = h.added_by)) order by w.name), '[]'::jsonb)
+    from core.tool_shares h join core.spaces w on w.id = h.with_space
+   where h.space = p_space and h.tool = p_tool;
+$$;
+
+-- Shows a tool of this space in another space as well, or changes the level
+-- of that share. Whoever may act as admin of the tool's own space (its admins,
+-- an IT admin). The people of the other space (admins and members) get p_level
+-- on the tool: read or contribute. The tool, its pages, its tables and its
+-- rows stay where they are: one tool, one database. At most 20 spaces a tool.
+create function public.dame_tool_share_set(p_space text, p_tool text, p_with text, p_level text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := core.require_tool_of_space(p_space, p_tool);
+  v_with  core.spaces;
+  v_old   text;
+begin
+  if p_level is null or p_level not in ('read', 'contribute') then
+    perform core.fail('bad_request', 'Choose what the other space may do: read or contribute.', 400);
+  end if;
+  if p_with is not distinct from p_space then
+    perform core.fail('bad_request', 'The tool is already in this space. Pick another space.', 400);
+  end if;
+  select * into v_with from core.spaces s where s.id = p_with;
+  if v_with.id is null then
+    perform core.fail('bad_request', 'This space was not found. Pick one from the list.', 400);
+  end if;
+  select h.level into v_old from core.tool_shares h
+   where h.space = p_space and h.tool = p_tool and h.with_space = p_with for update;
+  if v_old is not distinct from p_level then
+    return;
+  end if;
+  if v_old is null then
+    if not v_with.active then
+      perform core.fail('bad_request', 'This space is switched off. Pick another space.', 400);
+    end if;
+    if (select count(*) from core.tool_shares h where h.space = p_space and h.tool = p_tool) >= 20 then
+      perform core.fail('quota_full', 'A tool can be shared with 20 spaces. End a share first.', 400);
+    end if;
+  end if;
+  insert into core.tool_shares (space, tool, with_space, level, added_by)
+  values (p_space, p_tool, p_with, p_level, v_uid)
+  on conflict (space, tool, with_space) do update set level = excluded.level;
+  -- one line in the audit of each of the two spaces
+  perform core.audit_add(v_uid, 'tool.shared', p_with,
+    pg_catalog.jsonb_build_object('with', v_with.name, 'from', coalesce(v_old, 'none'), 'to', p_level), p_space, p_tool);
+  perform core.audit_add(v_uid, 'tool.shared_in', p_space || '/' || p_tool,
+    pg_catalog.jsonb_build_object('from', coalesce(v_old, 'none'), 'to', p_level), p_with);
+end $$;
+
+-- Ends a share: the tile leaves the other space and its people lose what the
+-- share gave them. Whoever may act as admin of the tool's own space, or of the
+-- space it is shown in. Nothing is deleted: the tool and its rows stay.
+create function public.dame_tool_share_end(p_space text, p_tool text, p_with text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := core.require_user();
+  v_n    integer;
+begin
+  if not (core.can_admin_space(v_uid, p_space) or core.can_admin_space(v_uid, p_with)) then
+    perform core.fail('not_allowed', 'You do not have this space. Ask its admin.');
+  end if;
+  delete from core.tool_shares h where h.space = p_space and h.tool = p_tool and h.with_space = p_with;
+  get diagnostics v_n = row_count;
+  if v_n = 0 then
+    perform core.fail('bad_request', 'This tool is not shared with this space. Reload the page.', 400);
+  end if;
+  perform core.audit_add(v_uid, 'tool.share_ended', p_with,
+    pg_catalog.jsonb_build_object('with', (select s.name from core.spaces s where s.id = p_with)), p_space, p_tool);
+  perform core.audit_add(v_uid, 'tool.share_ended_in', p_space || '/' || p_tool, '{}'::jsonb, p_with);
+end $$;
+-- SHARES-END
 
 -- The guide of a tool, for everyone who has the tool (a manager also before it is live).
 -- With it: whether the tool is live and whether it keeps data, so the page can say so.

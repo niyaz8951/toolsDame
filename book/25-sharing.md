@@ -19,6 +19,7 @@ Member | Uses what he was given. Gives nothing on
 | "Open to everyone in the space", and at which level | An admin of that space, on the tool | The same | All members of the space | `tool.changed` |
 | Manager of a tool | An admin of the tool's space | The same | Any approved person | `tool.manager_added`, `tool.manager_removed` |
 | A tool, by name, at a level | A manager of the tool, or an admin of its space | The same | Any approved person | `tool.access_set` with the old and the new level, `tool.access_removed` |
+| A tool, shared with a whole other space, at read or contribute | An admin of the tool's own space, or IT | The same; and an admin of the other space can take the tile out of his space | Everyone in the other space: its admins and members | `tool.shared`, `tool.share_ended` in the tool's space; `tool.shared_in`, `tool.share_ended_in` in the other space |
 
 Nobody gives a right to himself. An IT admin needs none: he acts as admin of every space (see Access).
 
@@ -32,7 +33,7 @@ Nobody gives a right to himself. An IT admin needs none: he acts as admin of eve
 | A tool by name | That tool at that level | Anything else in the space |
 
 ## How the level is decided, once more in words
-For every single request the database takes the highest of: manager or space admin (top level), the person's own entry on the tool, and the tool's "open to the space" level if he is a member. If the space or the tool is switched off, only its managers and admins get in. There is no cache: a change holds from the next click.
+For every single request the database takes the highest of: manager or space admin (top level), the person's own entry on the tool, the tool's "open to the space" level if he is a member, and the level of a share if the tool is shared with a space he is in. If the space or the tool is switched off, only its managers and admins get in. There is no cache: a change holds from the next click.
 
 ## The four levels against the three kinds of table
 | Level | Team table | Private table | Reference table |
@@ -47,6 +48,10 @@ For every single request the database takes the highest of: manager or space adm
 **A new joiner in Finance.** IT approves or makes the account. The Finance admin adds him as a member: he gets every Finance tool marked open to the space, at each tool's level. Sensitive tools are not marked open: their manager adds him by name.
 
 **One person from Marketing needs one Finance tool.** The tool's manager adds him by name at "read". He sees the Finance tile on his hub with that one tool in it. He is not a member of Finance and gets nothing else. Finance's admin did not have to agree; it is in Finance's audit.
+
+**The Factory needs the planner that Sales built.** The Sales admin opens the planner's tile on his admin page, "Share with another space", picks Factory and "read" or "contribute". The planner's tile now also shows in the Factory space, marked "Shared by Sales". Everyone in the Factory works on the same rows as Sales: one tool, one database, nothing copied. The Factory cannot upload a version, change a table or give the tool to others. Either admin can end it; nothing is deleted. The rows count in Sales's quota.
+
+**Can a department take another department's tool?** No. Only the tool's own space (or IT) shares it. The other side can only remove the tile from its own space. A share never goes above "contribute": changing other people's rows and deleting stay with the people the owning department named.
 
 **A person moves from Finance to Marketing.** Two steps, both needed: Finance's admin removes him as member (the "open to the space" tools go at once), **and** the managers of tools he was given by name take those away. Removing a member does not remove named access. IT's person window lists everything he can still open.
 
@@ -69,7 +74,8 @@ For every single request the database takes the highest of: manager or space adm
 ## Looking at who has what
 | Question | Where |
 |---|---|
-| Who can open this tool, and at which level? | Tool admin page, access: managers, people by name, and whether it is open to the space |
+| Who can open this tool, and at which level? | Tool admin page, access: managers, people by name, whether it is open to the space, and which other spaces it is shown in |
+| Which tools of other departments show in my space? | Space admin page, Tools: "Tools of other spaces shown here" |
 | Who is in this space, who are its admins? | Space admin page |
 | What can this one person open? | IT admin, People, Open: his spaces and tools with his level. The person sees the same on My account |
 | Who gave it, and when? | The audit: IT sees all; a space admin his space; a manager his tool |
@@ -80,6 +86,7 @@ For every single request the database takes the highest of: manager or space adm
 - **No regular review**: nothing asks an admin every quarter to confirm his list.
 - **Removing a member leaves his named access**, as said above.
 - **A manager may share outside his department** without the space admin. Every grant is audited; a rule that forbids it is one check.
+- **A share is for the whole other space**, not for a group inside it. A few people of another department are given the tool by name instead.
 - **No request button**: a person who lacks a tool asks its manager outside the site. *(Ideas with votes are planned for the next phase.)*
 
 ## Why this way

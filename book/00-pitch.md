@@ -28,8 +28,8 @@ IT cannot host every small tool | Reviewing each one by hand does not scale | li
 1 Space: Finance | One per department. Its admin decides its tools and its people
 2 Tool: budget tracker | One page of work, with its own tables
 2 Tool: currency converter | A calculator. Saves nothing
-1 Space: Factory | Sees nothing of Finance
-2 Tool: lead-time planner | Its own tables, its own people
+1 Space: Factory | Sees nothing of Finance, unless Finance shares a tool
+2 Tool: lead-time planner | Its own tables, its own people. Can be shared with another space: one tool, same data
 :::
 
 ## Who decides what
@@ -60,7 +60,7 @@ Make live | Two presses. Roll back any time
 :::walls
 The sealed frame | The tool runs here. No network at all, no session, no storage, no way to another tool
 The site's shell | Takes a short list of requests from the tool and adds the person's session itself
-The database functions | 71 named functions. Each one first checks who asks and what he may do
+The database functions | 76 named functions. Each one first checks who asks and what he may do
 The data | One schema per tool. No table is reachable from outside
 :::
 
@@ -71,7 +71,7 @@ Every upload is treated as hostile. It does not matter who wrote it, a person or
 :::stats
 33 | attacks from inside a tool. All blocked
 1,260 | attempts by one department against another. All refused
-1,193 | database cases: allowed and refused, for every function
+1,455 | database cases: allowed and refused, for every function
 7 | departments rehearsed, with 14 tools built through the site
 0 | secret keys in the repository
 :::

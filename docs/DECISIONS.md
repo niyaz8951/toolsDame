@@ -236,3 +236,19 @@
 - **Relay follows lean methods the company knows**: pull with a limit per team (kanban), stop-the-line flag (andon), checklist as mistake-proofing (poka-yoke); next: circulated approval (ringi), ideas at the hand-over (kaizen), sharing what was solved (yokoten).
 - **Open standard, not a foreign engine in the demo.** Flows will be exportable as BPMN so IT can run them on an open-source engine (Flowable or Operaton, both Apache 2.0) if it wishes. bpmn.io's drawing tool is not used: its licence requires its watermark on screen.
 - **Delivery stamp on page assets** so nobody needs Ctrl+F5; run `node tools/stamp.mjs` before each delivery.
+
+## Owner, 2026-11-29 (back to the basics; Relay parked; a tool in two spaces)
+- Owner: "planning Relay at this early stage before site approval was overkill. Keep the site basic till IT approval; later we would be able to do much more." Spaces and tiles are enough for now, as any team can already make its own tool live.
+- **Relay is taken out of the site, not thrown away.** Its page, database file, tests and book chapter are in the repository's history under the tag `relay-parked`. With it went My work and the chain on the hub, and tools on the chain. This replaces the 2026-11-27 decisions "Relay", "two tiers; the hub as home" (the hub's order) and "need to know".
+- **Kept from those deliveries**, because none depends on Relay: My shortcuts, the delivery stamp, the clean-up.
+- **The live database is brought back by one file**, `db/upgrade.sql`: it drops Relay's four tables and its functions. The Relay flows and items of the demo are deleted (sample data). Old `relay.*` lines stay in the audit, which is append-only.
+- **New: one tile in two spaces with the same data** (owner: "ability to share one department's tile to another department"). Built as a share, not a copy and not a move:
+  - The tool stays in its own space. Contract 2 holds: Hub > Space > Tool, one address and one schema derived from the two ids. The second tile is a way in, not a second tool.
+  - Contract 3 holds: one access model. A share is one more source of a person's level, read in the same function as all the others (`core.named_tool_level`).
+  - **Who shares** (owner: "IT admin and space admin to allow sharing; if I created something in my space I should be allowed to share it with other teams; the space admin is the department manager"): whoever may act as admin of the tool's own space, so its admins and IT. No approval by the other side and none by IT.
+  - **The level** is picked per share by that admin: read or contribute. Never higher: changing others' rows and deleting stay with people the owning department names.
+  - **Who gets it**: everyone in the other space, its admins and members.
+  - **The other side's one right**: its admin can take the tile out of his space. Chosen so that no department is forced to carry a tile it does not want, without making sharing a two-step approval.
+  - **A tool's manager cannot share** (he is not the space admin); he sees on the tool's admin page which spaces it is shown in.
+  - Rows count in the quota of the tool's own space. At most 20 spaces a tool.
+- Not built, on purpose: sharing with part of a space (use access by name), a share that ends by itself, moving a tool to another space.

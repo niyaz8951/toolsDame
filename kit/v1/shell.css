@@ -750,12 +750,10 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
   .hub-grid th, .hub-grid td { padding: 6px 8px; }
 }
 
-/* The hub as home: my work, the chain, shortcuts, spaces. One calm column, plain headings. */
+/* The hub as home: shortcuts, spaces. One calm column, plain headings. */
 .hub-home { margin: 0 0 30px; }
 .hub-home-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
 .hub-home-head h2 { margin: 0; font-size: 1.2rem; }
-.hub-chain { margin: 0 0 14px; }
-.hub-chain h3 { margin: 0 0 6px; font-size: .95rem; color: var(--dame-muted); }
 .hub-shorts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
 .hub-short { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--dame-line); background: var(--dame-surface); color: var(--dame-text); text-decoration: none; box-shadow: var(--dame-shadow); transition: transform .2s var(--dame-ease), border-color .2s var(--dame-ease); }
 .hub-short:hover { transform: translateY(-2px); border-color: var(--dame-accent); }

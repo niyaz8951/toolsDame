@@ -85,12 +85,6 @@
    "text": "What is built, what is proven, what comes next."
   },
   {
-   "part": 0,
-   "file": "28-relay.md",
-   "title": "Relay: work passed between teams",
-   "text": "The value chain on the site: a flow of teams, the checklist before each hand-over, the answer back the way it came."
-  },
-  {
    "part": 1,
    "file": "11-architecture.md",
    "title": "The pieces, and one click end to end",

@@ -163,6 +163,22 @@ create table core.tool_access (
   foreign key (space, tool) references core.tools (space, id)
 );
 
+-- A tool shown in a second space as well: one tool, one database, two tiles.
+-- The tool stays with its own space (space, tool); the people of with_space
+-- get the level written here on it. Deleting the tool takes its shares with it.
+create table core.tool_shares (
+  space       text not null,
+  tool        text not null,
+  with_space  text not null references core.spaces (id),
+  level       text not null check (level in ('read', 'contribute')),
+  added_at    timestamptz not null default pg_catalog.now(),
+  added_by    uuid not null references core.profiles (id),
+  primary key (space, tool, with_space),
+  foreign key (space, tool) references core.tools (space, id) on delete cascade,
+  check (with_space <> space)
+);
+create index tool_shares_with on core.tool_shares (with_space);
+
 -- ---------------------------------------------------------------------------
 -- 4. Releases and tables of a tool
 -- ---------------------------------------------------------------------------

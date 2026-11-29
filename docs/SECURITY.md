@@ -55,16 +55,15 @@ Known limits, said plainly:
 - No password is ever kept by a page: not in storage, not in an address. The start page holds the temporary one in memory until the new password is saved or the page is left.
 - Gaps ranked for the demo: `IT-REVIEW.md`.
 
-## Relay (work between teams)
-- The one place where work crosses spaces. A stage is a space; its team is the space's admins and members (and IT, marked "(IT)" in the history).
-- Only the person who picked an item up moves it; only to the next stage, past stages marked "if needed", or back to the team that passed it on. The database checks each of these, on a locked row, in `dame_relay_*`; the page only leaves out buttons.
-- **Need to know.** A team sees an item only if it holds it or has held it (column `seen`); anyone else gets the same refusal whether the item exists or not. Of an item a team gets: the title and priority; the first hand-over (project, details, needed by) only if it gave or received it; of the history only what its own team did and the hand-overs to or from its team; notes of its own team only; the checklist, target time, limit, tools and numbers of its own stages only. Where an item is, it learns only as far as the team it passed it to. All of this is cut inside the `dame_relay_*` functions; the page receives nothing more.
-- An IT admin sees everything; opening an item none of his teams held writes `relay.looked` to the audit (once a day per item). A business "process owner" with the same view is planned, not built.
-- **Pull.** A stage with a limit refuses a pass when it holds that many. Other teams learn only "full", never the number.
-- **The flag.** "I am blocked" is raised by the person holding the item, with a reason; the flag (not the reason) is also shown to the team that passed it on; admins of the team's space find it in their Relay.
-- The history is append-only (a trigger, also for the owner) and every move is in the audit of the space where it happened.
-- Relay writes only its own four tables. It never touches a space, a tool, a table of a tool or a right.
-- All text is shown as text; titles and notes are cleaned of control characters and cut to length in the database.
+## A tool shared with a second space
+- The one way a tool crosses spaces. The tool stays in its own space: one address, one schema, one set of versions. A share is one row in `core.tool_shares` (tool, other space, level).
+- Who gets in through a share: the admins and members of the other space, at the level of the share, **read or contribute only**. The level is taken for every request by the same function as every other right (`core.named_tool_level`, through `core.share_rank`); there is no second path to the data.
+- Only whoever may act as admin of the tool's own space (its admins, IT) starts a share or changes its level. Nobody can pull another space's tool into his own. An admin of the other space can only end the share for his space.
+- A share never gives: managing the tool, uploading, the preview, tables, the access list, the audit of the tool's space, changing or deleting other people's rows, private rows of others, reference tables.
+- It stops at once when the share is ended, the person leaves the other space, or the tool, its space or the other space is switched off.
+- Deleting the tool or the other space removes the share. Ending a share deletes no row.
+- Each start, change and end is in the audit of both spaces.
+- Relay (work passed between teams) was taken out on 2026-11-29 and is not part of what IT reviews now; its old lines stay in the audit.
 
 ## What goes into the database
 Only what people enter and what must be checked per person: accounts, rights, rows, table definitions, versions, audit, settings. What the site is made of (pages, kit, help, the site book) stays a file: the site is built to be moved to IT's servers inside the company's domains, where the web server guards files. See DECISIONS, 2026-11-27.

@@ -14,10 +14,25 @@ Three levels, always: the hub, a space, a tool.
 2 Tool | Its own tables, its own people
 :::
 
-- **Hub**: the home page. First your work and the chain of teams (Relay), then your shortcuts, then one tile per space you were given.
+- **Hub**: the home page. First your shortcuts (tools you pinned), then one tile per space you were given.
 - **Space**: one department. One tile per tool you were given.
 - **Tool**: one page under the site's bar. The bar belongs to the site; everything below it is the tool.
 - Every space and tool has an **id** (small letters, digits, dashes). It is permanent and never used again, even after a delete.
+
+## One tool in two spaces
+A department can share one of its tools with another department. The tile then shows in both spaces.
+
+:::chain
+Sales makes the planner | It belongs to Sales: one address, one set of tables
+Sales shares it with the Factory | Its admin picks the space and what its people may do: read, or also add rows
+The Factory sees the tile | Marked "Shared by Sales". Everyone in the Factory uses it
+Both work on the same rows | One tool, one database. Nothing is copied
+:::
+
+- It is still **one tool in one space**. Three levels stay three levels; the second tile is only a way in.
+- Who shares: an admin of the tool's own space, or IT. Nobody can pull a tool of another space into his own.
+- The other space never manages the tool: no upload, no tables, no access list. Its admin can only take the tile out of his space.
+- Ending the share deletes nothing. The other space loses the tile at once; the rows it added stay.
 
 ## Four roles
 :::chain
