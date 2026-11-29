@@ -6,7 +6,7 @@
 --   2. Relay is removed: its four tables and all its functions. THIS DELETES
 --      the Relay flows and items (sample data of the demo). Nothing else is
 --      deleted: people, spaces, tools, uploaded pages and rows all stay.
---      Relay itself is kept in the repository under the tag relay-parked.
+--      Relay itself is kept in the repository on the branch relay-parked.
 --   3. Shared tools: one new table (core.tool_shares), one new access rule
 --      (core.share_rank), two new functions, five functions that now know
 --      about shares.

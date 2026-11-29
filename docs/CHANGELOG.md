@@ -4,7 +4,7 @@ Newest first. One entry per delivery: what changed, what the owner must do.
 
 ## 2026-11-29 - Back to the basics: Relay parked; a tool shared with a second space
 Changed (owner: "planning Relay at this early stage before site approval was overkill; keep the site basic till IT approval").
-- **Relay is out of the site.** Gone: `relay.html`, My work and the chain on the hub, tools on the chain, the Relay help page and book chapter, `db/09_relay.sql`. The hub shows My shortcuts and Spaces. Everything is kept under the git tag `relay-parked`.
+- **Relay is out of the site.** Gone: `relay.html`, My work and the chain on the hub, tools on the chain, the Relay help page and book chapter, `db/09_relay.sql`. The hub shows My shortcuts and Spaces. Everything is kept on the git branch `relay-parked`.
 - Kept: My shortcuts, the delivery stamp, the clean-up.
 New (owner: "ability to share one department's tile to another department, so one tile can appear in two spaces with the same data").
 - **Share a tool with another space.** Space admin > press the tool's tile > "Share with another space": pick the space and what everyone there may do (read, or also add rows) > Share. The tile shows in the other space marked "Shared by <space>". It is the same tool with the same rows: nothing is copied.

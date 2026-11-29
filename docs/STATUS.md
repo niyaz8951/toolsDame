@@ -32,7 +32,7 @@
 - **One database, final version (2026-11-27): `db/`.** Nine files by subject plus `install.sql` (one transaction) and `check.sql` (is a database this version? yes or no). Every function once, every table in its final form, the ten Supabase stand-ins marked `SUPABASE:`. Proved identical to the twelve step files that built the demo before they were removed (they are in the repository's history). The pages lost the "not switched on yet" branches that only served a half-built database. Read `db/README.md`.
 - **The Data page as a sheet (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** Each table drawn like a spreadsheet with made-up example rows (saved rows are never shown), "+ Column" at the end, an x on each column to remove it after typing its name (new `dame_table_drop_column`), the five site columns on request, a new table drawn as it is typed, and a request for the AI after each change.
 - **My shortcuts (2026-11-27): built and tested locally. Needs `db/upgrade.sql` on the live project.** Tools pinned from their space, at most 12, shown first on the hub. Pages carry a delivery stamp so browsers fetch new files without Ctrl+F5 (`node tools/stamp.mjs` before each delivery).
-- **Relay: built on 2026-11-27, parked on 2026-11-29.** Work passed from team to team, My work and the chain on the hub. Taken out to keep the site basic until IT approves it. Kept whole under the git tag `relay-parked`. `db/upgrade.sql` removes it from the live database.
+- **Relay: built on 2026-11-27, parked on 2026-11-29.** Work passed from team to team, My work and the chain on the hub. Taken out to keep the site basic until IT approves it. Kept whole on the git branch `relay-parked`. `db/upgrade.sql` removes it from the live database.
 - **A tool shared with a second space (2026-11-29): built and tested locally. Needs `db/upgrade.sql` on the live project.** One tool, one database, a tile in both spaces. The admin of the tool's space (or IT) shares it from the tool's window at "read" or "contribute"; the other space's admin can take the tile out; ending a share deletes nothing.
 - **Clean-up (2026-11-27): tested locally; nothing on screen changes, no SQL.** Windows, tiles, text fields, fact lines and ids from names come from the shared parts of `kit/v1/shell.js`; the Data part of the tool admin page is `pages/admin-tool-sheet.js`; the database address is written only in `kit/v1/config.js` and `node tools/stamp.mjs` puts it into the pages' policies.
 - Tests, all passing locally: fifteen SQL test files by subject (1,455 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
@@ -82,7 +82,7 @@ Read `docs/ROADMAP.md`. The site stays basic until IT has approved it: prove wha
 
 Phase 5: on every page the info icon, pinned notes, ideas with votes, and the AI prompt setting; the tool's help text; a space admin tightening the AI setting.
 
-After approval: Relay (parked under the tag `relay-parked`), with the ideas noted for it in `docs/ROADMAP.md`.
+After approval: Relay (parked on the branch `relay-parked`), with the ideas noted for it in `docs/ROADMAP.md`.
 
 Later, noted (ranked in `docs/IT-REVIEW.md`): a second person approving before Make live; a quota by size and for stored files; a version check when two people save the same row; export; charts as a built-in block of the kit (no library); file columns and `Dame.files`; old `.xls` files; renaming or retyping a column; two pasted code blocks merged.
 

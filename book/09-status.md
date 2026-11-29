@@ -25,7 +25,7 @@
 | A tool shared with a second space | Yes | After `db/upgrade.sql` ran there |
 
 ## Parked until IT approves the basics
-- Relay (work passed from team to team along the value chain), My work and the chain on the hub. Built and tested on 2026-11-27, taken out on 2026-11-29 to keep the first version simple. Kept whole in the repository under the tag `relay-parked`.
+- Relay (work passed from team to team along the value chain), My work and the chain on the hub. Built and tested on 2026-11-27, taken out on 2026-11-29 to keep the first version simple. Kept whole in the repository on the branch `relay-parked`.
 
 ## Not built yet
 - Pinned notes and ideas with votes on every page.

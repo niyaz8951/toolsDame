@@ -239,7 +239,7 @@
 
 ## Owner, 2026-11-29 (back to the basics; Relay parked; a tool in two spaces)
 - Owner: "planning Relay at this early stage before site approval was overkill. Keep the site basic till IT approval; later we would be able to do much more." Spaces and tiles are enough for now, as any team can already make its own tool live.
-- **Relay is taken out of the site, not thrown away.** Its page, database file, tests and book chapter are in the repository's history under the tag `relay-parked`. With it went My work and the chain on the hub, and tools on the chain. This replaces the 2026-11-27 decisions "Relay", "two tiers; the hub as home" (the hub's order) and "need to know".
+- **Relay is taken out of the site, not thrown away.** Its page, database file, tests and book chapter are in the repository's history on the branch `relay-parked`. With it went My work and the chain on the hub, and tools on the chain. This replaces the 2026-11-27 decisions "Relay", "two tiers; the hub as home" (the hub's order) and "need to know".
 - **Kept from those deliveries**, because none depends on Relay: My shortcuts, the delivery stamp, the clean-up.
 - **The live database is brought back by one file**, `db/upgrade.sql`: it drops Relay's four tables and its functions. The Relay flows and items of the demo are deleted (sample data). Old `relay.*` lines stay in the audit, which is append-only.
 - **New: one tile in two spaces with the same data** (owner: "ability to share one department's tile to another department"). Built as a share, not a copy and not a move:
