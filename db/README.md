@@ -6,7 +6,7 @@ This folder is **the whole DAME database, once**: every table in its final form 
 
 | File | What it makes |
 |---|---|
-| `install.sql` | Runs 01 to 09 (ten files) in one transaction with psql: it finishes completely or changes nothing |
+| `install.sql` | Runs 01 to 10 (ten files) in one transaction with psql: it finishes completely or changes nothing |
 | `check.sql` | Asks a database whether it is this final version: one row, yes or no (reads only) |
 | `01_base.sql` | Checks that the database is empty; schema `core`; default rights taken away; small helpers (id rule, levels, refusals, text cleaning); the two trigger functions |
 | `02_tables.sql` | All 18 tables of `core` in their final form, indexes, triggers, the six default settings; row security on and forced on every table, no policies, no rights |
@@ -16,18 +16,15 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `06_releases.sql` | Versions of a tool (upload with what the page uses, seal, preview, make live, roll back: each brings back retired fields the version needs), the private file bucket `tools` and its two policies, opening a tool |
 | `07_data.sql` | The table maker, renaming a column (the old name still answers), retiring and bringing back fields and tables, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
 | `08_health.sql` | Health at a glance: the whole site for IT, a space for its admins. Counts and states only; reads, never writes |
-| `08_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
-| `09_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
-| `upgrade-1-shares.sql` | For the live database only, delivery of 2026-11-29: Relay is taken out, a tool can be shared with a second space (also shortcuts if not yet there). Says so if it already ran |
-| `upgrade-2-fields.sql` | For the live database only, delivery of 2026-11-30: field settings (`dame_table_fields_set`, `dame_fields`, required fields). Run after the first; can be run twice |
-| `upgrade-3-retire.sql` | For the live database only, delivery of 2026-11-30 (R3): retire instead of delete, versions that record what their page uses. Run after the second; can be run twice |
-| `upgrade-4-rename.sql` | For the live database only, delivery of 2026-11-30 (R4): renaming a column, old names answered. Run after the third; can be run twice |
-| `upgrade-5-savecheck.sql` | For the live database only, delivery of 2026-11-30 (R6): a save on a record someone changed meanwhile is refused. Run after the fourth; can be run twice |
-| `upgrade-6-records.sql` | For the live database only, delivery of 2026-11-30: the saved records for a tool's managers (`dame_data_rows`), their export, and "managers see" for a private table. Run after the fifth; can be run twice |
-| `upgrade-7-health.sql` | For the live database only, delivery of 2026-11-30: health at a glance (`dame_health_site`, `dame_health_space`) and two reworded refusals. Run after the sixth; can be run twice |
-| `upgrade-8-keepers.sql` | For the live database only, delivery of 2026-11-30: a share for picked people only, keepers in the other space, a tool's manager may share. Run after the seventh; can be run twice; only after it `check.sql` says yes |
+| `09_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
+| `10_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
+| `upgrade-8-keepers.sql` | For the live database only, delivery of 2026-11-30: a share for picked people only, keepers in the other space, a tool's manager may share. The only upgrade file waiting: the live project had upgrade files 1 to 7 (removed). Can be run twice; after it `check.sql` says yes |
 
 In numbers: 20 tables, 156 functions (91 `dame_*` functions, the API; 65 `core.*` helpers), 2 storage policies, 6 settings.
+
+## The live project
+
+On 2026-11-30 the live project answered `check.sql` with `yes` for the version before the keepers delivery (fingerprint `f1386e32203667e0f467aaf828156571`). Upgrade files 1 to 7 were therefore removed. Waiting: `upgrade-8-keepers.sql`; after it, `check.sql` says yes with the fingerprint in that file.
 
 ## How to run
 
@@ -39,7 +36,7 @@ psql "<connection>" -f db/install.sql
 ```
 The last result must be an empty table (`core.security_check()` found nothing). Then `db/check.sql` must say `yes`.
 
-In a SQL editor without `\ir` (for example a fresh Supabase project): paste `01` to `09` in number order, then run `select * from core.security_check();`. Do not open the site before `09` has run.
+In a SQL editor without `\ir` (for example a fresh Supabase project): paste `01` to `10` in number order, then run `select * from core.security_check();`. Do not open the site before `09` has run.
 
 Then, once, after the first IT admin has signed in on the site:
 ```
@@ -52,7 +49,7 @@ Supabase has all of this. On a plain PostgreSQL (tested on 16 and 17), IT provid
 
 | Needed | Used by | In the target (company sign-in) |
 |---|---|---|
-| Roles `anon` (signed out) and `authenticated` (signed in) | rights in `09_rights.sql` | The API's two roles |
+| Roles `anon` (signed out) and `authenticated` (signed in) | rights in `10_rights.sql` | The API's two roles |
 | `auth.jwt()` and `auth.uid()`: the claims of the signed-in person (`sub`, `role`, `session_id`, `email`) | `core.require_login`, `core.peek_user`, `dame_request_access` | Read the company token instead |
 | `auth.users`, `auth.identities`, `auth.sessions` | the functions marked SUPABASE below | Not needed: company sign-in owns passwords |
 | `extensions.crypt`, `extensions.gen_salt` (pgcrypto in schema `extensions`) | temporary passwords | Not needed |

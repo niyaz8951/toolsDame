@@ -300,7 +300,7 @@ create table core.settings (
 insert into core.settings (key, value) values
   ('ai_mode', 'prompt'),          -- off / prompt / prompt_all
   ('signup_domains', ''),         -- empty = any email may ask for access; else "company.com, company.ae"
-  ('quota_rows', '10000'),        -- the default limits of a space (08_quotas.sql)
+  ('quota_rows', '10000'),        -- the default limits of a space (09_quotas.sql)
   ('quota_tables', '10'),
   ('quota_columns', '60'),
   ('quota_tools', '10');

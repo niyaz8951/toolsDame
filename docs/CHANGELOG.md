@@ -2,6 +2,16 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - Clean-up: latest code only
+Owner, 2026-11-30: steps to proceed, with a repo clean-up. The live project's `db/check.sql` said `yes` for the version before the keepers delivery (fingerprint `f1386e32203667e0f467aaf828156571`).
+- Removed `db/upgrade-1-shares.sql` to `db/upgrade-7-health.sql`: all ran on the live project. `db/upgrade-8-keepers.sql` stays until it has run there; its opening note and its refusal no longer name the removed files.
+- Database files renumbered so no number is used twice: `08_quotas.sql` is `09_quotas.sql`, `09_rights.sql` is `10_rights.sql`. Contents unchanged, same fingerprint. `install.sql`, `db/README.md`, the tests and the book follow.
+- Relay: the branch `relay-parked` becomes the tag `relay-2026-11-27` (same commit).
+- `docs/STATUS.md` reduced to where things stand and the plan (F-91W review: fewer screens, fewer words).
+- Book: "Where we are" brought up to date; a line in the notes.
+- Health: when the database is older than the site, it says to paste `db/check.sql` instead of naming an upgrade file.
+- SQL to paste: `db/upgrade-8-keepers.sql` (from the keepers delivery), nothing new.
+
 ## 2026-11-30 - A share for picked people, with keepers in the other space
 New (owner: "ability to share a tool across spaces ... the tool admin decides who would be tool admin in that space and then he can give access to users in his space"; settled as: he hands the tool out and sets levels, and can never change the tool).
 - **Access > Spaces on the tool's page.** The spaces the tool is shared with, and "Share with a space": the space, the most its people may do (read or contribute), and who gets it: everyone there, or only people picked by their side. The same part stays on the tool's tile of the space admin page.

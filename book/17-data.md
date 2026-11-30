@@ -79,7 +79,7 @@ For a private table, a row that is not yours answers "not found", the same as a 
 - Row changes are not written to the audit one by one. Each row carries who changed it last and when.
 
 ## Quotas: how much of the database a space may use
-Four limits per space, enforced by the database (`db/08_quotas.sql`), shown by the pages.
+Four limits per space, enforced by the database (`db/09_quotas.sql`), shown by the pages.
 
 | Limit | Counts | Default | IT may set |
 |---|---|---|---|

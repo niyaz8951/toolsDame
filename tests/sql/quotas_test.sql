@@ -1,6 +1,6 @@
 -- tests/sql/quotas_test.sql - allowed and refused cases for the limits of a space on rows, tables
 -- and columns at work, who sees them, who sets them, who asks for more and who
--- answers (db/08_quotas.sql).
+-- answers (db/09_quotas.sql).
 -- Serves: contract 5 (Data), 3 (Access) and 7 (Audit).
 -- Must not change: the test leaves nothing behind. Everything it does, the
 -- site's default limits included, is undone before the result is shown.

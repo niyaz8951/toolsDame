@@ -217,7 +217,7 @@
       } catch (err) {
         ui.clear(box);
         var p = ui.el('p', 'hub-msg hub-warn', (err && err.code === 'server')
-          ? 'Health is not switched on in the database yet. Run db/upgrade-7-health.sql, then press Check again.'
+          ? 'Health is not switched on in this database. IT pastes db/check.sql: if it says no, the database is older than the site.'
           : ((err && err.message) || 'Health could not be read. Press Check again.'));
         box.appendChild(p);
       }

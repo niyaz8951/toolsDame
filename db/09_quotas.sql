@@ -1,4 +1,4 @@
--- db/08_quotas.sql - how much of the database a space may use.
+-- db/09_quotas.sql - how much of the database a space may use.
 -- Four limits per space, set by IT:
 --   rows    : rows in the whole space, all its tools, live and preview together
 --   tools   : tools in the space

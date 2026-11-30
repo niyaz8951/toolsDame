@@ -1,6 +1,6 @@
 -- tests/sql/tools_quota_test.sql - allowed and refused cases for how many tools a space may have, who
 -- sets the limit, asking for more, and calls that leave the tools number out
--- (db/08_quotas.sql).
+-- (db/09_quotas.sql).
 -- Serves: contract 2 (Structure), 3 (Access) and 7 (Audit).
 -- Must not change: the test leaves nothing behind. Everything it does, the
 -- site's default limits included, is undone before the result is shown.
