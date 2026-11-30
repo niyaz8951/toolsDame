@@ -71,6 +71,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Field settings on the site (2026-11-30, review step R2): the owner's review asked that a label, a hidden field or a required field must not need a new HTML. The site holds them; tools read them with `Dame.fields`; the database enforces required.
 
+- Retire instead of delete (2026-11-30, review step R3): the review's worst flaw was that removing a column on an admin screen stopped a live tool. Now the database refuses to retire what the live version uses, retired data is kept and comes back, and a roll back restores what its version needs.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

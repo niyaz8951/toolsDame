@@ -2,6 +2,20 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R3: retire instead of delete; versions know what they use
+Changed (review step R3; owner: "R3 go").
+- **Retire.** A field or a table that is no longer wanted is retired, not deleted: tools stop seeing it, what was saved is kept, "Bring back" restores it with its values. One press, no typed name, because nothing is lost.
+- **The database refuses to retire what the live page uses** ("Retiring it now would stop people from saving"). The way is: make a version live that no longer uses it, then retire. This closes the worst flaw of the review (F1): an admin screen can no longer break a live tool.
+- **Delete for good** exists only for what is retired, after typing its name.
+- **Every upload records what its page uses** (tables and fields). Preview, Make live and roll back check it: what the version needs and was retired comes back by itself (audited, with the version); what was deleted for good stops the step with a sentence that says what to do. A roll back can no longer produce a broken tool.
+- **A page that needs a retired field again** is told before the upload: "Brought back: the retired field ...".
+- A version uploaded before today has no record. While such a version is live, nothing can be retired; the message says to upload the page once more (the same file will do).
+- Not built as first drawn in the review: no automatic purge after 30 days (the site has no background job; retired data stays until deleted by hand) and no "wanted" state. See the note in `docs/ARCHITECTURE-REVIEW.md`.
+- Database: new columns `core.tool_tables.retired_at`, `core.tool_versions.tables`; new `dame_table_retire_column`, `dame_table_restore_column`, `dame_table_retire`, `dame_table_restore`, `core.columns_live`, `core.retired_names`, `core.table_live`, `core.live_uses`, `core.version_fits`; `dame_version_begin` takes what the page uses; `dame_table_drop_column` and `dame_table_drop` need a retired target; the data service hides retired fields. 141 functions. New fingerprint in `db/check.sql`.
+- For the live project: `db/upgrade-3-retire.sql`, after the two before. Tried on a database built from the delivery before: security check empty, `check.sql` yes, twice; the data, column, release, quota, field and retire tests pass on it.
+- Tests: new `tests/sql/retire_test.sql` (62 cases; 1,604 in seventeen files, twice); phase 4 retires, brings back and deletes a field and a table on the page, sees the database refuse a used field, and sees the build flow bring a retired field back; phase0 to phase4, quotas, shares and company pass.
+- SQL to paste: `db/upgrade-1-shares.sql` (if not yet run), `db/upgrade-2-fields.sql`, `db/upgrade-3-retire.sql`.
+
 ## 2026-11-30 - R2: field settings on the site
 New (review step R2; owner: "R2 go").
 - **Fields**, under each table on the Data part: for every field its name on screen, a line of help, its place in the order (Up, Down), "Must be filled in", "Hidden", and for a list its choices. One button saves. Nothing saved is touched and no page is uploaded.

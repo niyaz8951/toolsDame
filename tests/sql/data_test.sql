@@ -355,8 +355,8 @@ begin
       dame_test.run(cm, format($q$select public.dame_table_drop(%L, %L, 'notes', 'yes')$q$, s, 'trk')));
     perform dame_test.expect('deleting a table: refused for an approver', 'not_allowed',
       dame_test.run(cap, format($q$select public.dame_table_drop(%L, %L, 'notes', 'notes')$q$, s, 'trk')));
-    perform dame_test.expect('deleting a table: its name typed', 'ok',
-      dame_test.run(cm, format($q$select public.dame_table_drop(%L, %L, 'notes', 'notes')$q$, s, 'trk')));
+    perform dame_test.expect('deleting a table: retired first, then its name typed', 'okok',
+      dame_test.run(cm, format($q$select public.dame_table_retire(%L, %L, 'notes')$q$, s, 'trk')) || dame_test.run(cm, format($q$select public.dame_table_drop(%L, %L, 'notes', 'notes')$q$, s, 'trk')));
     perform dame_test.expect('it is gone, live and preview, and from the list', 'none/none/0',
       coalesce(to_regclass(live || '.notes')::text, 'none') || '/' || coalesce(to_regclass(prev || '.notes')::text, 'none') || '/'
       || (select count(*) from core.tool_tables where space = s and tool = 'trk' and name = 'notes'));

@@ -12,11 +12,11 @@
 --      about shares.
 -- Serves: contracts 2 (Structure), 3 (Access), 7 (Audit).
 -- Must not change: only for the live database; never for a new database
--- (db/install.sql has it). After it, run db/upgrade-2-fields.sql: only then db/check.sql says yes.
+-- (db/install.sql has it). After it, run db/upgrade-2-fields.sql and db/upgrade-3-retire.sql: only then db/check.sql says yes.
 --
 -- How to run: paste the whole file into the SQL editor and press Run. It
 -- finishes completely or changes nothing. The security check must show no
--- rows. The last result says no until db/upgrade-2-fields.sql has run too.
+-- rows. The last result says no until db/upgrade-2-fields.sql and db/upgrade-3-retire.sql have run too.
 
 begin;
 
@@ -453,9 +453,9 @@ commit;
 -- Must show no rows.
 select * from core.security_check();
 
--- Says yes only after db/upgrade-2-fields.sql has run as well.
-select case when t.fingerprint = 'b0737090b460dc17beb7efaef494663e' then 'yes' else 'no' end as final_version,
-       t.fingerprint, 'b0737090b460dc17beb7efaef494663e' as expected, t.parts
+-- Says yes only after db/upgrade-2-fields.sql and db/upgrade-3-retire.sql have run as well.
+select case when t.fingerprint = '1d7e82ef7c3527494bf31052278deb8d' then 'yes' else 'no' end as final_version,
+       t.fingerprint, '1d7e82ef7c3527494bf31052278deb8d' as expected, t.parts
   from (select pg_catalog.md5(pg_catalog.string_agg(x, '|' order by x)) as fingerprint, pg_catalog.count(*) as parts
           from (select 'f ' || n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as x
                   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

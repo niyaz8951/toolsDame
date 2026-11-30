@@ -205,6 +205,13 @@
     return Array.prototype.map.call(document.querySelectorAll('#needs input[type=checkbox]:checked'), function (b) { return b.value; });
   }
 
+  // The tables tools work with: not the retired ones, and without their retired fields.
+  function liveTables() {
+    return tables.filter(function (t) { return !t.retired_at; }).map(function (t) {
+      return { name: t.name, sharing: t.sharing, columns: t.columns.filter(function (c) { return !c.retired; }) };
+    });
+  }
+
   // "bids (team): project text, status choice (open, won, lost)"
   function describe(t) {
     return t.name + ' (' + t.sharing + '): ' + t.columns.map(function (c) {
@@ -250,7 +257,7 @@
       '- Use: `const t = Dame.table(\'bids\');` then `await t.list({ where: { status: \'open\' }, sort: \'-due\', limit: 100 })` (an array, at most 1000 rows; `where` matches exact values only), `await t.get(id)`, `await t.add({ project: \'A\' })`, `await t.update(id, { status: \'won\' })`, `await t.remove(id)`.\n' +
       '- `await Dame.people()` gives `[{ id, name }]`, the people who have this tool: use it to show who added a row (`row.owner`) and to fill a person picker.\n' +
       '- Levels (`me.level`): `read` sees rows; `contribute` adds rows and changes his own; `edit` changes anyone\'s; `approve` also deletes. Hide what the level does not allow. The site refuses anyway: every call can fail, so catch it and show `error.message` on the page.\n' +
-      (tables.length ? '- This tool already has these tables; use them as they are and declare them unchanged: ' + tables.map(describe).join('; ') + '.\n' : '') +
+      (liveTables().length ? '- This tool already has these tables; use them as they are and declare them unchanged: ' + liveTables().map(describe).join('; ') + '.\n' : '') +
       '- The person who asked for this tool said: ' + SHARE_SAID[share()] + '. Use the sharing `' + share() + '` for its main table, unless a table plainly needs another.\n\n' +
       '## A tool that saves data works like any app\n' +
       'Saving is pointless if people cannot find what they saved. The site refuses a page that only adds rows. So:\n' +
@@ -461,7 +468,7 @@
       ? 'This page carries its own usage guide. The guide on the Guide tab stays; after the upload you can take the page\'s instead.'
       : 'This page carries its own usage guide. It goes to the Guide tab with the upload, so people see it behind the information button (i).';
     if (now === 'step-2' && aiMode !== 'off') { recap(); }
-    var ready = !!packed && !!plan && plan.create.length + plan.add.length + plan.clash.length === 0;
+    var ready = !!packed && !!plan && plan.create.length + plan.add.length + plan.back.length + plan.clash.length === 0;
     var next = $('wz-next');
     next.hidden = now === 'step-3' || now === 'step-5' || (now === 'step-2' && !kitDone && aiMode !== 'off') || (now === 'step-4' && !ready);
     next.textContent = now === 'step-2' ? 'I have the AI\'s page. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
@@ -531,14 +538,14 @@
 
   // Compares the tables the checked page needs with the tables the tool has.
   async function planTables() {
-    plan = { create: [], add: [], clash: [] };
+    plan = { create: [], add: [], clash: [], back: [] };
     wanted = [];
     if (packed && (packed.manifest || (packed.uses && packed.uses.length))) {
       tables = await api.rpc('dame_tables_list', { p_space: space, p_tool: tool }) || [];
     }
     // The code saves rows in a table the page does not describe and the tool does not have: said as a note after the check.
     undeclared = (packed && packed.uses || []).filter(function (name) {
-      return !(packed.manifest && packed.manifest.tables[name]) && !tables.some(function (t) { return t.name === name; });
+      return !(packed.manifest && packed.manifest.tables[name]) && !liveTables().some(function (t) { return t.name === name; });
     });
     if (packed && packed.manifest) {
       wanted = fromManifest(packed.manifest);
@@ -551,10 +558,13 @@
       wanted.forEach(function (want) {
         var have = tables.filter(function (t) { return t.name === want.name; })[0];
         if (!have) { plan.create.push({ name: want.name, sharing: want.sharing, columns: want.columns.map(function (c) { return { name: c.name, type: c.type, choices: c.choices }; }) }); return; }
+        // Retired since: it comes back with what was saved in it.
+        if (have.retired_at) { plan.back.push({ table: want.name }); }
         if (have.sharing !== want.sharing) { plan.clash.push('The table ' + want.name + ' exists as "' + have.sharing + '", the page asks for "' + want.sharing + '".'); }
         want.columns.forEach(function (c) {
           var old = have.columns.filter(function (x) { return x.name === c.name; })[0];
           if (!old) { plan.add.push({ table: want.name, column: { name: c.name, type: c.type, choices: c.choices } }); }
+          else if (old.retired && old.type === c.type) { plan.back.push({ table: want.name, column: c.name }); }
           else if (old.type !== c.type) { plan.clash.push('The column ' + want.name + '.' + c.name + ' exists as ' + old.type + ', the page asks for ' + c.type + '.'); }
         });
       });
@@ -562,8 +572,9 @@
     var list = ui.clear($('tables-list'));
     plan.create.forEach(function (t) { list.appendChild(ui.el('li', '', 'New table ' + describe(t))); });
     plan.add.forEach(function (a) { list.appendChild(ui.el('li', '', 'New column in ' + a.table + ': ' + a.column.name + ' ' + a.column.type)); });
+    plan.back.forEach(function (b) { list.appendChild(ui.el('li', '', b.column ? 'Brought back: the retired field ' + b.column + ' of ' + b.table + ', with what was saved in it' : 'Brought back: the retired table ' + b.table + ', with its records')); });
     plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A table cannot be changed that way. Use another name for it in the page.')); });
-    var pending = plan.create.length + plan.add.length;
+    var pending = plan.create.length + plan.add.length + plan.back.length;
     $('tables-need').hidden = pending + plan.clash.length === 0;
     $('tables-create').hidden = pending === 0 || plan.clash.length > 0;
     $('tables-review').hidden = !wanted.length || plan.clash.length > 0;
@@ -605,7 +616,7 @@
     warn.setAttribute('role', 'alert');
 
     wanted.forEach(function (want) {
-      var have = tables.filter(function (t) { return t.name === want.name; })[0];
+      var have = liveTables().filter(function (t) { return t.name === want.name; })[0];
       var card = ui.el('div', 'hub-focus-table');
       card.setAttribute('data-want', want.name);
       var title = ui.el('h3', null, want.name + ' ');
@@ -676,12 +687,12 @@
 
     box.appendChild(ui.el('p', 'dame-muted', 'Every table also keeps by itself who added a row and when. A column you add here is made in the database; a page that draws its form from its list of tables shows it by itself, any other page must be told (the site writes that message for you).'));
     box.appendChild(warn);
-    var pending = plan.create.length + plan.add.length;
+    var pending = plan.create.length + plan.add.length + plan.back.length;
     var go = ui.el('button', 'dame-btn dame-btn-primary', pending ? 'Create in the database and go on' : 'Nothing new to create. Go on');
     go.type = 'button';
     go.id = 'tables-go';
     go.addEventListener('click', function () {
-      if (plan.create.length + plan.add.length === 0) { closeFocus(); return; }
+      if (plan.create.length + plan.add.length + plan.back.length === 0) { closeFocus(); return; }
       go.disabled = true;
       createTables();
     });
@@ -707,6 +718,12 @@
       for (var i = 0; i < plan.create.length; i += 1) {
         var t = plan.create[i];
         await api.rpc('dame_table_create', { p_space: space, p_tool: tool, p_name: t.name, p_sharing: t.sharing, p_columns: t.columns });
+      }
+      // What was retired comes back first: tables, then fields.
+      var backs = plan.back.filter(function (b) { return !b.column; }).concat(plan.back.filter(function (b) { return !!b.column; }));
+      for (var b = 0; b < backs.length; b += 1) {
+        await api.rpc(backs[b].column ? 'dame_table_restore_column' : 'dame_table_restore',
+          backs[b].column ? { p_space: space, p_tool: tool, p_table: backs[b].table, p_column: backs[b].column } : { p_space: space, p_tool: tool, p_table: backs[b].table });
       }
       for (var k = 0; k < plan.add.length; k += 1) {
         await api.rpc('dame_table_add_column', { p_space: space, p_tool: tool, p_table: plan.add[k].table, p_column: plan.add[k].column });
@@ -767,7 +784,7 @@
         packed = result;
         pageGuide = result.guide || '';
         await planTables();
-        var waits = plan.create.length + plan.add.length + plan.clash.length > 0;
+        var waits = plan.create.length + plan.add.length + plan.back.length + plan.clash.length > 0;
         undeclared.forEach(function (name) {
           lines.push(['Note: the page saves rows in a table named "' + name + '", but does not list that table and its columns, and this tool has no such table. Saving there will not work. If it should, ask the AI to add the list of tables (the block with id="dame-tables") and give the complete index.html again.', '']);
         });
@@ -799,8 +816,15 @@
     $('up-send').disabled = true;
     ui.say($('msg'), '');
     try {
+      // What the page declares it uses goes with the version: retiring a field and rolling back rely on it.
+      var uses = {};
+      // A table the code names but the tool never had is left out: that page was let through with a note, and still is.
+      (packed.uses || []).forEach(function (name) { if (tables.some(function (t) { return t.name === name; })) { uses[name] = null; } });
+      if (packed.manifest) {
+        fromManifest(packed.manifest).forEach(function (t) { uses[t.name] = t.columns.map(function (c) { return c.name; }); });
+      }
       var version = await api.rpc('dame_version_begin', {
-        p_space: space, p_tool: tool, p_note: $('up-note').value,
+        p_space: space, p_tool: tool, p_note: $('up-note').value, p_tables: uses,
         p_files: pages.map(function (p) { return { name: p.name, size: p.size, sha256: p.sha256 }; })
       });
       for (var i = 0; i < pages.length; i += 1) {
@@ -1003,7 +1027,7 @@
       $('help-by').textContent = first.text ? 'Last written by ' + (first.by || 'a manager') + ', ' + ui.when(first.at) + '.' : 'No guide written yet: people get the site\'s own short text.';
     }
     $('help-fill').addEventListener('click', async function () {
-      var h = await guide() || { name: toolName, description: toolText, tables: tables, level: '' };
+      var h = await guide() || { name: toolName, description: toolText, tables: liveTables(), level: '' };
       h.level = '';
       $('help-text').value = ui.toolGuide(h).replace(/\*\*/g, '');
       $('help-text').focus();
@@ -1020,7 +1044,7 @@
       ui.info(function () {
         var text = $('help-text').value.trim();
         ui.info(null, !isLive);
-        return Promise.resolve({ title: 'How to use ' + toolName, text: text ? text + '\n\n' + ui.toolFacts({ tables: tables, level: 'contribute' }) : ui.toolGuide({ description: toolText, tables: tables, level: 'contribute' }), note: 'This is how people will see it.' });
+        return Promise.resolve({ title: 'How to use ' + toolName, text: text ? text + '\n\n' + ui.toolFacts({ tables: liveTables(), level: 'contribute' }) : ui.toolGuide({ description: toolText, tables: liveTables(), level: 'contribute' }), note: 'This is how people will see it.' });
       }, !isLive);
       ui.openInfo();
     });

@@ -113,6 +113,118 @@ begin
   return v_def;
 end $$;
 
+-- Retiring (review step R3). A column or a table that is no longer wanted is
+-- first RETIRED: tools no longer see it, what was saved in it is kept, and it
+-- can be brought back. Only a retired column or table can be deleted for good.
+-- A retired column carries "retired": "<when>" in its entry of
+-- core.tool_tables.columns; a retired table has retired_at set.
+
+-- The columns tools work with: those not retired, in order.
+create function core.columns_live(p_columns jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select coalesce(pg_catalog.jsonb_agg(x.c order by x.o), '[]'::jsonb)
+    from pg_catalog.jsonb_array_elements(p_columns) with ordinality x (c, o)
+   where not (x.c ? 'retired');
+$$;
+
+-- The names of a table's retired columns: taken out of every row a tool gets.
+create function core.retired_names(p_space text, p_tool text, p_table text) returns text[]
+language sql stable set search_path = '' as $$
+  select coalesce(pg_catalog.array_agg(c ->> 'name'), '{}'::text[])
+    from core.tool_tables t, pg_catalog.jsonb_array_elements(t.columns) c
+   where t.space = p_space and t.tool = p_tool and t.name = p_table and c ? 'retired';
+$$;
+
+-- The table as tools work with it: refused when the table is retired; only its live columns.
+create function core.table_live(p_space text, p_tool text, p_table text) returns core.tool_tables
+language plpgsql stable set search_path = '' as $$
+declare
+  v_def core.tool_tables := core.table_def(p_space, p_tool, p_table);
+begin
+  if v_def.retired_at is not null then
+    perform core.fail('bad_request', 'The table ' || v_def.name || ' was retired by the tool''s manager. Its records are kept. '
+      || 'A manager can bring it back on the tool''s admin page, under Data.', 400);
+  end if;
+  v_def.columns := core.columns_live(v_def.columns);
+  return v_def;
+end $$;
+
+-- Does the page people use need this table (p_column null) or this column?
+-- 'no', 'yes', or 'unknown' when the live version was uploaded before the
+-- site recorded what a page uses. What a version uses is what its page
+-- declared at upload (core.tool_versions.tables); it helps against mistakes
+-- and is no security rule: a manager may do anything inside his tool anyway.
+create function core.live_uses(p_space text, p_tool text, p_table text, p_column text) returns text
+language plpgsql stable set search_path = '' as $$
+declare
+  v_live   integer;
+  v_tables jsonb;
+begin
+  select t.live_version into v_live from core.tools t where t.space = p_space and t.id = p_tool;
+  if v_live is null then
+    return 'no';
+  end if;
+  select v.tables into v_tables from core.tool_versions v where v.space = p_space and v.tool = p_tool and v.version = v_live;
+  if v_tables is null then
+    return 'unknown';
+  end if;
+  if not (v_tables ? p_table) then
+    return 'no';
+  end if;
+  if p_column is null or pg_catalog.jsonb_typeof(v_tables -> p_table) <> 'array' or (v_tables -> p_table) ? p_column then
+    return 'yes';
+  end if;
+  return 'no';
+end $$;
+
+-- Before a version becomes the preview or goes live: everything its page
+-- declared must be there. What was retired since is brought back (its values
+-- were kept); what was deleted for good stops the step, in words. This is
+-- what makes a roll back safe.
+create function core.version_fits(p_uid uuid, p_space text, p_tool text, p_version integer) returns void
+language plpgsql volatile set search_path = '' as $$
+declare
+  v_tables jsonb;
+  v_def    core.tool_tables;
+  v_name   text;
+  v_col    text;
+  v_entry  jsonb;
+begin
+  select v.tables into v_tables from core.tool_versions v where v.space = p_space and v.tool = p_tool and v.version = p_version;
+  if v_tables is null then
+    return;
+  end if;
+  for v_name in select pg_catalog.jsonb_object_keys(v_tables) loop
+    select * into v_def from core.tool_tables t where t.space = p_space and t.tool = p_tool and t.name = v_name;
+    if v_def.name is null then
+      perform core.fail('bad_request', 'Version ' || p_version || ' saves into the table ' || v_name || ', which is no longer there: it was deleted for good. '
+        || 'This version cannot be used as it is. Upload its page again under Build: the site then makes the table, empty.', 400);
+    end if;
+    if v_def.retired_at is not null then
+      update core.tool_tables set retired_at = null where space = p_space and tool = p_tool and name = v_name;
+      perform core.audit_add(p_uid, 'table.restored', null, pg_catalog.jsonb_build_object('table', v_name, 'for_version', p_version), p_space, p_tool);
+    end if;
+    if pg_catalog.jsonb_typeof(v_tables -> v_name) = 'array' then
+      for v_col in select pg_catalog.jsonb_array_elements_text(v_tables -> v_name) loop
+        select c into v_entry from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = v_col;
+        if v_entry is null then
+          perform core.fail('bad_request', 'Version ' || p_version || ' uses the field ' || v_col || ' of ' || v_name || ', which is no longer there: it was deleted for good. '
+            || 'This version cannot be used as it is. Upload its page again under Build: the site then adds the field, empty.', 400);
+        end if;
+        if v_entry ? 'retired' then
+          update core.tool_tables t
+             set columns = (select pg_catalog.jsonb_agg(case when x.c ->> 'name' = v_col then x.c - 'retired' else x.c end order by x.o)
+                              from pg_catalog.jsonb_array_elements(t.columns) with ordinality x (c, o))
+           where t.space = p_space and t.tool = p_tool and t.name = v_name
+          returning t.columns into v_def.columns;
+          perform core.audit_add(p_uid, 'table.column_restored', null,
+            pg_catalog.jsonb_build_object('table', v_name, 'column', v_col, 'for_version', p_version), p_space, p_tool);
+        end if;
+      end loop;
+    end if;
+  end loop;
+end $$;
+
 -- Checks the values a tool sent for one row against the table's columns.
 -- Returns only known columns, in a form the database can store. The five
 -- standard columns are ignored: the platform sets them.
@@ -320,6 +432,9 @@ begin
   perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
   v_def := core.table_def(p_space, p_tool, p_table);
   v_col := core.column_clean(p_column);
+  if exists (select 1 from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = v_col ->> 'name' and c ? 'retired') then
+    perform core.fail('bad_request', 'This table has a retired field named ' || (v_col ->> 'name') || '. Bring it back under Data (its values are kept), or delete it for good first.', 400);
+  end if;
   if core.column_sql(v_def.columns, v_col ->> 'name') is not null then
     perform core.fail('bad_request', 'This table already has a column named ' || (v_col ->> 'name') || '.', 400);
   end if;
@@ -335,9 +450,9 @@ begin
     pg_catalog.jsonb_build_object('table', v_def.name, 'column', v_col ->> 'name', 'type', v_col ->> 'type'), p_space, p_tool);
 end $$;
 
--- Removes one column of a table (live and preview copy) and what was saved in it,
--- after the manager typed the column's name. Never one of the five standard
--- columns; a table keeps at least one column of its own.
+-- Deletes one RETIRED column of a table for good (live and preview copy) and
+-- what was saved in it, after the manager typed the column's name. Never one
+-- of the five standard columns; a table keeps at least one column of its own.
 create function public.dame_table_drop_column(p_space text, p_tool text, p_table text, p_column text, p_confirm text) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -360,6 +475,9 @@ begin
   if pg_catalog.jsonb_array_length(v_def.columns) <= 1 then
     perform core.fail('bad_request', 'A table keeps at least one column of its own. Add the new column first, then remove this one; or delete the whole table.', 400);
   end if;
+  if not (v_col ? 'retired') then
+    perform core.fail('bad_request', 'Retire the field ' || (v_col ->> 'name') || ' first. Only a retired field can be deleted for good.', 400);
+  end if;
   if p_confirm is distinct from (v_col ->> 'name') then
     perform core.fail('bad_request', 'To remove the column and everything saved in it, type its name exactly: ' || (v_col ->> 'name'), 400);
   end if;
@@ -378,8 +496,8 @@ begin
     pg_catalog.jsonb_build_object('table', v_def.name, 'column', v_col ->> 'name', 'type', v_col ->> 'type', 'filled_rows', v_filled), p_space, p_tool);
 end $$;
 
--- Deletes a table, after the manager typed its name. Its rows are taken off
--- the space's count.
+-- Deletes a RETIRED table for good, after the manager typed its name. Its rows
+-- are taken off the space's count.
 create function public.dame_table_drop(p_space text, p_tool text, p_table text, p_confirm text) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -390,6 +508,9 @@ declare
 begin
   perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
   v_def := core.table_def(p_space, p_tool, p_table);
+  if v_def.retired_at is null then
+    perform core.fail('bad_request', 'Retire the table ' || v_def.name || ' first. Only a retired table can be deleted for good.', 400);
+  end if;
   if p_confirm is distinct from v_def.name then
     perform core.fail('bad_request', 'To delete the table and all its rows, type its name exactly: ' || v_def.name, 400);
   end if;
@@ -401,6 +522,109 @@ begin
   perform core.quota_recount(p_space);
   perform core.audit_add(v_uid, 'table.deleted', null,
     pg_catalog.jsonb_build_object('table', v_def.name, 'rows', v_rows), p_space, p_tool);
+end $$;
+
+-- Retires one column: tools no longer see it, its values are kept, it can be
+-- brought back. Refused while the page people use needs it: retiring it then
+-- would stop every save. The step that makes it possible is a new version,
+-- made live, that no longer uses the column.
+create function public.dame_table_retire_column(p_space text, p_tool text, p_table text, p_column text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := core.require_tool_manager(p_space, p_tool);
+  v_def  core.tool_tables;
+  v_col  jsonb;
+  v_uses text;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  select c into v_col from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = p_column and not (c ? 'retired');
+  if v_col is null then
+    perform core.fail('bad_request', 'The table ' || v_def.name || ' has no field named ' || coalesce(pg_catalog.left(p_column, 50), '(none)') || ' that could be retired.', 400);
+  end if;
+  if pg_catalog.jsonb_array_length(core.columns_live(v_def.columns)) <= 1 then
+    perform core.fail('bad_request', 'A table keeps at least one field. Retire the whole table instead.', 400);
+  end if;
+  v_uses := core.live_uses(p_space, p_tool, v_def.name, p_column);
+  if v_uses = 'yes' then
+    perform core.fail('bad_request', 'The live page uses the field ' || p_column || '. Retiring it now would stop people from saving. '
+      || 'First make a version live that no longer uses it, then retire it.', 400);
+  end if;
+  if v_uses = 'unknown' then
+    perform core.fail('bad_request', 'The live version was uploaded before the site recorded which fields a page uses. '
+      || 'Upload the page once more under Build (the same file will do) and make it live; then this can be retired safely.', 400);
+  end if;
+  update core.tool_tables t
+     set columns = (select pg_catalog.jsonb_agg(case when x.c ->> 'name' = p_column
+                             then x.c - 'required' || pg_catalog.jsonb_build_object('retired', pg_catalog.to_char(pg_catalog.now() at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'))
+                             else x.c end order by x.o)
+                      from pg_catalog.jsonb_array_elements(t.columns) with ordinality x (c, o))
+   where t.space = p_space and t.tool = p_tool and t.name = v_def.name;
+  perform core.audit_add(v_uid, 'table.column_retired', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'column', p_column), p_space, p_tool);
+end $$;
+
+-- Brings a retired column back, with everything that was saved in it.
+create function public.dame_table_restore_column(p_space text, p_tool text, p_table text, p_column text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := core.require_tool_manager(p_space, p_tool);
+  v_def core.tool_tables;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if not exists (select 1 from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = p_column and c ? 'retired') then
+    perform core.fail('bad_request', 'The table ' || v_def.name || ' has no retired field named ' || coalesce(pg_catalog.left(p_column, 50), '(none)') || '.', 400);
+  end if;
+  update core.tool_tables t
+     set columns = (select pg_catalog.jsonb_agg(case when x.c ->> 'name' = p_column then x.c - 'retired' else x.c end order by x.o)
+                      from pg_catalog.jsonb_array_elements(t.columns) with ordinality x (c, o))
+   where t.space = p_space and t.tool = p_tool and t.name = v_def.name;
+  perform core.audit_add(v_uid, 'table.column_restored', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'column', p_column), p_space, p_tool);
+end $$;
+
+-- Retires a whole table: tools can no longer read or save in it, its records
+-- are kept, it can be brought back. Refused while the page people use needs it.
+create function public.dame_table_retire(p_space text, p_tool text, p_table text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := core.require_tool_manager(p_space, p_tool);
+  v_def  core.tool_tables;
+  v_uses text;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if v_def.retired_at is not null then
+    return;
+  end if;
+  v_uses := core.live_uses(p_space, p_tool, v_def.name, null);
+  if v_uses = 'yes' then
+    perform core.fail('bad_request', 'The live page saves into the table ' || v_def.name || '. Retiring it now would stop the tool. '
+      || 'First make a version live that no longer uses it, then retire it.', 400);
+  end if;
+  if v_uses = 'unknown' then
+    perform core.fail('bad_request', 'The live version was uploaded before the site recorded which tables a page uses. '
+      || 'Upload the page once more under Build (the same file will do) and make it live; then this can be retired safely.', 400);
+  end if;
+  update core.tool_tables set retired_at = pg_catalog.now() where space = p_space and tool = p_tool and name = v_def.name;
+  perform core.audit_add(v_uid, 'table.retired', null, pg_catalog.jsonb_build_object('table', v_def.name), p_space, p_tool);
+end $$;
+
+-- Brings a retired table back, with its records.
+create function public.dame_table_restore(p_space text, p_tool text, p_table text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := core.require_tool_manager(p_space, p_tool);
+  v_def core.tool_tables;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if v_def.retired_at is null then
+    return;
+  end if;
+  update core.tool_tables set retired_at = null where space = p_space and tool = p_tool and name = v_def.name;
+  perform core.audit_add(v_uid, 'table.restored', null, pg_catalog.jsonb_build_object('table', v_def.name), p_space, p_tool);
 end $$;
 
 -- The tool's tables with their columns and how many rows each holds.
@@ -417,7 +641,7 @@ begin
     execute pg_catalog.format('select count(*) from %I.%I', core.tool_schema(p_space, p_tool, false), t.name) into v_live;
     execute pg_catalog.format('select count(*) from %I.%I', core.tool_schema(p_space, p_tool, true), t.name) into v_prev;
     v_out := v_out || pg_catalog.jsonb_build_object('name', t.name, 'sharing', t.sharing, 'columns', t.columns,
-                                                    'rows', v_live, 'preview_rows', v_prev);
+                                                    'rows', v_live, 'preview_rows', v_prev, 'retired_at', t.retired_at);
   end loop;
   return v_out;
 end $$;
@@ -433,6 +657,7 @@ declare
   v_uid   uuid := core.require_tool_manager(p_space, p_tool);
   v_def   core.tool_tables;
   v_new   jsonb := '[]'::jsonb;
+  v_all   jsonb;
   v_names text[] := '{}';
   v_old   jsonb;
   v_col   jsonb;
@@ -443,6 +668,8 @@ declare
 begin
   perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
   v_def := core.table_def(p_space, p_tool, p_table);
+  v_all := v_def.columns;
+  v_def.columns := core.columns_live(v_all);
   if p_fields is null or pg_catalog.jsonb_typeof(p_fields) <> 'array'
      or pg_catalog.jsonb_array_length(p_fields) <> pg_catalog.jsonb_array_length(v_def.columns) then
     perform core.fail('bad_request', 'Give every field of the table once, in the order they should show: '
@@ -498,7 +725,11 @@ begin
   if v_new = v_def.columns then
     return;
   end if;
-  update core.tool_tables set columns = v_new where space = p_space and tool = p_tool and name = v_def.name;
+  -- Retired fields are not shown here: they keep their place at the end, untouched.
+  update core.tool_tables
+     set columns = v_new || coalesce((select pg_catalog.jsonb_agg(x.c order by x.o)
+                                        from pg_catalog.jsonb_array_elements(v_all) with ordinality x (c, o) where x.c ? 'retired'), '[]'::jsonb)
+   where space = p_space and tool = p_tool and name = v_def.name;
   perform core.audit_add(v_uid, 'table.fields_set', null,
     pg_catalog.jsonb_build_object('table', v_def.name, 'order', pg_catalog.array_to_string(v_names, ', '),
       'required', coalesce((select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(v_new) c where (c ->> 'required')::boolean), ''),
@@ -512,7 +743,7 @@ create function public.dame_fields(p_space text, p_tool text, p_table text, p_pr
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g     record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def core.tool_tables := core.table_live(p_space, p_tool, p_table);
 begin
   return pg_catalog.jsonb_build_object('table', v_def.name, 'sharing', v_def.sharing, 'fields', v_def.columns);
 end $$;
@@ -531,7 +762,8 @@ create function public.dame_rows_list(p_space text, p_tool text, p_table text,
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g        record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def    core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def    core.tool_tables := core.table_live(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_opts   jsonb := coalesce(p_options, '{}'::jsonb);
   v_where  text := '';
   v_sort   text;
@@ -580,10 +812,10 @@ begin
   begin
     execute pg_catalog.format(
       'select coalesce(pg_catalog.jsonb_agg(q.j order by q.n), ''[]''::jsonb) from ('
-      || 'select pg_catalog.to_jsonb(t) as j, pg_catalog.row_number() over (order by t.%I %s nulls last, t.id) as n '
+      || 'select pg_catalog.to_jsonb(t) - $5 as j, pg_catalog.row_number() over (order by t.%I %s nulls last, t.id) as n '
       || 'from %I.%I t where true%s order by t.%I %s nulls last, t.id limit $3 offset $4) q',
       v_sort, v_dir, core.tool_schema(p_space, p_tool, coalesce(p_preview, false)), v_def.name, v_where, v_sort, v_dir)
-      into v_out using v_opts -> 'where', g.uid, v_limit, v_offset;
+      into v_out using v_opts -> 'where', g.uid, v_limit, v_offset, v_gone;
   exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow or numeric_value_out_of_range then
     perform core.fail('bad_request', 'A filter value does not fit its column (for example text where a number is expected).', 400);
   end;
@@ -595,7 +827,8 @@ create function public.dame_rows_get(p_space text, p_tool text, p_table text, p_
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g     record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def core.tool_tables := core.table_live(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_row jsonb;
 begin
   execute pg_catalog.format('select pg_catalog.to_jsonb(t) from %I.%I t where t.id = $1',
@@ -604,7 +837,7 @@ begin
   if v_row is null or (v_def.sharing = 'private' and (v_row ->> 'owner')::uuid <> g.uid) then
     perform core.fail('bad_request', 'This row was not found. It may have been deleted: reload the list.', 400);
   end if;
-  return v_row;
+  return v_row - v_gone;
 end $$;
 
 -- Adds a row. It is counted first, and refused when the space has used its rows.
@@ -612,7 +845,8 @@ create function public.dame_rows_add(p_space text, p_tool text, p_table text, p_
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g      record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def  core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def  core.tool_tables := core.table_live(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_max  bigint;
   v_used bigint;
   v_new  jsonb;
@@ -643,7 +877,7 @@ begin
     'insert into %1$I.%2$I as t select * from pg_catalog.jsonb_populate_record(null::%1$I.%2$I, $1) returning pg_catalog.to_jsonb(t)',
     core.tool_schema(p_space, p_tool, coalesce(p_preview, false)), v_def.name)
     into v_row using v_new;
-  return v_row;
+  return v_row - v_gone;
 end $$;
 
 -- Changes a row. The standard columns are set here, never by the tool.
@@ -651,7 +885,8 @@ create function public.dame_rows_update(p_space text, p_tool text, p_table text,
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g        record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def    core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def    core.tool_tables := core.table_live(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_schema text := core.tool_schema(p_space, p_tool, coalesce(p_preview, false));
   v_old    jsonb;
   v_patch  jsonb;
@@ -677,7 +912,7 @@ begin
 
   v_patch := core.row_clean(v_def.columns, p_patch);
   if v_patch = '{}'::jsonb then
-    return v_old;
+    return v_old - v_gone;
   end if;
   perform core.row_required(v_def.columns, v_old || v_patch);
   select pg_catalog.string_agg(pg_catalog.format('%1$I = n.%1$I', k), ', ') into v_set
@@ -687,7 +922,7 @@ begin
     || 'from pg_catalog.jsonb_populate_record(null::%1$I.%2$I, $1) n where t.id = $2 returning pg_catalog.to_jsonb(t)',
     v_schema, v_def.name, v_set)
     into v_row using v_old || v_patch, p_id, g.uid;
-  return v_row;
+  return v_row - v_gone;
 end $$;
 
 -- Deletes a row; the space's row count goes down by one.
@@ -695,7 +930,8 @@ create function public.dame_rows_remove(p_space text, p_tool text, p_table text,
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g        record := core.rows_gate(p_space, p_tool, p_preview);
-  v_def    core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_def    core.tool_tables := core.table_live(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_schema text := core.tool_schema(p_space, p_tool, coalesce(p_preview, false));
   v_owner  uuid;
 begin

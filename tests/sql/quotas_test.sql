@@ -209,6 +209,7 @@ begin
     perform dame_test.expect('a wrong count is put right when the admin looks', '101', dame_test.val(ca, format($q$select public.dame_quota_get(%L) ->> 'rows_used'$q$, s)));
     perform dame_test.expect('the admin sees where the rows are', '99/1/2/4',
       dame_test.val(ca, format($q$select (e ->> 'rows') || '/' || (e ->> 'preview_rows') || '/' || (e ->> 'tables') || '/' || (e ->> 'most_columns') from jsonb_array_elements(public.dame_quota_get(%L) -> 'tools') e where e ->> 'id' = 'trk'$q$, s)));
+    perform dame_test.run(cm, format('select public.dame_table_retire(%L, %L, %L)', s, 'trk', 'items'));
     got := dame_test.run(cm, format('select public.dame_table_drop(%L, %L, %L, %L)', s, 'trk', 'items', 'items'));
     perform dame_test.expect('deleting a table gives its rows back', 'ok/2', got || '/' || (select rows_used from core.space_quotas where space = s));
     perform dame_test.expect('after it a table can be made again', 'ok',

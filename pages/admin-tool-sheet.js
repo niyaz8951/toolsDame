@@ -3,7 +3,8 @@
  * of the tool drawn like a sheet, to look at. Nothing is made here: tables and
  * columns come from the page a tool is built with (review 2026-11-30, R1).
  * Each column says whether the live page uses it; only what the live page
- * does not use can be removed here.
+ * does not use can be retired here (kept, hidden from tools, brought back at
+ * will); only what is retired can be deleted for good (review step R3).
  * Serves: contract 5 (Data). Part of admin/tool.html, loaded before
  * pages/admin-tool.js, which calls init() once and then showTables() and
  * dataForm(). Must not change: saved rows are never read or shown here (the
@@ -123,8 +124,8 @@
       if (x.own && o.onRemove && (!o.canRemove || o.canRemove(x.c))) {
         var rm = ui.el('button', 'hub-grid-x', '×');
         rm.type = 'button';
-        rm.title = 'Remove the column ' + x.c.name;
-        rm.setAttribute('aria-label', 'Remove the column ' + x.c.name);
+        rm.title = 'Retire the field ' + x.c.name;
+        rm.setAttribute('aria-label', 'Retire the field ' + x.c.name);
         if (o.removing === x.c.name) { rm.classList.add('is-on'); }
         rm.addEventListener('click', function () { o.onRemove(x.c); });
         top.appendChild(rm);
@@ -164,9 +165,8 @@
     return wrap;
   }
 
-  function aiChangeText(change) {
-    return 'I removed the column ' + change.column + ' from the table ' + change.table + ' of this tool on the DAME site; what was saved in it is gone. Make sure the page does not use it: not in the list of tables (the block with id="dame-tables"), the form, the list or any Dame.table(\'' + change.table + '\') call. Give me the complete index.html again, in one code block, still following every rule of the starter kit.';
-  }
+  function live(t) { return t.columns.filter(function (col) { return !col.retired; }); }
+  function retired(t) { return t.columns.filter(function (col) { return !!col.retired; }); }
 
   // One change from a grid; on success the page reloads and the table shows what to tell the AI.
   async function gridChange(name, args, done, change) {
@@ -185,12 +185,36 @@
     return true;
   }
 
+  // A retired table: its name, since when, and the two ways on: bring it back, or delete it for good.
+  function retiredTable(t) {
+    var box = ui.el('div', 'hub-block hub-retired');
+    box.setAttribute('data-table', t.name);
+    var title = ui.el('h3', null, t.name + ' ');
+    title.appendChild(ui.el('span', 'hub-pill', 'Retired ' + ui.when(t.retired_at)));
+    title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' record kept' : ' records kept')));
+    box.appendChild(title);
+    box.appendChild(ui.el('p', 'dame-muted', 'Tools cannot read or save in this table. Its records are kept until you delete it for good. A version that needs it brings it back by itself when it is made live.'));
+    var back = ui.el('button', 'dame-btn hub-small', 'Bring back');
+    back.type = 'button';
+    back.addEventListener('click', function () {
+      back.disabled = true;
+      c.act('dame_table_restore', { p_space: c.space, p_tool: c.tool, p_table: t.name }, 'The table ' + t.name + ' is back, with its records.');
+    });
+    box.appendChild(back);
+    box.appendChild(ui.typedDelete(t.name, 'Delete for good, with its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function (typed) {
+      c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: typed }, 'The table ' + t.name + ' and its rows are deleted.');
+    }));
+    return box;
+  }
+
   function tableBlock(t) {
+    if (t.retired_at) { return retiredTable(t); }
     var box = ui.el('div', 'hub-block');
-    var mode = null;      // the name of the column being removed, or null
+    var mode = null;      // the name of the column about to be retired, or null
     box.setAttribute('data-table', t.name);
     var inUse = tableUsed(t.name);
     var pageWord = used && used.live ? 'the live page' : 'the page in the preview';
+    var cols = live(t);
     var title = ui.el('h3', null, t.name + ' ');
     var share = ui.el('span', 'hub-pill', SHARING_SHORT[t.sharing] || t.sharing);
     share.title = SHARING_WORDS[t.sharing] || '';
@@ -207,66 +231,85 @@
 
     function draw() {
       ui.clear(place).appendChild(grid({
-        label: t.name, columns: t.columns, standard: showStandard, removing: mode,
+        label: t.name, columns: cols, standard: showStandard, removing: mode,
         mark: function (col) {
           if (!used) { return null; }
           var u = columnUsed(t.name, col.name);
           return u === null ? null : [u ? 'Used' : 'Not used', u];
         },
-        // Only a column the page people use does not need can go: removing one it uses would stop every save.
-        canRemove: function (col) { return !!used && columnUsed(t.name, col.name) === false && t.columns.length > 1; },
+        // Only a field the page people use does not need can be retired. The site checks it again.
+        canRemove: function (col) { return !!used && columnUsed(t.name, col.name) === false && cols.length > 1; },
         onRemove: function (col) { mode = mode === col.name ? null : col.name; draw(); }
       }));
       ui.clear(panel);
-      if (lastChange && lastChange.table === t.name && !mode) {
-        panel.appendChild(ui.el('p', 'hub-ok', 'The column ' + lastChange.column + ' is removed.'));
-        var ask = ui.el('button', 'dame-btn hub-small', 'Copy a note for the AI');
-        ask.type = 'button';
-        var change = lastChange;
-        ask.addEventListener('click', function () { c.copy(aiChangeText(change), ask, 'Copied. Paste it into the AI.'); });
-        panel.appendChild(ask);
-      }
       if (mode) {
         var name = mode;
-        panel.appendChild(ui.el('p', 'hub-warn', 'Remove the column ' + name + ' from ' + t.name + '? ' +
-          (t.rows ? 'The ' + t.rows + (t.rows === 1 ? ' record stays' : ' records stay') + '; only what is saved in ' + name + ' is deleted, for good. ' : '') +
-          'The page people use does not need this column.'));
+        panel.appendChild(ui.el('p', 'hub-msg', 'Retire the field ' + name + '? Tools stop showing it. What was saved in it is kept, and you can bring it back at any time.'));
         var confirm = ui.el('div', 'dame-row hub-colremove');
-        var typed = ui.el('input', 'dame-input hub-grow');
-        typed.type = 'text';
-        typed.maxLength = 41;
-        typed.autocomplete = 'off';
-        typed.placeholder = 'To remove, type ' + name;
-        typed.setAttribute('aria-label', 'To remove, type ' + name);
-        var go = ui.el('button', 'dame-btn hub-small hub-danger', 'Remove the column');
+        var go = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Retire the field');
         go.type = 'button';
-        go.disabled = true;
-        typed.addEventListener('input', function () { go.disabled = typed.value !== name; });
         go.addEventListener('click', async function () {
           go.disabled = true;
-          var ok = await gridChange('dame_table_drop_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: name, p_confirm: typed.value },
-            'The column ' + name + ' is removed from ' + t.name + '.', { table: t.name, kind: 'removed', column: name });
-          if (!ok) { go.disabled = typed.value !== name; }
+          var ok = await gridChange('dame_table_retire_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: name },
+            'The field ' + name + ' is retired. Its values are kept.', null);
+          if (!ok) { go.disabled = false; }
         });
         var keep = ui.el('button', 'dame-btn hub-small', 'Keep it');
         keep.type = 'button';
         keep.addEventListener('click', function () { mode = null; draw(); });
-        confirm.appendChild(typed);
         confirm.appendChild(go);
         confirm.appendChild(keep);
         panel.appendChild(confirm);
-        typed.focus();
+        go.focus();
       }
     }
     draw();
+
+    // Retired fields: kept, hidden from tools, until brought back or deleted for good.
+    var gone = retired(t);
+    if (gone.length) {
+      var list = ui.el('div', 'hub-retired');
+      list.setAttribute('data-retired', t.name);
+      list.appendChild(ui.el('p', 'hub-sub', 'Retired fields'));
+      list.appendChild(ui.el('p', 'dame-muted', 'Tools do not see these. What was saved in them is kept until you delete them for good. A version that needs one brings it back by itself when it is made live.'));
+      gone.forEach(function (col) {
+        var line = ui.el('div', 'hub-retired-line');
+        line.setAttribute('data-column', col.name);
+        var text = ui.el('p', null, col.name + ' ');
+        text.appendChild(ui.el('span', 'dame-muted', (c.typeWords[col.type] || col.type) + ', retired ' + ui.when(col.retired)));
+        line.appendChild(text);
+        var back = ui.el('button', 'dame-btn hub-small', 'Bring back');
+        back.type = 'button';
+        back.setAttribute('aria-label', 'Bring back the field ' + col.name);
+        back.addEventListener('click', function () {
+          back.disabled = true;
+          gridChange('dame_table_restore_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name },
+            'The field ' + col.name + ' is back, with its values.', null).then(function (ok) { if (!ok) { back.disabled = false; } });
+        });
+        line.appendChild(back);
+        line.appendChild(ui.typedDelete(col.name, 'Delete for good', function (typed) {
+          gridChange('dame_table_drop_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name, p_confirm: typed },
+            'The field ' + col.name + ' and what was saved in it are deleted.', null);
+        }));
+        list.appendChild(line);
+      });
+      box.appendChild(list);
+    }
+
     box.appendChild(fieldsBlock(t, inUse, pageWord));
-    // A whole table goes only when the page people use does not name it.
+    // A whole table is retired only when the page people use does not name it.
     if (used && !inUse) {
-      box.appendChild(ui.typedDelete(t.name, 'Delete table and its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function (typed) {
-        c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: typed }, 'The table ' + t.name + ' and its rows are deleted.');
-      }));
+      var rt = ui.el('button', 'dame-btn hub-small', 'Retire this table');
+      rt.type = 'button';
+      rt.setAttribute('data-retire', t.name);
+      rt.addEventListener('click', function () {
+        if (rt.textContent === 'Retire this table') { rt.textContent = 'Press again to retire ' + t.name; return; }
+        rt.disabled = true;
+        c.act('dame_table_retire', { p_space: c.space, p_tool: c.tool, p_table: t.name }, 'The table ' + t.name + ' is retired. Its records are kept.');
+      });
+      box.appendChild(rt);
     } else if (used) {
-      box.appendChild(ui.el('p', 'dame-muted', 'This table cannot be deleted here: ' + pageWord + ' saves into it. To stop keeping it, upload a page that no longer uses it; then it can be deleted.'));
+      box.appendChild(ui.el('p', 'dame-muted', 'This table cannot be retired now: ' + pageWord + ' saves into it. Make a version live that no longer uses it; then it can be retired.'));
     }
     return box;
   }
@@ -297,7 +340,7 @@
       });
       body.appendChild(ask);
     }
-    var rows = t.columns.map(function (col) {
+    var rows = live(t).map(function (col) {
       return { name: col.name, type: col.type, label: col.label || '', help: col.help || '', hidden: !!col.hidden, required: !!col.required,
         choices: col.choices ? col.choices.join(', ') : null };
     });

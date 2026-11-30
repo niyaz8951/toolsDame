@@ -133,10 +133,12 @@ Questions the site cannot honour (send a mail, start a workflow) are answered on
 |---|---|---|
 | R1 (done 2026-11-30) | Data tab: nothing to create; "keeps nothing" for tools without tables; read-only sheet with the "used by the live page" mark; plain wording (F2, F3, F11) | No |
 | R2 (done 2026-11-30) | Field settings on the site, `Dame.fields`, required enforced by the data service, the tracker and the AI instructions drawing from it (F4, F7) | Yes |
-| R3 | Retire instead of delete, schema changes at Make live, versions that carry their schema, schema-aware roll back (F1, F5, part of F6) | Yes |
+| R3 (done 2026-11-30, see the note under the table) | Retire instead of delete, schema changes at Make live, versions that carry their schema, schema-aware roll back (F1, F5, part of F6) | Yes |
 | R4 | Rename a column | Yes |
 | R5 | "Improve my tool": the questions, the decision "settings only or new page", the change plan | No (uses R2 to R4) |
 | R6 | The save check for two people on one row (F8) | Yes |
 | R7 | The end-to-end journey test as a normal user, at desktop and 390 px: add, configure, use; add, retire, rename a field; upload, replace, roll back; missing column, retired table, level too low. Findings written up per scenario | No |
+
+**R3 as built differs from 4.4 in two points, both towards keeping data.** (1) There is no "wanted" state: a field or table is retired by an explicit press, and the database refuses the press while the live version uses it. (2) Nothing is purged after 30 days by itself: the site has no background job. What is retired is kept until a manager deletes it for good by typed name; the page shows since when it is retired.
 
 Not in this list, on purpose: a second approver, export, type changes, Word and PDF, workflows and notifications. Each is named above with its reason.

@@ -88,7 +88,7 @@ create policy dame_tools_write on storage.objects for insert to authenticated
 -- ---------------------------------------------------------------------------
 
 -- Step 1 of an upload: announce the pages. Returns the new version number.
-create function public.dame_version_begin(p_space text, p_tool text, p_files jsonb, p_note text) returns integer
+create function public.dame_version_begin(p_space text, p_tool text, p_files jsonb, p_note text, p_tables jsonb default null) returns integer
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_uid     uuid := core.require_tool_manager(p_space, p_tool);
@@ -128,14 +128,27 @@ begin
     perform core.fail('bad_request', 'The version is larger than 200 MB.', 400);
   end if;
 
+  -- What the page declares it uses: { "table": ["column", ...] } (null instead of the list = the columns are not known).
+  -- Kept with the version, so that retiring a field and rolling back know what each version needs.
+  if p_tables is not null then
+    if pg_catalog.jsonb_typeof(p_tables) <> 'object' or pg_catalog.length(p_tables::text) > 60000
+       or exists (select 1 from pg_catalog.jsonb_each(p_tables) e
+                   where not core.name_ok(e.key) or pg_catalog.jsonb_typeof(e.value) not in ('array', 'null')
+                      or (pg_catalog.jsonb_typeof(e.value) = 'array' and exists (
+                            select 1 from pg_catalog.jsonb_array_elements(e.value) c
+                             where pg_catalog.jsonb_typeof(c) <> 'string' or not core.name_ok(c #>> '{}')))) then
+      perform core.fail('bad_request', 'The list of tables of this upload is not in the expected form. Reload the page and try again.', 400);
+    end if;
+  end if;
+
   perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
   -- An upload that was started and never finished is given up.
   update core.tool_versions set state = 'discarded'
    where space = p_space and tool = p_tool and state = 'uploading';
   select coalesce(max(v.version), 0) + 1 into v_version from core.tool_versions v
    where v.space = p_space and v.tool = p_tool;
-  insert into core.tool_versions (space, tool, version, note, files, total_bytes, created_by)
-  values (p_space, p_tool, v_version, core.clean_text(p_note, 200), v_clean, v_total, v_uid);
+  insert into core.tool_versions (space, tool, version, note, files, total_bytes, created_by, tables)
+  values (p_space, p_tool, v_version, core.clean_text(p_note, 200), v_clean, v_total, v_uid, p_tables);
   return v_version;
 end $$;
 
@@ -164,6 +177,8 @@ begin
   if v_missing is not null then
     perform core.fail('bad_request', 'These pages did not arrive completely: ' || v_missing || '. Upload again.', 400);
   end if;
+  -- It becomes the preview: what its page uses must be there (retired fields and tables come back).
+  perform core.version_fits(v_uid, p_space, p_tool, p_version);
   update core.tool_versions set state = 'ready', sealed_at = pg_catalog.now()
    where space = p_space and tool = p_tool and version = p_version;
   update core.tools set preview_version = p_version where space = p_space and id = p_tool;
@@ -182,6 +197,9 @@ begin
        select 1 from core.tool_versions v
         where v.space = p_space and v.tool = p_tool and v.version = p_version and v.state = 'ready') then
     perform core.fail('bad_request', 'This version was not found. Reload the page.', 400);
+  end if;
+  if p_version is not null then
+    perform core.version_fits(v_uid, p_space, p_tool, p_version);
   end if;
   update core.tools set preview_version = p_version where space = p_space and id = p_tool;
 end $$;
@@ -202,6 +220,8 @@ begin
   if v_old is not distinct from p_version then
     return;
   end if;
+  -- What this version needs must be there: retired fields and tables come back, deleted ones stop the step.
+  perform core.version_fits(v_uid, p_space, p_tool, p_version);
   update core.tools
      set live_version = p_version,
          preview_version = case when preview_version = p_version then null else preview_version end

@@ -131,6 +131,8 @@ begin
     perform dame_test.expect('the audit is still there', 'true', (to_regclass('core.audit') is not null)::text);
 
     -- ------------------------------------------------ 3. the manager removes columns
+    perform dame_test.expect('a column that is not retired is not deleted', 'bad_request', dame_test.run(cm, format(dc, s, 'trk', 'tasks', 'due', 'due')));
+    perform dame_test.expect('the manager retires due first', 'ok', dame_test.run(cm, format($q$select public.dame_table_retire_column(%L, 'trk', 'tasks', %L)$q$, s, 'due')));
     perform dame_test.expect('the manager removes due', 'ok', dame_test.run(cm, format(dc, s, 'trk', 'tasks', 'due', 'due')));
     perform dame_test.expect('the list of columns keeps its order', 'title,prio,note',
       (select string_agg(c ->> 'name', ',' order by k) from core.tool_tables t, jsonb_array_elements(t.columns) with ordinality z (c, k)
@@ -149,6 +151,7 @@ begin
       (select (detail ->> 'table') || '/' || (detail ->> 'column') || '/' || (detail ->> 'type') || '/' || (detail ->> 'filled_rows')
          from core.audit where space = s and tool = 'trk' and action = 'table.column_removed' and actor = m));
     perform dame_test.expect('removing it twice: refused', 'bad_request', dame_test.run(cm, format(dc, s, 'trk', 'tasks', 'due', 'due')));
+    perform dame_test.expect('the admin retires prio', 'ok', dame_test.run(ca, format($q$select public.dame_table_retire_column(%L, 'trk', 'tasks', %L)$q$, s, 'prio')));
     perform dame_test.expect('the admin of the space removes a choice column', 'ok', dame_test.run(ca, format(dc, s, 'trk', 'tasks', 'prio', 'prio')));
     perform dame_test.expect('a column of the same name can be added again, empty', 'ok/0',
       dame_test.run(cm, format($q$select public.dame_table_add_column(%L, 'trk', 'tasks', '{"name":"due","type":"text"}')$q$, s)) || '/' ||

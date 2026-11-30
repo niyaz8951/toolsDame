@@ -303,27 +303,42 @@ async function run(width, height, label) {
     const heads = async (name) => (await ita.page.locator('[data-table="' + name + '"] .hub-grid-names th:not(.hub-grid-corner) .hub-grid-name span').allTextContents());
     check((await ita.page.locator('#form-table, #tb-name, button:text-is("+ Column")').count()) === 0, T + 'no table and no column can be made on the Data part');
     check(/Used by the live page/.test(await ita.page.textContent('[data-table="bids"] h3')) && (await ita.page.locator('[data-table="bids"] .hub-grid-used.is-used').count()) === 7 && /Not used/.test(await ita.page.textContent('[data-table="bids"] .hub-grid-names')), T + 'each column says whether the live page uses it (spare, added without the page, is not used)');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-x').count()) === 1 && await ita.page.locator('[data-table="bids"] button[aria-label="Remove the column spare"]').isVisible() && (await ita.page.locator('[data-table="bids"] .hub-delete').count()) === 0 && /cannot be deleted here/.test(await ita.page.textContent('[data-table="bids"]')), T + 'a column the live page uses cannot be removed, nor its table; the unused column can');
+    check((await ita.page.locator('[data-table="bids"] .hub-grid-x').count()) === 1 && await ita.page.locator('[data-table="bids"] button[aria-label="Retire the field spare"]').isVisible() && (await ita.page.locator('[data-table="bids"] [data-retire]').count()) === 0 && /cannot be retired now/.test(await ita.page.textContent('[data-table="bids"]')), T + 'a field the live page uses cannot be retired, nor its table; the unused field can');
+    check(/live page uses the field project/.test((await ita.page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'project' }).then(() => 'done', (e) => e.message)))), T + 'the database itself refuses to retire a field the live page uses');
     check(/Some text/.test(await ita.page.textContent('[data-table="bids"] .hub-grid tbody')) && (await ita.page.locator('[data-table="bids"] .hub-grid tbody tr').count()) === 2 && !(await ita.page.textContent('[data-table="bids"] .hub-grid')).includes('Trial in preview'), T + 'the sheet shows two made-up lines and never a saved row');
     await ita.page.click('#grid-site');
     check((await ita.page.locator('[data-table="bids"] .hub-grid-names th.is-site').count()) === 5, T + 'the five columns the site fills are shown on request');
     await ita.page.click('#grid-site');
     check((await ita.page.locator('[data-table="bids"] .hub-grid-names th.is-site').count()) === 0, T + 'and hidden again');
-    await ita.page.click('[data-table="bids"] button[aria-label="Remove the column spare"]');
-    check(await ita.page.locator('[data-table="bids"] .hub-colremove button:text-is("Remove the column")').isDisabled(), T + 'removing a column is locked until its name is typed');
-    await ita.page.fill('[data-table="bids"] .hub-colremove input', 'Spare');
-    check(await ita.page.locator('[data-table="bids"] .hub-colremove button:text-is("Remove the column")').isDisabled(), T + 'a name typed wrongly does not unlock it');
-    await ita.page.fill('[data-table="bids"] .hub-colremove input', 'spare');
-    await ita.page.click('[data-table="bids"] .hub-colremove button:text-is("Remove the column")');
-    await said(ita.page, 'The column spare is removed from bids');
-    check(!(await heads('bids')).includes('spare'), T + 'the column is removed from the sheet');
-    check((await mock.sql("select count(*)::int as n from information_schema.columns where table_name = 'bids' and column_name = 'spare' and table_schema in ('t_test_space__tracker', 'p_test_space__tracker')")).rows[0].n === 0, T + 'and from the live table and the preview copy');
+    // Retire: hidden from the tool, the value kept; bring back; retire again; delete for good.
+    await mock.sql("update t_test_space__tracker.bids set spare = 'kept value' where true");
+    await ita.page.click('[data-table="bids"] button[aria-label="Retire the field spare"]');
+    check(/What was saved in it is kept/.test(await ita.page.textContent('[data-table="bids"] .hub-grid-panel')) && (await ita.page.locator('[data-table="bids"] .hub-grid-panel input').count()) === 0, T + 'retiring asks once and needs no typed name: nothing is lost');
+    await ita.page.click('[data-table="bids"] button:text-is("Retire the field")');
+    await said(ita.page, 'The field spare is retired');
+    check(!(await heads('bids')).includes('spare') && /spare/.test(await ita.page.textContent('[data-retired="bids"]')), T + 'the field leaves the sheet and is listed under Retired fields');
+    check((await mock.sql("select count(*)::int as n from t_test_space__tracker.bids where spare = 'kept value'")).rows[0].n >= 1, T + 'what was saved in it is still in the table');
+    await openTool(cat.page, 'tracker');
+    f = await sealed(cat.page, '#form-card:not([hidden])');
+    check(!(await kit(f, "Dame.table('bids').list()")).some((r) => 'spare' in r) && !(await kit(f, "Dame.fields('bids')")).some((x) => x.name === 'spare'), T + 'the tool no longer gets the retired field');
+    await ita.page.click('[data-retired="bids"] button:text-is("Bring back")');
+    await said(ita.page, 'The field spare is back');
+    check((await heads('bids')).includes('spare') && (await kit(f, "Dame.table('bids').list()")).some((r) => r.spare === 'kept value'), T + 'brought back, it has its values again');
+    await ita.page.click('[data-table="bids"] button[aria-label="Retire the field spare"]');
+    await ita.page.click('[data-table="bids"] button:text-is("Retire the field")');
+    await said(ita.page, 'The field spare is retired');
+    check(await ita.page.locator('[data-retired="bids"] .hub-delete button').isDisabled(), T + 'deleting a retired field for good is locked until its name is typed');
+    await ita.page.fill('[data-retired="bids"] .hub-delete input', 'Spare');
+    check(await ita.page.locator('[data-retired="bids"] .hub-delete button').isDisabled(), T + 'a name typed wrongly does not unlock it');
+    await ita.page.fill('[data-retired="bids"] .hub-delete input', 'spare');
+    await ita.page.click('[data-retired="bids"] .hub-delete button');
+    await said(ita.page, 'The field spare and what was saved in it are deleted');
+    check((await mock.sql("select count(*)::int as n from information_schema.columns where table_name = 'bids' and column_name = 'spare' and table_schema in ('t_test_space__tracker', 'p_test_space__tracker')")).rows[0].n === 0, T + 'only then is it gone from the live table and the preview copy');
     // A table no page uses (made here straight through the site's function, as an older delivery could): it is marked and can be deleted.
     await ita.page.evaluate(() => window.DameApi.rpc('dame_table_create', { p_space: 'test-space', p_tool: 'tracker', p_name: 'prices', p_sharing: 'reference', p_columns: [{ name: 'item', type: 'text' }, { name: 'unit', type: 'choice', choices: ['each', 'metre'] }] }));
     await builder(ita.page, 'tracker');
-    await ita.page.waitForSelector('[data-table="prices"] .hub-delete');
-    check(/Not used by the live page/.test(await ita.page.textContent('[data-table="prices"] h3')) && /One of: each, metre/.test(await ita.page.textContent('[data-table="prices"] .hub-grid')), T + 'a table the live page does not use is marked so');
-    check(await ita.page.locator('[data-table="prices"] .hub-delete button').isDisabled(), T + 'deleting a table is locked until its name is typed');
+    await ita.page.waitForSelector('[data-table="prices"] [data-retire]');
+    check(/Not used by the live page/.test(await ita.page.textContent('[data-table="prices"] h3')) && /One of: each, metre/.test(await ita.page.textContent('[data-table="prices"] .hub-grid')) && (await ita.page.locator('[data-table="prices"] .hub-delete').count()) === 0, T + 'a table the live page does not use is marked so; it can be retired, not deleted');
     // --- field settings on the site: a name, the order, required, hidden; the tool follows without a new page
     const fl = '[data-fields="bids"] ';
     await ita.page.click(fl + 'summary');
@@ -354,7 +369,7 @@ async function run(width, height, label) {
     check(viaKit[0].name === 'status' && viaKit[1].label === 'Project name' && viaKit.find((x) => x.name === 'notes').hidden === true && viaKit.find((x) => x.name === 'capacity_kw').required === true && viaKit.find((x) => x.name === 'due').label === 'Due', T + 'Dame.fields gives the tool the fields as the site holds them, every label filled in');
     check(/^REFUSED/.test(await kit(f, "Dame.fields('nope')")) && /^REFUSED/.test(await kit(f, "Dame.fields('core.profiles')")), T + 'Dame.fields names only a table of this tool');
     await builder(ita.page, 'tracker');
-    await ita.page.waitForSelector('[data-table="prices"] .hub-delete');
+    await ita.page.waitForSelector('[data-table="prices"] [data-retire]');
     await shot(ita.page, '4-data');
     check(await fits(ita.page), T + 'the builder with the Data section fits the screen');
     await way(ita.page, 'ai');
@@ -368,10 +383,42 @@ async function run(width, height, label) {
     const kitText = await ita.page.evaluate(() => navigator.clipboard.readText());
     check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /sharing `private`/.test(kitText) && /Press "Change" on a record|Change this row/.test(kitText) && /id="dame-guide"/.test(kitText), T + 'a tool that keeps records: the kit says it must work like any app (list, open, change), gives the sharing that was chosen, starts from the working tracker and carries a guide');
     check(/id="dame-tables"/.test(kitText) && /Dame\.table\('bids'\)/.test(kitText) && /already has these tables.*bids \(team\).*prices \(reference\)/.test(kitText) && !/saves nothing/.test(kitText), T + 'the starter kit teaches the AI the tables, and names the ones this tool already has');
+    await ita.page.click('[data-table="prices"] [data-retire]');
+    await ita.page.click('[data-table="prices"] [data-retire]');
+    await said(ita.page, 'The table prices is retired');
+    check(/Retired/.test(await ita.page.textContent('[data-table="prices"] h3')) && await ita.page.locator('[data-table="prices"] .hub-delete button').isDisabled(), T + 'a retired table is kept and shown as retired; deleting it for good is locked until its name is typed');
+    await ita.page.click('[data-table="prices"] button:text-is("Bring back")');
+    await said(ita.page, 'The table prices is back');
+    await ita.page.click('[data-table="prices"] [data-retire]');
+    await ita.page.click('[data-table="prices"] [data-retire]');
+    await said(ita.page, 'The table prices is retired');
     await ita.page.fill('[data-table="prices"] .hub-delete input', 'prices');
     await ita.page.click('[data-table="prices"] .hub-delete button');
     await said(ita.page, 'The table prices and its rows are deleted');
-    check((await ita.page.locator('[data-table="prices"]').count()) === 0, T + 'a table is deleted after its name is typed');
+    check((await ita.page.locator('[data-table="prices"]').count()) === 0, T + 'a retired table is deleted for good after its name is typed');
+
+    // --- a page that needs a retired field again: the build flow brings it back, with its values
+    const lean = JSON.parse(JSON.stringify(SAMPLE)); delete lean.tables.bids.columns.notes; delete lean.tables.bids.columns.lead;
+    const trackerText = (await readFile(join(ROOT, 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '').split('{{TOOL}}').join('Tracker');
+    await builder(ita.page, 'tracker');
+    await way(ita.page, 'own');
+    await ita.page.click('#bring-paste summary');
+    await ita.page.fill('#code', trackerText.split('{{TABLES}}').join(JSON.stringify(lean, null, 1)));
+    await ita.page.click('#code-check');
+    await ita.page.waitForSelector('#verdict.is-ok');
+    await toUpload(ita.page); await ita.page.click('#up-send');
+    await ita.page.waitForSelector('#after-upload:not([hidden])');
+    await ita.page.click('#after-live button'); await ita.page.click('#after-live button');
+    await said(ita.page, 'is live');
+    const retireLead = await ita.page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'lead' }).then(() => 'done', (e) => e.message));
+    check(retireLead === 'done', T + 'once a version that no longer uses a field is live, the field can be retired (' + retireLead + ')');
+    await builder(ita.page, 'tracker');
+    await bring(ita.page, 'tracker');
+    await ita.page.waitForSelector('#tables-need:not([hidden])');
+    check(/Brought back: the retired field lead of bids/.test(await ita.page.textContent('#tables-need')) && await ita.page.locator('#up-send').isDisabled(), T + 'a page that needs a retired field again is told it will be brought back, before the upload');
+    await ita.page.click('#tables-go');
+    await said(ita.page, 'The tables are made');
+    check((await mock.sql("select (c ? 'retired') as r from core.tool_tables t, jsonb_array_elements(t.columns) c where t.space = 'test-space' and t.tool = 'tracker' and t.name = 'bids' and c ->> 'name' = 'lead'")).rows[0].r === false, T + 'and it is back after one press');
 
     // --- deleting the tool takes its tables with it
     await ita.page.goto(SITE + 'admin/space.html?space=test-space');

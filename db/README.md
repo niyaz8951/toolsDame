@@ -13,14 +13,15 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `03_access.sql` | The audit and the `core.require_*` checks (who is calling; space and tool roles; a person's level on a tool). `core.can_admin_space` is the one place that says an IT admin acts as admin of every space; `core.share_rank` is the one place a shared tool gives a level |
 | `04_people.sql` | Sign-in, access requests, accounts, temporary passwords, the IT admin's People, site settings, the whole audit |
 | `05_spaces_tools.sql` | Spaces and tools: create, change, on/off, delete with cleanup; admins, members, managers, access; a tool shared with a second space; usage guide; finding people; audit of a space or tool; shortcuts |
-| `06_releases.sql` | Versions of a tool (upload, seal, preview, make live, roll back), the private file bucket `tools` and its two policies, opening a tool |
-| `07_data.sql` | The table maker, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
+| `06_releases.sql` | Versions of a tool (upload with what the page uses, seal, preview, make live, roll back: each brings back retired fields the version needs), the private file bucket `tools` and its two policies, opening a tool |
+| `07_data.sql` | The table maker, retiring and bringing back fields and tables, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
 | `08_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
 | `09_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
 | `upgrade-1-shares.sql` | For the live database only, delivery of 2026-11-29: Relay is taken out, a tool can be shared with a second space (also shortcuts if not yet there). Says so if it already ran |
 | `upgrade-2-fields.sql` | For the live database only, delivery of 2026-11-30: field settings (`dame_table_fields_set`, `dame_fields`, required fields). Run after the first; can be run twice |
+| `upgrade-3-retire.sql` | For the live database only, delivery of 2026-11-30 (R3): retire instead of delete, versions that record what their page uses. Run after the second; can be run twice; only after it `check.sql` says yes |
 
-In numbers: 18 tables, 132 functions (78 `dame_*` functions, the API; 54 `core.*` helpers), 2 storage policies, 6 settings.
+In numbers: 18 tables, 141 functions (82 `dame_*` functions, the API; 59 `core.*` helpers), 2 storage policies, 6 settings.
 
 ## How to run
 

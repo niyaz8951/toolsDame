@@ -71,7 +71,7 @@ Every upload is treated as hostile. It does not matter who wrote it, a person or
 :::stats
 33 | attacks from inside a tool. All blocked
 1,260 | attempts by one department against another. All refused
-1,519 | database cases: allowed and refused, for every function
+1,604 | database cases: allowed and refused, for every function
 7 | departments rehearsed, with 14 tools built through the site
 0 | secret keys in the repository
 :::

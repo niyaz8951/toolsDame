@@ -65,6 +65,11 @@ Known limits, said plainly:
 - Each start, change and end is in the audit of both spaces.
 - Relay (work passed between teams) was taken out on 2026-11-29 and is not part of what IT reviews now; its old lines stay in the audit.
 
+## Retiring (R3)
+- The database refuses to retire a field or table the live version uses; the page's Used / Not used marks are only a help.
+- What a version uses is declared by its page at upload. A manager could declare less than the page uses; he can only harm his own tool that way, which he may change anyway. It is a guard against mistakes, not a wall.
+- Retired data stays in the tool's own schema, behind the same rules; no tool can read it.
+
 ## Field settings (R2)
 - Label and help line are plain text, one line, length-checked, stored inside the column list; pages and tools put them on screen as text, never as HTML.
 - `dame_fields` gives a table's fields to people who have the tool, and nobody else; the preview copy to managers only.

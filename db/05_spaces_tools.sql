@@ -641,7 +641,7 @@ begin
     'live', v_tool.live_version is not null,
     'level', core.tool_level(v_uid, p_space, p_tool),
     'tables', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('name', tt.name, 'sharing', tt.sharing) order by tt.name)
-                          from core.tool_tables tt where tt.space = p_space and tt.tool = p_tool), '[]'::jsonb));
+                          from core.tool_tables tt where tt.space = p_space and tt.tool = p_tool and tt.retired_at is null), '[]'::jsonb));
 end $$;
 
 -- Writes the guide. An empty text brings back the guide the site writes by itself.

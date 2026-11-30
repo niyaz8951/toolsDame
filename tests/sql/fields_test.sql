@@ -188,8 +188,8 @@ begin
     perform dame_test.expect('a column added later keeps the settings of the others', 'ok/Priority',
       dame_test.run(cm, format($q$select public.dame_table_add_column(%L, 'trk', 'tasks', '{"name":"area","type":"text"}')$q$, s)) || '/' ||
       (select c ->> 'label' from core.tool_tables t, jsonb_array_elements(t.columns) c where t.space = s and t.tool = 'trk' and t.name = 'tasks' and c ->> 'name' = 'prio'));
-    perform dame_test.expect('removing a column keeps the settings of the others', 'ok/Task',
-      dame_test.run(cm, format($q$select public.dame_table_drop_column(%L, 'trk', 'tasks', 'area', 'area')$q$, s)) || '/' ||
+    perform dame_test.expect('removing a column keeps the settings of the others', 'okok/Task',
+      dame_test.run(cm, format($q$select public.dame_table_retire_column(%L, 'trk', 'tasks', 'area')$q$, s)) || dame_test.run(cm, format($q$select public.dame_table_drop_column(%L, 'trk', 'tasks', 'area', 'area')$q$, s)) || '/' ||
       (select c ->> 'label' from core.tool_tables t, jsonb_array_elements(t.columns) c where t.space = s and t.tool = 'trk' and t.name = 'tasks' and c ->> 'name' = 'title'));
     perform dame_test.expect('taking required away lets an incomplete row in again', 'ok/ok',
       dame_test.run(ca, format(fs, s, 'trk', 'tasks', '[{"name":"prio","label":"Priority"},{"name":"title","required":true},{"name":"note"},{"name":"due"}]')) || '/' ||

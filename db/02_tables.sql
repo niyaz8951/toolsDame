@@ -195,6 +195,7 @@ create table core.tool_versions (
   created_at   timestamptz not null default pg_catalog.now(),
   created_by   uuid not null references core.profiles (id),
   sealed_at    timestamptz,
+  tables       jsonb,                -- what the page declared at upload: { "table": ["column", ...] }; null = not recorded
   primary key (space, tool, version),
   foreign key (space, tool) references core.tools (space, id)
 );
@@ -212,6 +213,7 @@ create table core.tool_tables (
   columns     jsonb not null,
   created_at  timestamptz not null default pg_catalog.now(),
   created_by  uuid not null references core.profiles (id),
+  retired_at  timestamptz,           -- set while the table is retired: tools cannot reach it, its rows are kept
   primary key (space, tool, name),
   foreign key (space, tool) references core.tools (space, id)
 );
