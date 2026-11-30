@@ -1,7 +1,9 @@
 /*
  * pages/admin-tool-sheet.js - the Data part of a tool's admin page: each table
- * of the tool drawn like a sheet, columns added and removed there, and the
- * form for a new table.
+ * of the tool drawn like a sheet, to look at. Nothing is made here: tables and
+ * columns come from the page a tool is built with (review 2026-11-30, R1).
+ * Each column says whether the live page uses it; only what the live page
+ * does not use can be removed here.
  * Serves: contract 5 (Data). Part of admin/tool.html, loaded before
  * pages/admin-tool.js, which calls init() once and then showTables() and
  * dataForm(). Must not change: saved rows are never read or shown here (the
@@ -21,45 +23,53 @@
   var TYPES = [['text', 'Text (short)'], ['longtext', 'Text (long)'], ['number', 'Number'], ['date', 'Date'],
     ['bool', 'Yes or no'], ['choice', 'One of a list'], ['person', 'A person'], ['json', 'Structured data (json)']];
 
-  // One line of the column form: name, type and, for "one of a list", the choices.
-  function columnLine() {
-    var line = ui.el('div', 'hub-two hub-colline');
-    var name = ui.el('input', 'dame-input');
-    name.type = 'text';
-    name.maxLength = 41;
-    name.autocomplete = 'off';
-    name.placeholder = 'column name, for example status';
-    name.setAttribute('aria-label', 'Column name');
-    var type = ui.el('select', 'dame-input');
-    type.setAttribute('aria-label', 'Column type');
-    TYPES.forEach(function (t) { var o = ui.el('option', null, t[1]); o.value = t[0]; type.appendChild(o); });
-    var choices = ui.el('input', 'dame-input');
-    choices.type = 'text';
-    choices.placeholder = 'the choices, with commas: open, won, lost';
-    choices.setAttribute('aria-label', 'Choices');
-    choices.hidden = true;
-    type.addEventListener('change', function () { choices.hidden = type.value !== 'choice'; });
-    line.appendChild(name);
-    line.appendChild(type);
-    line.appendChild(choices);
-    line.read = function () {
-      if (!name.value.trim()) { return null; }
-      var col = { name: name.value.trim(), type: type.value };
-      if (type.value === 'choice') { col.choices = choices.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
-      return col;
-    };
-    return line;
-  }
-
   // ---- each table drawn like a sheet: a column per field, two made-up example rows.
   // Saved rows are never read here: the grid is built from the column list alone.
 
   var SHARING_WORDS = { team: 'Team: everyone with the tool sees all rows', private: 'Private: each person sees only his own rows',
     reference: 'Reference: everyone reads, only managers change' };
+  var SHARING_SHORT = { team: 'The whole team', 'private': 'Each person his own', reference: 'Everyone reads, managers change' };
   var STANDARD = [['id', 'Number of the row'], ['owner', 'Who added it'], ['created_at', 'When it was added'],
     ['updated_at', 'When it was last changed'], ['updated_by', 'Who changed it last']];
   var showStandard = false;   // the five columns the site fills, hidden until asked for
-  var lastChange = null;      // { table, kind: 'added' | 'removed', column } after a change from the grid
+  var lastChange = null;      // { table, kind: 'removed', column } after a column was removed from the grid
+  // What the page people use declares: { version, live: true|false, tables: { name: { column: true } } }, or null (no page yet, or it could not be read).
+  var used = null;
+
+  // Reads the list of tables out of the page that is live (or, before the first go-live, the preview).
+  // Only the list is read; the page is not run. A page that cannot be read leaves every mark out.
+  async function readUsed(live, preview) {
+    var version = live !== null && live !== undefined ? live : preview;
+    used = null;
+    if (version === null || version === undefined) { drawTables(); return; }
+    try {
+      var bytes = await api.fileBytes(c.space + '/' + c.tool + '/' + version + '/index.html');
+      var text = new TextDecoder().decode(bytes);
+      var found = { version: version, live: live !== null && live !== undefined, tables: {} };
+      var block = /<script\b[^>]*\bid=["']dame-tables["'][^>]*>([\s\S]*?)<\/script>/i.exec(text);
+      if (block) {
+        var declared = (JSON.parse(block[1]) || {}).tables || {};
+        Object.keys(declared).forEach(function (name) {
+          found.tables[name] = {};
+          Object.keys((declared[name] && declared[name].columns) || {}).forEach(function (col) { found.tables[name][col] = true; });
+        });
+      }
+      // A table the code names without listing it: the table counts as used, its columns are not known.
+      text.replace(/\bDame\s*\.\s*table\s*\(\s*(['"])([a-z][a-z0-9_]{1,40})\1/g, function (all, q, name) {
+        if (!found.tables[name]) { found.tables[name] = null; }
+        return all;
+      });
+      used = found;
+    } catch (e) { used = null; }
+    drawTables();
+  }
+
+  function tableUsed(name) { return !!used && Object.prototype.hasOwnProperty.call(used.tables, name); }
+  // true, false, or null when the page does not say (it names the table but lists no columns).
+  function columnUsed(table, column) {
+    if (!tableUsed(table)) { return false; }
+    return used.tables[table] === null ? null : !!used.tables[table][column];
+  }
 
   function letter(i) {
     var s = '';
@@ -99,7 +109,6 @@
     var letters = ui.el('tr', 'hub-grid-letters');
     letters.appendChild(ui.el('th', 'hub-grid-corner'));
     cols.forEach(function (x, i) { letters.appendChild(ui.el('th', x.own ? '' : 'is-site', letter(i))); });
-    if (o.onAdd) { letters.appendChild(ui.el('th', 'hub-grid-plus')); }
     head.appendChild(letters);
 
     var names = ui.el('tr', 'hub-grid-names');
@@ -109,7 +118,7 @@
       th.scope = 'col';
       var top = ui.el('div', 'hub-grid-name');
       top.appendChild(ui.el('span', null, x.c.name));
-      if (x.own && o.onRemove) {
+      if (x.own && o.onRemove && (!o.canRemove || o.canRemove(x.c))) {
         var rm = ui.el('button', 'hub-grid-x', '×');
         rm.type = 'button';
         rm.title = 'Remove the column ' + x.c.name;
@@ -127,17 +136,12 @@
       }
       if (!x.own) { sub.title = x.c.type; }
       th.appendChild(sub);
+      if (x.own && o.mark) {
+        var m = o.mark(x.c);
+        if (m) { th.appendChild(ui.el('div', 'hub-grid-used' + (m[1] ? ' is-used' : ''), m[0])); }
+      }
       names.appendChild(th);
     });
-    if (o.onAdd) {
-      var plusCell = ui.el('th', 'hub-grid-plus');
-      var plus = ui.el('button', 'dame-btn hub-small' + (o.adding ? ' is-on' : ''), '+ Column');
-      plus.type = 'button';
-      plus.setAttribute('aria-label', 'Add a column to ' + o.label);
-      plus.addEventListener('click', o.onAdd);
-      plusCell.appendChild(plus);
-      names.appendChild(plusCell);
-    }
     head.appendChild(names);
     table.appendChild(head);
 
@@ -151,7 +155,6 @@
           : /_at$/.test(x.c.name) ? plainDay(0) : 'You';
         tr.appendChild(ui.el('td', x.own ? '' : 'is-site', v));
       });
-      if (o.onAdd) { tr.appendChild(ui.el('td', 'hub-grid-plus')); }
       body.appendChild(tr);
     });
     table.appendChild(body);
@@ -160,9 +163,7 @@
   }
 
   function aiChangeText(change) {
-    return change.kind === 'added'
-      ? 'I added the column ' + change.column + ' to the table ' + change.table + ' of this tool on the DAME site. Add it to the list of tables in the page (the block with id="dame-tables"), give it a field in the form and a column in the list, and give me the complete index.html again, in one code block, still following every rule of the starter kit.'
-      : 'I removed the column ' + change.column + ' from the table ' + change.table + ' of this tool on the DAME site; what was saved in it is gone. Take it out of the list of tables in the page (the block with id="dame-tables"), out of the form, the list and every Dame.table(\'' + change.table + '\') call, and give me the complete index.html again, in one code block, still following every rule of the starter kit. Until then the page cannot save rows in ' + change.table + '.';
+    return 'I removed the column ' + change.column + ' from the table ' + change.table + ' of this tool on the DAME site; what was saved in it is gone. Make sure the page does not use it: not in the list of tables (the block with id="dame-tables"), the form, the list or any Dame.table(\'' + change.table + '\') call. Give me the complete index.html again, in one code block, still following every rule of the starter kit.';
   }
 
   // One change from a grid; on success the page reloads and the table shows what to tell the AI.
@@ -184,17 +185,19 @@
 
   function tableBlock(t) {
     var box = ui.el('div', 'hub-block');
-    var mode = null;      // null, 'add' or the name of the column being removed
+    var mode = null;      // the name of the column being removed, or null
     box.setAttribute('data-table', t.name);
+    var inUse = tableUsed(t.name);
+    var pageWord = used && used.live ? 'the live page' : 'the page in the preview';
     var title = ui.el('h3', null, t.name + ' ');
-    var share = ui.el('span', 'hub-pill', t.sharing);
+    var share = ui.el('span', 'hub-pill', SHARING_SHORT[t.sharing] || t.sharing);
     share.title = SHARING_WORDS[t.sharing] || '';
     title.appendChild(share);
-    title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' row' : ' rows')));
+    title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' record' : ' records')));
     title.appendChild(ui.el('span', 'hub-pill', t.preview_rows + ' in the preview'));
+    if (used) { title.appendChild(ui.el('span', 'hub-pill' + (inUse ? ' hub-pill-ok' : ''), inUse ? 'Used by ' + pageWord : 'Not used by ' + pageWord)); }
     box.appendChild(title);
-    box.appendChild(ui.el('p', 'dame-muted hub-grid-note', 'How one row is saved. The grey rows are made-up examples; the ' +
-      t.rows + (t.rows === 1 ? ' saved row is' : ' saved rows are') + ' never shown here.'));
+    box.appendChild(ui.el('p', 'dame-muted hub-grid-note', 'One column per thing that is saved. The grey lines are made-up examples; saved records are never shown here.'));
     var place = ui.el('div');
     var panel = ui.el('div', 'hub-grid-panel');
     box.appendChild(place);
@@ -202,48 +205,30 @@
 
     function draw() {
       ui.clear(place).appendChild(grid({
-        label: t.name, columns: t.columns, standard: showStandard, adding: mode === 'add', removing: mode !== 'add' ? mode : null,
-        onAdd: function () { mode = mode === 'add' ? null : 'add'; draw(); },
-        onRemove: function (c) { mode = mode === c.name ? null : c.name; draw(); }
+        label: t.name, columns: t.columns, standard: showStandard, removing: mode,
+        mark: function (col) {
+          if (!used) { return null; }
+          var u = columnUsed(t.name, col.name);
+          return u === null ? null : [u ? 'Used' : 'Not used', u];
+        },
+        // Only a column the page people use does not need can go: removing one it uses would stop every save.
+        canRemove: function (col) { return !!used && columnUsed(t.name, col.name) === false && t.columns.length > 1; },
+        onRemove: function (col) { mode = mode === col.name ? null : col.name; draw(); }
       }));
       ui.clear(panel);
       if (lastChange && lastChange.table === t.name && !mode) {
-        panel.appendChild(ui.el('p', 'hub-ok', lastChange.kind === 'added'
-          ? 'The column ' + lastChange.column + ' is in the table. The tool\'s page does not use it yet: give the AI this request, then upload the new page.'
-          : 'The column ' + lastChange.column + ' is removed. The tool\'s page must stop using it, or saving in ' + t.name + ' is refused: give the AI this request, then upload the new page.'));
-        var ask = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Copy the request for the AI');
+        panel.appendChild(ui.el('p', 'hub-ok', 'The column ' + lastChange.column + ' is removed.'));
+        var ask = ui.el('button', 'dame-btn hub-small', 'Copy a note for the AI');
         ask.type = 'button';
         var change = lastChange;
         ask.addEventListener('click', function () { c.copy(aiChangeText(change), ask, 'Copied. Paste it into the AI.'); });
         panel.appendChild(ask);
       }
-      if (mode === 'add') {
-        panel.appendChild(ui.el('p', 'hub-sub', 'New column in ' + t.name));
-        var line = columnLine();
-        panel.appendChild(line);
-        var row = ui.el('div', 'dame-row');
-        var add = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Add this column');
-        add.type = 'button';
-        add.addEventListener('click', async function () {
-          var col = line.read();
-          if (!col) { ui.say($('msg'), 'Type the name of the new column first.', 'warn'); return; }
-          add.disabled = true;
-          var ok = await gridChange('dame_table_add_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col },
-            'The column ' + col.name + ' is added to ' + t.name + '.', { table: t.name, kind: 'added', column: col.name });
-          if (!ok) { add.disabled = false; }
-        });
-        var cancel = ui.el('button', 'dame-btn hub-small', 'Cancel');
-        cancel.type = 'button';
-        cancel.addEventListener('click', function () { mode = null; draw(); });
-        row.appendChild(add);
-        row.appendChild(cancel);
-        panel.appendChild(row);
-        line.querySelector('input').focus();
-      } else if (mode) {
+      if (mode) {
         var name = mode;
         panel.appendChild(ui.el('p', 'hub-warn', 'Remove the column ' + name + ' from ' + t.name + '? ' +
-          (t.rows ? 'The ' + t.rows + (t.rows === 1 ? ' row stays' : ' rows stay') + '; only what is saved in ' + name + ' is deleted, for good. ' : '') +
-          'If the tool\'s page still uses this column, it cannot save rows in ' + t.name + ' until the page is updated.'));
+          (t.rows ? 'The ' + t.rows + (t.rows === 1 ? ' record stays' : ' records stay') + '; only what is saved in ' + name + ' is deleted, for good. ' : '') +
+          'The page people use does not need this column.'));
         var confirm = ui.el('div', 'dame-row hub-colremove');
         var typed = ui.el('input', 'dame-input hub-grow');
         typed.type = 'text';
@@ -272,9 +257,14 @@
       }
     }
     draw();
-    box.appendChild(ui.typedDelete(t.name, 'Delete table and its ' + t.rows + (t.rows === 1 ? ' row' : ' rows'), function (typed) {
-      c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: typed }, 'The table ' + t.name + ' and its rows are deleted.');
-    }));
+    // A whole table goes only when the page people use does not name it.
+    if (used && !inUse) {
+      box.appendChild(ui.typedDelete(t.name, 'Delete table and its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function (typed) {
+        c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: typed }, 'The table ' + t.name + ' and its rows are deleted.');
+      }));
+    } else if (used) {
+      box.appendChild(ui.el('p', 'dame-muted', 'This table cannot be deleted here: ' + pageWord + ' saves into it. To stop keeping it, upload a page that no longer uses it; then it can be deleted.'));
+    }
     return box;
   }
 
@@ -285,56 +275,29 @@
 
   // Draws the tables from the list already loaded (also when the five site columns are shown or hidden).
   function drawTables() {
+    if (!c) { return; }
     var box = ui.clear($('data-tables'));
-    c.tables().forEach(function (t) { box.appendChild(tableBlock(t)); });
-    $('data-empty').hidden = c.tables().length > 0;
-    $('grid-site').hidden = !c.tables().length;
+    var list = c.tables();
+    list.forEach(function (t) { box.appendChild(tableBlock(t)); });
+    $('data-empty').hidden = list.length > 0;
+    $('data-text').hidden = !list.length;
+    $('data-how').hidden = !list.length;
+    $('grid-site').hidden = !list.length;
     $('grid-site').textContent = showStandard ? 'Hide the five columns the site fills' : 'Show the five columns the site fills';
   }
 
-  // The new table, drawn as it is typed.
-  function newGrid() {
-    var cols = Array.prototype.map.call($('tb-columns').children, function (l) { return l.read(); }).filter(Boolean);
-    var box = ui.clear($('tb-grid'));
-    if (!cols.length) { box.appendChild(ui.el('p', 'dame-muted', 'Type a column name above and the table is drawn here.')); return; }
-    box.appendChild(ui.el('p', 'hub-sub', 'This is how ' + ($('tb-name').value.trim() || 'the new table') + ' will look'));
-    box.appendChild(grid({ label: $('tb-name').value.trim() || 'the new table', columns: cols, standard: showStandard }));
-  }
-
   function dataForm() {
-    $('tb-columns').appendChild(columnLine());
-    $('tb-columns').appendChild(columnLine());
-    $('form-table').addEventListener('input', newGrid);
-    $('form-table').addEventListener('change', newGrid);
-    $('tb-more').addEventListener('click', newGrid);
-    newGrid();
     $('grid-site').addEventListener('click', function () {
       showStandard = !showStandard;
       lastChange = null;
       drawTables();
-      newGrid();
-    });
-    $('tb-more').addEventListener('click', function () { $('tb-columns').appendChild(columnLine()); });
-    $('form-table').addEventListener('submit', async function (ev) {
-      ev.preventDefault();
-      var cols = Array.prototype.map.call($('tb-columns').children, function (l) { return l.read(); }).filter(Boolean);
-      var name = $('tb-name').value.trim();
-      var before = c.tables().length;
-      await c.act('dame_table_create', { p_space: c.space, p_tool: c.tool, p_name: name, p_sharing: $('tb-sharing').value, p_columns: cols },
-        'The table ' + name + ' is made. A tool reaches it with Dame.table(\'' + name + '\').');
-      if (c.tables().length > before) {
-        $('tb-name').value = '';
-        ui.clear($('tb-columns'));
-        $('tb-columns').appendChild(columnLine());
-        $('tb-columns').appendChild(columnLine());
-        newGrid();
-      }
     });
   }
 
   window.DameToolSheet = Object.freeze({
     init: function (context) { c = context; },
     showTables: showTables,
+    readUsed: readUsed,
     dataForm: dataForm
   });
 })();

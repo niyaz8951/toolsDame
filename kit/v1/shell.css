@@ -790,3 +790,7 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
   .hub-recap dt { grid-column: 1 / -1; margin-bottom: -8px; }
   .hub-steps > li { padding-left: 40px; }
 }
+
+/* Data, to look at (R1): each column says whether the page people use needs it. */
+.hub-grid-used { margin-top: 4px; font-size: .74rem; font-weight: 600; color: var(--dame-muted); }
+.hub-grid-used.is-used { color: var(--dame-ok); }

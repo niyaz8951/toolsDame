@@ -95,6 +95,8 @@
       ? 'Everyone in the space has this tool at the level "' + t.open_level + '". People named here can have a higher level.'
       : 'Only the people named here can open this tool.';
     var state = got[1];
+    // Which tables and columns the page people use declares: read in the background, the marks appear when it is there.
+    sheet.readUsed(state.live, state.preview).catch(function () {});
     // The way back is the page the person came from. A tool's manager need not be a space admin, so the
     // space admin page is offered only to a person who came from it. Otherwise: the tool itself, or,
     // while it is not built yet, the space it sits in.
@@ -559,7 +561,7 @@
     var list = ui.clear($('tables-list'));
     plan.create.forEach(function (t) { list.appendChild(ui.el('li', '', 'New table ' + describe(t))); });
     plan.add.forEach(function (a) { list.appendChild(ui.el('li', '', 'New column in ' + a.table + ': ' + a.column.name + ' ' + a.column.type)); });
-    plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A table cannot be changed that way. Use another name in the page, or delete the table under Data (its rows go with it).')); });
+    plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A table cannot be changed that way. Use another name for it in the page.')); });
     var pending = plan.create.length + plan.add.length;
     $('tables-need').hidden = pending + plan.clash.length === 0;
     $('tables-create').hidden = pending === 0 || plan.clash.length > 0;

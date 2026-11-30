@@ -131,7 +131,7 @@ Questions the site cannot honour (send a mail, start a workflow) are answered on
 
 | Step | What | SQL to paste |
 |---|---|---|
-| R1 | Data tab: nothing to create; "keeps nothing" for tools without tables; read-only sheet with the "used by the live page" mark; plain wording (F2, F3, F11) | No |
+| R1 (done 2026-11-30) | Data tab: nothing to create; "keeps nothing" for tools without tables; read-only sheet with the "used by the live page" mark; plain wording (F2, F3, F11) | No |
 | R2 | Field settings on the site, `Dame.fields`, required enforced by the data service, the tracker and the AI instructions drawing from it (F4, F7) | Yes |
 | R3 | Retire instead of delete, schema changes at Make live, versions that carry their schema, schema-aware roll back (F1, F5, part of F6) | Yes |
 | R4 | Rename a column | Yes |

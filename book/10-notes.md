@@ -67,6 +67,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - The Build page (2026-11-30): owner: "the users are non IT and basic users ... this page is the most important page of the whole site". Two ways in (Start from nothing, I have an HTML page); four short questions for a blank page; one red line instead of a list of points when a page does not fit; the AI instructions as one downloaded file; the AI's new page dropped right under the refusal. Owner: "if I connect anything to database it's not retrievable to user": a tool that keeps data must list, open and change its records, and the check refuses one that does not. Owner: "guide to be included in the html output of the AI": the guide travels inside the page.
 
+- Data for looking (2026-11-30, review step R1): owner's screenshot showed "New table" on a tool that saves nothing. The forms are gone; a tool without tables says "This tool keeps nothing"; columns are marked Used / Not used by the live page; only the unused can be removed.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

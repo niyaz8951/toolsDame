@@ -2,6 +2,17 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R1: Data is for looking
+Changed (review step R1; owner: "R1 go").
+- **Nothing is made under Data any more.** "New table" and "+ Column" are gone. Tables and columns come only from the page a tool is built with (the review window under Build).
+- **A tool that keeps nothing** shows one line, "This tool keeps nothing", and nothing to set up.
+- **Used / Not used.** Each table and each column says whether the live page uses it (before the first go-live: the page in the preview).
+- **Removing is limited to what is not used.** The x on a column and "Delete table" show only for what the live page does not use. A table the live page saves into says why it cannot be deleted. This limit is on the page; the database rule comes with R3.
+- Plain words: "records" instead of "rows", who sees them in words, one short line on top.
+- Files: `admin/tool.html`, `pages/admin-tool-sheet.js`, `pages/admin-tool.js`, `kit/v1/shell.css`, `help/admin-tool.md`, `book/17-data.md`, `book/10-notes.md`, `tests/browser/phase4.mjs`, `docs/`.
+- Tests: phase0, phase3, phase4, quotas, shares and company pass.
+- No SQL.
+
 ## 2026-11-30 - Architecture review (a document; nothing on the site changes)
 `docs/ARCHITECTURE-REVIEW.md`: where the request's assumptions do not match the site, eleven flaws ranked, the boundary between a setting and a new page, the proposed design for database changes, readiness by subject, and a build list R1 to R7 that waits for the owner's go. No SQL.
 

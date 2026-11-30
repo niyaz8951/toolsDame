@@ -19,14 +19,14 @@
 <meta name="referrer" content="no-referrer">
 <title>Tool admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611300714">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611300714">
-<script src="../kit/v1/theme.js?v=202611300714"></script>
-<script src="../kit/v1/config.js?v=202611300714" defer></script>
-<script src="../kit/v1/api.js?v=202611300714" defer></script>
-<script src="../kit/v1/shell.js?v=202611300714" defer></script>
-<script src="../pages/admin-tool-sheet.js?v=202611300714" defer></script>
-<script src="../pages/admin-tool.js?v=202611300714" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611300738">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611300738">
+<script src="../kit/v1/theme.js?v=202611300738"></script>
+<script src="../kit/v1/config.js?v=202611300738" defer></script>
+<script src="../kit/v1/api.js?v=202611300738" defer></script>
+<script src="../kit/v1/shell.js?v=202611300738" defer></script>
+<script src="../pages/admin-tool-sheet.js?v=202611300738" defer></script>
+<script src="../pages/admin-tool.js?v=202611300738" defer></script>
 </head>
 <body data-page="admin-tool" data-sections data-title="Tool admin">
 <main class="dame-page" id="main" hidden>
@@ -256,34 +256,11 @@
 
     <section class="dame-card">
       <h2>Data</h2>
-      <p class="dame-muted">A tool keeps its rows in tables of this site. Each table is drawn here like a sheet: one column per thing that is saved, and two made-up rows in grey so you see how a row looks. Saved rows are never shown on this page. Press <b>+ Column</b> to add a column, or the <b>&times;</b> next to a column's name to remove it; nobody types SQL. The site adds five columns of its own to every row (who added it and when); the button below shows them. The preview has its own empty copy of each table, so trying things there never touches real rows.</p>
+      <p class="dame-muted" id="data-text" hidden>What this tool keeps in the site's database. This page is for looking: nothing is made here.</p>
       <div id="data-tables"></div>
       <button class="dame-btn hub-small" type="button" id="grid-site" hidden>Show the five columns the site fills</button>
-      <p class="dame-empty" id="data-empty" hidden>No table yet. A tool that only calculates needs none.</p>
-      <div class="hub-block">
-        <h3>New table</h3>
-        <form id="form-table" method="post" novalidate>
-          <div class="hub-two">
-            <label class="hub-field">Name (small letters, digits, underscore)
-              <input class="dame-input" id="tb-name" type="text" maxlength="41" autocomplete="off" placeholder="bids">
-            </label>
-            <label class="hub-field">Who shares the rows
-              <select class="dame-input" id="tb-sharing">
-                <option value="team">Team: everyone with the tool sees all rows</option>
-                <option value="private">Private: each person sees only his own rows</option>
-                <option value="reference">Reference: everyone reads, only managers change</option>
-              </select>
-            </label>
-          </div>
-          <p class="hub-sub">Columns</p>
-          <div id="tb-columns"></div>
-          <div id="tb-grid" class="hub-grid-new"></div>
-          <div class="dame-row hub-delete">
-            <button class="dame-btn" type="button" id="tb-more">Add another column</button>
-            <button class="dame-btn dame-btn-primary" type="submit">Create table</button>
-          </div>
-        </form>
-      </div>
+      <p class="dame-empty" id="data-empty" hidden>This tool keeps nothing. It works things out and saves no records, so there is nothing to set up here.</p>
+      <p class="dame-muted" id="data-how" hidden>Tables and columns come from the tool's page. To keep something new, bring a page that uses it under <b>Build</b>: the site shows what will be added before it makes anything. A column or table that the page people use no longer needs can be removed here, after typing its name.</p>
     </section>
 
     <section class="dame-card">

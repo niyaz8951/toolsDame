@@ -79,6 +79,8 @@ Besides this file and the changelog: update the chapter of the site book the cha
 - A "go" for health (per space and for IT), which the owner put before phase 5, or for phase 5.
 
 ## Next
+**R1 done (2026-11-30), tested locally, no SQL:** Data is for looking; nothing is made there; Used / Not used marks; only the unused can be removed. Next on the owner's go: R2 (field settings on the site).
+
 **Architecture review (2026-11-30): `docs/ARCHITECTURE-REVIEW.md`.** Written before any further building. Its build list R1 to R7 (Data tab view-only, field settings on the site, retire instead of delete, rename, "Improve my tool", the two-people save check, the journey test) waits for the owner's go, step by step.
 
 Read `docs/ROADMAP.md`. The site stays basic until IT has approved it: prove what is built on the live project, then walk IT through the site book. No new feature before that.

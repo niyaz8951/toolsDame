@@ -13,7 +13,7 @@ Nobody types SQL. The database holds a table maker (`db/07_data.sql`). From then
 
 Adding a column later is `dame_table_add_column`; removing one is `dame_table_drop_column`, with the column's name typed; deleting a table is `dame_table_drop`, with its name typed.
 
-On the Data page each table is drawn like a sheet: column letters, the name and kind of each column, two made-up example rows. The page builds it from the column list alone and never reads a saved row, so showing the structure exposes no data. **+ Column** adds, the x on a column removes.
+On the Data page each table is drawn like a sheet: column letters, the name and kind of each column, two made-up example lines. Saved rows are never read there. Since 2026-11-30 the page is **for looking**: no table and no column is made there. Tables and columns come only from the page a tool is built with, after the review window. Each column and table says whether the live page uses it (the site reads the list of tables in the live page; it does not run it). Only what the live page does not use can be removed, by typed name; this is a help on the page, and the database rule that enforces it comes with step R3 of `docs/ARCHITECTURE-REVIEW.md`.
 
 ## The fixed list of column kinds
 | Kind | Stored as | Checked on every write |
