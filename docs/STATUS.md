@@ -77,20 +77,40 @@ Besides this file and the changelog: update the chapter of the site book the cha
 ## Still needed from the owner
 - `docs/IT-GUIDE.md`.
 - MFA on GitHub and Supabase; secret scanning and push protection on for the repo.
-- A "go" for health (per space and for IT), which the owner put before phase 5, or for phase 5.
+- A "go" for health, or for another item of "What is pending" below.
 
 ## Next
 **R1 to R7 done (2026-11-30), tested locally.** R1: Data is for looking. R2: field settings on the site (name on screen, help line, order, must be filled in, hidden, the choices of a list), `Dame.fields` in the kit, required enforced by the database; needs `db/upgrade-2-fields.sql` on the live project (N0 above). R3: retire instead of delete (fields and tables), only what the live page does not use, only the retired deleted for good, versions record what their page uses, preview / Make live / roll back bring back what a version needs; needs `db/upgrade-3-retire.sql`. R4: rename a field in the database from Fields (values stay; the old name still answers until given up); needs `db/upgrade-4-rename.sql`. R5: "Improve this tool" on a built tool (three questions; a new field on a tool that draws its fields from the site is applied with no AI and no upload; a change in how the tool works goes to the AI with the page as it runs today); no SQL of its own. R6: a save on a record that someone else changed meanwhile is refused, for every tool; needs `db/upgrade-5-savecheck.sql`. R7: the journey of a normal user, walked in a browser and written up in `docs/JOURNEY.md` (nine points found, six fixed, three open). **The build list of the review is complete.** After it (2026-11-30): the saved records on the Data part for the people who look after a tool, with CSV export, audited; a private table stays closed unless made open to managers when it is built; needs `db/upgrade-6-records.sql`. Next is the owner's: paste the six upgrade files on the live project, walk the journey there, then take the site to IT.
 
 **Architecture review (2026-11-30): `docs/ARCHITECTURE-REVIEW.md`.** Written before any further building. Its build list R1 to R7 (Data tab view-only, field settings on the site, retire instead of delete, rename, "Improve my tool", the two-people save check, the journey test) waits for the owner's go, step by step.
 
-Read `docs/ROADMAP.md`. The site stays basic until IT has approved it: prove what is built on the live project, then walk IT through the site book. No new feature before that.
+## What is pending (checked against the repo on 2026-11-30, after the review's build list)
 
-Phase 5: on every page the info icon, pinned notes, ideas with votes, and the AI prompt setting; the tool's help text; a space admin tightening the AI setting.
+**The owner's, no code:**
+- `db/check.sql` on the live project must say `yes` (all six upgrade files in). Supabase > Advisors > Security: no errors. Minimum password length 12.
+- MFA on GitHub and Supabase; secret scanning and push protection on for the repo.
+- `docs/IT-GUIDE.md` (the target design IT will run) is still missing from the repo.
+- Walk `docs/JOURNEY.md` on the live site with a test tool; then five real colleagues for an hour.
 
-After approval: Relay (parked on the branch `relay-parked`), with the ideas noted for it in `docs/ROADMAP.md`.
+**Discussed and not built, in the order proposed:**
+1. **Health**: per space ("Test space health") and for IT, at a glance. The owner put it first (2026-11-27). Not started.
+2. **A second person approving before Make live.** Named in every review as the gap in change management.
+3. **Phase 5**: pinned notes and ideas with votes on every page; the AI prompt shown to all members when IT sets it so. The information button is built.
+4. **The Data part like Microsoft Lists**: name, order, required and hide in the head of each column instead of the Fields box; a filter per column.
+5. **The three open points of `docs/JOURNEY.md`**: a line under Versions that a roll back keeps field settings; the database's own sentences that still say "column", "row" and "under Data" (one small SQL file); Fields on a phone.
+6. **Word and PDF** on the shelf: each library tried in the sealed frame and checked by IT first.
+7. **The whole site's export and backup.** A table's records can be exported as CSV since 2026-11-30; a backup of everything is IT's on its own servers.
+8. **Phase 6 remains**: the SQL console for space admins; a quota by size and for stored files; the stored files of a deleted tool; the shelf library checked against a vulnerability list at each release; the hand-over notes for IT.
 
-Later, noted (ranked in `docs/IT-REVIEW.md`): a second person approving before Make live; a quota by size and for stored files; a version check when two people save the same row; export; charts as a built-in block of the kit (no library); file columns and `Dame.files`; old `.xls` files; renaming or retyping a column; two pasted code blocks merged.
+**To be brought up to date:**
+- **The site book** (`book/`). The chapters on building, data, releases, security and the notes were updated with each delivery of 2026-11-30. The five-minute presentation, the status chapter and the numbers in the pitch were not reread as a whole after twelve deliveries in one day. The owner asked for the book to be kept current with every change: it needs one reread against the repo.
+- `docs/BEDROCK.md` does not yet list the additions to contract 4 and 5 made on 2026-11-30 (`Dame.fields`, field settings, retire, rename, "managers see", the save check). Additions only; nothing was broken.
+
+**Tests that are thin:** "Improve this tool" for a tool with its own list of fields (the AI route after Apply) is built and not walked by a browser test. One check of `tests/browser/phase4.mjs` failed once on timing.
+
+**Decided against, or parked:** changing a field's kind (add a new field, retire the old); changing records in the admin grid; an automatic purge of retired data; Relay (on the branch `relay-parked`, after IT's approval).
+
+**Later, noted:** charts as a built-in block of the kit; file columns and `Dame.files`; old `.xls` files; row edits in the audit (rows carry who and when).
 
 ## Changes tools must know
 **From R6 (2026-11-30):** `Dame.table(...).update` can fail with the code `changed` when someone else changed the record since the tool last read it; nothing is written. A tool that shows `error.message` needs no change; reading the list (or the record) again lets the person save.
