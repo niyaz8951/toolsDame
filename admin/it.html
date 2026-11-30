@@ -4,7 +4,7 @@
   Serves: contract 1 (Identity), 3 (Access) and 7 (Audit). Must not change:
   hiding this page protects nothing; every action is refused by the database
   unless the user is an IT admin. The security policy stays the first element
-  of the head. Health arrives in phase 6.
+  of the head. Health is the first part: the site at a glance (pages/health.js).
 -->
 <html lang="en">
 <head>
@@ -16,13 +16,14 @@
 <meta name="referrer" content="no-referrer">
 <title>IT admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301139">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301139">
-<script src="../kit/v1/theme.js?v=202611301139"></script>
-<script src="../kit/v1/config.js?v=202611301139" defer></script>
-<script src="../kit/v1/api.js?v=202611301139" defer></script>
-<script src="../kit/v1/shell.js?v=202611301139" defer></script>
-<script src="../pages/admin-it.js?v=202611301139" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301218">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301218">
+<script src="../kit/v1/theme.js?v=202611301218"></script>
+<script src="../kit/v1/config.js?v=202611301218" defer></script>
+<script src="../kit/v1/api.js?v=202611301218" defer></script>
+<script src="../kit/v1/shell.js?v=202611301218" defer></script>
+<script src="../pages/health.js?v=202611301218" defer></script>
+<script src="../pages/admin-it.js?v=202611301218" defer></script>
 </head>
 <body data-page="admin-it" data-sections data-title="IT admin">
 <main class="dame-page" id="main" hidden>
@@ -31,6 +32,13 @@
   <p class="dame-card hub-msg" id="msg" role="alert" hidden></p>
 
   <div id="body" hidden>
+    <section class="dame-card" data-nav="Health">
+      <h2>Health of the site</h2>
+      <p class="dame-muted">The whole site at a glance: what is well, what needs a look, and where to go for it.</p>
+      <div id="health"><p class="dame-muted">Checking.</p></div>
+      <p><button class="dame-btn hub-small" type="button" id="health-again">Check again</button></p>
+    </section>
+
     <section class="dame-card" data-nav="Approvals">
       <h2>Waiting for approval</h2>
       <p class="dame-muted">Approve only people you know. Check the email address.</p>

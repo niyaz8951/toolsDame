@@ -447,6 +447,8 @@
     spaceIcon = ui.iconPicker($('sp-icon'));
     $('sp-icons').appendChild(spaceIcon.node);
     act = ui.runner($('msg'), load);
+    // The space at a glance: read beside everything else, it holds nothing up.
+    if (window.DameHealth) { window.DameHealth.space($('health'), $('health-again'), space); }
     loadAudit = ui.audit($('audit'), $('audit-more'), function (limit, before) {
       return api.rpc('dame_audit_scope_list', { p_space: space, p_tool: null, p_limit: limit, p_before: before });
     });

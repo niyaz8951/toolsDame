@@ -274,3 +274,13 @@
 - **A look is a deliberate act.** Nothing is fetched until "Show the saved records" is pressed. The first page of a look (`data.viewed`) and each export (`data.exported`) are written to the audit with the table and the number of records.
 - **Export**: CSV with the names on screen, who added and last changed each record and when; a cell that a spreadsheet would run as a formula is written as text.
 - Not built now, noted: the column-head menu of Microsoft Lists (name, order, required, hide in the head of each column, instead of the Fields box); a filter per column; changing records in the grid (decided against).
+
+## Owner, 2026-11-30 (health at a glance)
+- Owner (2026-11-27): a Health view per space and for IT, "to see site health at a glance", put before phase 5; 2026-11-30: "yes make it live".
+- **Two views, one way of drawing.** IT admin page, first part: the whole site. Each space's admin page: that space. Same verdict line, same kinds of line, so nobody learns two screens.
+- **One verdict on top**: "All is well", "n things need a look", or "Something stops people from working". Three levels only: people are stopped / act soon / good to know.
+- **Every line says what is so and what to do, and has a way there.** No codes, no percentages without a sentence.
+- **What counts as "stops people"**: a space that has used all its records; a security check that finds anything. "Act soon": people waiting for approval, a quota request waiting, a space at 80% of its records, a space without a named admin. "Good to know": a tool not built after 7 days, a version uploaded and not live after 7 days, a tool uploaded before the site recorded what a page uses, retired fields kept, a live tool nobody saved in for 30 days, a switched-off space or tool, expired temporary passwords, a single IT admin.
+- **Numbers from the database, words from the page.** `dame_health_site` (IT only) and `dame_health_space` (admins of that space, and IT) give counts and states; no saved record, no email. They read only and write nothing, also not to the audit.
+- **Not in health, on purpose:** uptime, response times and errors of the servers (the demo has no server of its own; on IT's platform its monitoring does that); how often a tool is opened (not recorded: it would be a log of what each person does); script errors of tools (shown to the tool's manager at the moment, not stored).
+- With this delivery two refusals of the database were reworded ("field" for "column"; "a table comes from the tool's page" for "tables are made under Data"), and the line about roll backs and field settings was added under Versions (open points of `docs/JOURNEY.md`).

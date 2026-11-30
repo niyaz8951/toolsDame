@@ -16,13 +16,14 @@
 <meta name="referrer" content="no-referrer">
 <title>Space admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301139">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301139">
-<script src="../kit/v1/theme.js?v=202611301139"></script>
-<script src="../kit/v1/config.js?v=202611301139" defer></script>
-<script src="../kit/v1/api.js?v=202611301139" defer></script>
-<script src="../kit/v1/shell.js?v=202611301139" defer></script>
-<script src="../pages/admin-space.js?v=202611301139" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301218">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301218">
+<script src="../kit/v1/theme.js?v=202611301218"></script>
+<script src="../kit/v1/config.js?v=202611301218" defer></script>
+<script src="../kit/v1/api.js?v=202611301218" defer></script>
+<script src="../kit/v1/shell.js?v=202611301218" defer></script>
+<script src="../pages/health.js?v=202611301218" defer></script>
+<script src="../pages/admin-space.js?v=202611301218" defer></script>
 </head>
 <body data-page="admin-space" data-sections data-title="Space admin">
 <main class="dame-page" id="main" hidden>
@@ -44,6 +45,13 @@
         <p class="dame-muted">Another space shares these tools with this space. Everyone in this space sees the tile and works on the same rows as the other space. The tool belongs to the other space: only its admin changes it. You can take a tile out of this space.</p>
         <ul class="hub-list" id="shared-in"></ul>
       </div>
+    </section>
+
+    <section class="dame-card" data-nav="Health">
+      <h2>Health of this space</h2>
+      <p class="dame-muted">This space at a glance: its tools, what is well, what needs a look.</p>
+      <div id="health"><p class="dame-muted">Checking.</p></div>
+      <p><button class="dame-btn hub-small" type="button" id="health-again">Check again</button></p>
     </section>
 
     <section class="dame-card" data-nav="People">

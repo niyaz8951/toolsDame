@@ -108,7 +108,7 @@ begin
   if v_def.name is null then
     perform core.fail('bad_request', 'This tool has no table named ' || coalesce(pg_catalog.left(p_table, 50), '(none)') || '. Its tables: '
       || coalesce((select pg_catalog.string_agg(t.name, ', ' order by t.name) from core.tool_tables t where t.space = p_space and t.tool = p_tool), 'none yet')
-      || '. Tables are made on the tool''s admin page, under Data.', 400);
+      || '. A table comes from the tool''s page: its manager brings a page that lists it, under Build.', 400);
   end if;
   return v_def;
 end $$;
@@ -292,7 +292,7 @@ begin
       end if;
     end if;
     if v_col is null then
-      perform core.fail('bad_request', 'This table has no column named ' || pg_catalog.left(v_key, 50) || '. Its columns: '
+      perform core.fail('bad_request', 'This table has no field named ' || pg_catalog.left(v_key, 50) || '. Its fields: '
         || (select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(p_columns) c) || '.', 400);
     end if;
     v_kind := pg_catalog.jsonb_typeof(v_val);

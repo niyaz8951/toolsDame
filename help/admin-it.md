@@ -1,5 +1,7 @@
 # IT admin
 
+**Health** is the first part: the whole site at a glance. One line on top says whether all is well. "To look at" lists what needs you, in words, each with **Open** to the place where it is put right. "The spaces" shows every space with its state; **Open** leads to that space's own health. It shows counts and states only; no saved record is read for it. Press **Check again** after you changed something.
+
 1. **Waiting for approval.** People who asked for access wait here. Approve only people you know; check the email address.
 2. **Add a person.** Press **New user**, write a username, a display name and a temporary password (or press Generate). Tell the person both by voice. At the first sign-in the site asks for a new password; nothing opens before that. No email is needed. The second way, "Or add by work email", approves an email address in advance: that person signs up himself and is in at once.
 3. **People.** One line per person. Press **Open** to see the account: when the person last signed in, what he can open, his details. In that window, and only there, you correct the name and work details, reset a password, switch a leaver off (he loses everything at his next click) or make someone IT admin. Another IT admin changes your own account.

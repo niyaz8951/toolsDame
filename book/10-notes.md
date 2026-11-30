@@ -85,6 +85,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - The saved records for admins (2026-11-30): the owner asked for admins to see and export what is saved ("that would be needed anyways") and for private tables to be a choice when the tool is made. Built as look and export, audited; a private table stays closed unless made open to managers before anyone saved.
 
+- Health at a glance (2026-11-30): the owner wanted to see the site's health as in the earlier hub. One verdict, the numbers, and lines in words with a way to the place; for IT the whole site, for a space admin his space. Counts and states only.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

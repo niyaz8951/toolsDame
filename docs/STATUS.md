@@ -46,7 +46,7 @@
 Clean-up (2026-11-27): nothing to paste. On the site, open IT admin > Spaces and press a tile, open a tool's admin page > Data: each should look and work as before.
 
 Back to the basics and shared tools (new, 2026-11-29):
-- N0. **SQL editor, six files in this order.** First `db/upgrade-1-shares.sql` (the former `db/upgrade.sql`; if you ran it already it stops with "This upgrade was already run" and changes nothing: go on). Then `db/upgrade-2-fields.sql`, then `db/upgrade-3-retire.sql`, then `db/upgrade-4-rename.sql`, then `db/upgrade-5-savecheck.sql`, then `db/upgrade-6-records.sql` (each: the security check must show no rows; after the sixth the last result must say `yes`; the second to sixth can be pasted again without harm). Then paste `tests/sql/fields_test.sql` ("54 passed, 0 failed") `tests/sql/retire_test.sql` ("62 passed, 0 failed") , `tests/sql/rename_test.sql` ("51 passed, 0 failed") , `tests/sql/save_check_test.sql` ("14 passed, 0 failed") and `tests/sql/data_view_test.sql` ("36 passed, 0 failed").
+- N0. **SQL editor, seven files in this order.** First `db/upgrade-1-shares.sql` (the former `db/upgrade.sql`; if you ran it already it stops with "This upgrade was already run" and changes nothing: go on). Then `db/upgrade-2-fields.sql`, then `db/upgrade-3-retire.sql`, then `db/upgrade-4-rename.sql`, then `db/upgrade-5-savecheck.sql`, then `db/upgrade-6-records.sql`, then `db/upgrade-7-health.sql` (each: the security check must show no rows; after the seventh the last result must say `yes`; the second to seventh can be pasted again without harm). Then paste `tests/sql/fields_test.sql` ("54 passed, 0 failed") `tests/sql/retire_test.sql` ("62 passed, 0 failed") , `tests/sql/rename_test.sql` ("51 passed, 0 failed") , `tests/sql/save_check_test.sql` ("14 passed, 0 failed") , `tests/sql/data_view_test.sql` ("36 passed, 0 failed") and `tests/sql/health_test.sql` ("25 passed, 0 failed").
 - N1. About the first file (`db/upgrade-1-shares.sql`): It removes Relay (its sample flows and items are deleted; nothing else) and adds shared tools. The security check must show no rows and the last result must say `yes`. If it stops with a message instead, send the message.
 - N2. **SQL editor:** paste `tests/sql/shares_test.sql`, Run: first row "109 passed, 0 failed". The test undoes everything it does.
 - N3. **On the site:** the hub shows My shortcuts and Spaces; My work, the chain and Relay are gone.
@@ -87,17 +87,17 @@ Besides this file and the changelog: update the chapter of the site book the cha
 ## What is pending (checked against the repo on 2026-11-30, after the review's build list)
 
 **The owner's, no code:**
-- `db/check.sql` on the live project must say `yes` (all six upgrade files in). Supabase > Advisors > Security: no errors. Minimum password length 12.
+- `db/check.sql` on the live project must say `yes` (all seven upgrade files in). Supabase > Advisors > Security: no errors. Minimum password length 12.
 - MFA on GitHub and Supabase; secret scanning and push protection on for the repo.
 - `docs/IT-GUIDE.md` (the target design IT will run) is still missing from the repo.
 - Walk `docs/JOURNEY.md` on the live site with a test tool; then five real colleagues for an hour.
 
 **Discussed and not built, in the order proposed:**
-1. **Health**: per space ("Test space health") and for IT, at a glance. The owner put it first (2026-11-27). Not started.
+1. ~~Health~~ **done 2026-11-30**: the first part of the IT admin page (the whole site) and a part of every space's admin page; needs `db/upgrade-7-health.sql`.
 2. **A second person approving before Make live.** Named in every review as the gap in change management.
 3. **Phase 5**: pinned notes and ideas with votes on every page; the AI prompt shown to all members when IT sets it so. The information button is built.
 4. **The Data part like Microsoft Lists**: name, order, required and hide in the head of each column instead of the Fields box; a filter per column.
-5. **The three open points of `docs/JOURNEY.md`**: a line under Versions that a roll back keeps field settings; the database's own sentences that still say "column", "row" and "under Data" (one small SQL file); Fields on a phone.
+5. **The open points of `docs/JOURNEY.md`**: two of three closed on 2026-11-30 with the health delivery (the line under Versions; the database's sentences). Open: Fields on a phone.
 6. **Word and PDF** on the shelf: each library tried in the sealed frame and checked by IT first.
 7. **The whole site's export and backup.** A table's records can be exported as CSV since 2026-11-30; a backup of everything is IT's on its own servers.
 8. **Phase 6 remains**: the SQL console for space admins; a quota by size and for stored files; the stored files of a deleted tool; the shelf library checked against a vulnerability list at each release; the hand-over notes for IT.

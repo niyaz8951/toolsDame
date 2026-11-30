@@ -20,6 +20,7 @@ begin;
 \ir 05_spaces_tools.sql
 \ir 06_releases.sql
 \ir 07_data.sql
+\ir 08_health.sql
 \ir 08_quotas.sql
 \ir 09_rights.sql
 commit;

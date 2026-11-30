@@ -664,6 +664,8 @@
     loadAudit = ui.audit($('audit'), $('audit-more'), function (limit, before) {
       return api.rpc('dame_audit_list', { p_limit: limit, p_before: before });
     });
+    // Health is the first part of the page: read beside everything else, it holds nothing up.
+    if (window.DameHealth) { window.DameHealth.site($('health'), $('health-again')); }
 
     $('ai-mode').value = me.ai_mode;
     $('q-default').addEventListener('click', function () { showDefault(true); });

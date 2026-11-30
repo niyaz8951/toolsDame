@@ -224,7 +224,7 @@ async function run(width, height, label) {
     check(await f.locator('.dame-toast:has-text("A message from the tool.")').isVisible(), T + 'Dame.toast shows a message');
     await f.click('#save');
     await f.waitForSelector('#saved:has-text("This tool has no table named notes")');
-    check(/Tables are made on the tool's admin page, under Data/.test(await f.textContent('#saved')), T + 'saving into a table that was never made is refused with what to do');
+    check(/A table comes from the tool's page/.test(await f.textContent('#saved')), T + 'saving into a table that was never made is refused with what to do');
     await f.click('a:has-text("An outside link")');
     await di.page.waitForSelector('#ask:not([hidden])');
     check(/example\.org/.test(await di.page.textContent('#ask-url')) && popups.length === 0, T + 'an outside link asks first and opens nothing by itself');

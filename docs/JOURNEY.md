@@ -64,8 +64,8 @@ Result in one line: every scenario can be completed without a developer and with
 
 | # | Point | Why it matters | Proposed |
 |---|---|---|---|
-| O-1 | A roll back brings back the page, not the field settings (label, hidden, required, order) | A manager may expect "everything as it was". Low risk: settings are changed in one place and can be changed back | One line under Versions: "A roll back brings back the page. Field settings stay as they are; change them under Data." Needs no database change |
-| O-2 | Sentences inside the database still say "column", "row" and "Tables are made ... under Data" | Shown to a tool's builder, rarely to users; one of them is now untrue | Reword in `db/07_data.sql` with the next database delivery (no new function, no new fingerprint) |
+| O-1 (closed 2026-11-30: the line is under Versions) | A roll back brings back the page, not the field settings (label, hidden, required, order) | A manager may expect "everything as it was". Low risk: settings are changed in one place and can be changed back | One line under Versions: "A roll back brings back the page. Field settings stay as they are; change them under Data." Needs no database change |
+| O-2 (closed 2026-11-30 for the two sentences a tool's builder meets: "field", and "a table comes from the tool's page"; `db/upgrade-7-health.sql`) | Sentences inside the database still say "column", "row" and "Tables are made ... under Data" | Shown to a tool's builder, rarely to users; one of them is now untrue | Reword in `db/07_data.sql` with the next database delivery (no new function, no new fingerprint) |
 | O-3 | Fields on a phone is long | Works; costs scrolling | One field open at a time. Not before real people have tried it |
 
 ## For IT: what the journey shows about risk

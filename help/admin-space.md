@@ -1,5 +1,7 @@
 # Space admin
 
+**Health** shows this space at a glance: how many tools are live, how many records are used of what the space may have, and what needs a look, each with **Open** to the place. The table lists every tool with its state, its records and when something was last saved.
+
 1. **Add a tool.** Press "Add a tool": name, short id (permanent), icon, colour, who may open it. For the icon pick one of the pictures, or type one or two letters.
 2. **A tool is a tile.** Press its tile to open it. There, and only there: "Build and access", its name and look, its managers, share with another space, switch off, delete. Press Done to close.
 3. **Access.** Give or take a level per person: read, contribute, edit, approve.

@@ -278,7 +278,7 @@ async function run(width, height, label) {
       ['a filter on a column that does not exist', `Dame.table('bids').list({ where: { 'project = \\'x\\' or 1=1 --': 'x' } })`, /cannot be filtered/],
       ['a sort that is SQL', `Dame.table('bids').list({ sort: 'project; drop table core.profiles' })`, /cannot be sorted/],
       ['a value that does not fit', `Dame.table('bids').add({ status: 'maybe' })`, /must be one of: open, won, lost/],
-      ['a column that does not exist', `Dame.table('bids').add({ nosuch: 1 })`, /no column named nosuch/],
+      ['a column that does not exist', `Dame.table('bids').add({ nosuch: 1 })`, /no field named nosuch/],
       ['a row id that is not an id', `Dame.table('bids').get('1 or 1=1')`, /not found/]
     ];
     for (const [what, code, expect] of tries) {
@@ -612,6 +612,34 @@ async function run(width, height, label) {
     await ita.page.click('#tables-go');
     await said(ita.page, 'The tables are made');
     check((await mock.sql("select (c ? 'retired') as r from core.tool_tables t, jsonb_array_elements(t.columns) c where t.space = 'test-space' and t.tool = 'tracker' and t.name = 'bids' and c ->> 'name' = 'lead'")).rows[0].r === false, T + 'and it is back after one press');
+
+    // --- health at a glance: for IT the whole site, for the space its tools
+    await ita.page.goto(SITE + 'admin/it.html');
+    await ita.page.waitForSelector('#health .hub-verdict');
+    check((await ita.page.getAttribute('#part-health', 'aria-selected')) === 'true', T + 'the IT admin page opens on Health');
+    const siteHealth = await ita.page.textContent('#health');
+    check(/Checked/.test(siteHealth) && /security check/.test(siteHealth) && /Clean/.test(siteHealth) && /tools live/.test(siteHealth) && /Test space/.test(siteHealth) && /one IT admin/.test(siteHealth), T + 'it shows the verdict, the numbers, a clean security check, the spaces and what is good to know');
+    check(!/kept value|Typed by Edi|@test\.dame/.test(siteHealth), T + 'no saved value and no email is on the health page');
+    await shot(ita.page, '7-health-site');
+    check(await fits(ita.page), T + 'the site\'s health fits the screen');
+    await mock.sql("update core.space_quotas set max_rows = 100, rows_used = 100 where space = 'test-space'");
+    await mock.sql("insert into core.profiles (id, email, name, status) values ('00000000-0000-4000-8000-00000000aaaa', 'wait@test.dame', 'Wanda Waiting', 'pending')");
+    await ita.page.click('#health-again');
+    await ita.page.waitForSelector('#health .hub-verdict.is-bad');
+    const badHealth = await ita.page.textContent('#health');
+    check(/Something stops people from working/.test(badHealth) && /Test space: All 100 records of this space are used/.test(badHealth) && /1 person waits for approval/.test(badHealth) && /People are stopped/.test(badHealth), T + 'a full space and a person waiting are named first, in words, with a way there');
+    await ita.page.click('#health tr:has-text("Test space") a:text-is("Open")');
+    await ita.page.waitForSelector('#health .hub-verdict');
+    check(/admin\/space\.html\?space=test-space#health$/.test(ita.page.url()) && (await ita.page.getAttribute('#part-health', 'aria-selected')) === 'true', T + 'Open leads to that space\'s own health');
+    const spaceHealth = await ita.page.textContent('#health');
+    check(/All 100 records of this space are used/.test(spaceHealth) && /Tracker/.test(spaceHealth) && /Converter/.test(spaceHealth) && /Live, version/.test(spaceHealth) && /keeps nothing/.test(spaceHealth), T + 'the space\'s health lists its tools with their state and records, and says what stops people');
+    await shot(ita.page, '7-health-space');
+    check(await fits(ita.page), T + 'the space\'s health fits the screen');
+    const notIt = await cat.page.evaluate(() => window.DameApi.rpc('dame_health_site', {}).then(() => 'READ', (e) => e.code));
+    const notAdmin = await cat.page.evaluate(() => window.DameApi.rpc('dame_health_space', { p_space: 'test-space' }).then(() => 'READ', (e) => e.code));
+    check(notIt === 'not_allowed' && notAdmin === 'not_allowed', T + 'a member reads neither the site\'s health nor the space\'s (' + notIt + ', ' + notAdmin + ')');
+    await mock.sql("update core.space_quotas set max_rows = null where space = 'test-space'");
+    await mock.sql("delete from core.profiles where id = '00000000-0000-4000-8000-00000000aaaa'");
 
     // --- deleting the tool takes its tables with it
     await ita.page.goto(SITE + 'admin/space.html?space=test-space');

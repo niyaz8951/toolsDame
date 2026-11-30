@@ -2,6 +2,18 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - Health at a glance, for IT and per space
+New (owner, 2026-11-27 and 2026-11-30: "yes make it live").
+- **IT admin page, first part "Health"**: one verdict ("All is well" / "n things need a look" / "Something stops people from working"), six numbers (people and how many signed in this week, spaces, tools live, records saved, the security check, changes this week with go-lives and exports), then "To look at" and "Good to know", each line in words with an Open button to the place, then every space in one table with its state.
+- **Every space's admin page, part "Health"**: the same for one space, with its tools in a table: state, records, last saved, live since.
+- What is named: a space that has used all its records (stops people), a security check that finds anything (stops people), people waiting for approval, a quota request, a space at 80%, a space without an admin, a tool not built after a week, an upload not made live after a week, an old upload that blocks retiring, retired fields kept, a live tool nobody uses, a single IT admin, expired temporary passwords.
+- Counts and states only: no saved record and no email is read for it (tested). Looking writes nothing.
+- Also: a line under Versions says that a roll back keeps field settings; two refusals of the database say "field" instead of "column" and no longer point to Data for making tables (open points of the journey).
+- Database: new file `db/08_health.sql` with `dame_health_site`, `dame_health_space`, `core.health_space_json`. 150 functions. New fingerprint.
+- For the live project: `db/upgrade-7-health.sql`, after the six before. Tried on a database built from the delivery before: security check empty, `check.sql` yes, twice. Until it is run, the Health part says so and the rest of the pages work.
+- Tests: new `tests/sql/health_test.sql` (25 cases; 1,760 in twenty-one files, twice); phase 4: the IT page opens on Health, a full space and a waiting person are named, Open leads to the space's health, a member reads neither; all browser tests and phase0 pass.
+- SQL to paste: the upgrade files not yet run, in number order, ending with `db/upgrade-7-health.sql`.
+
 ## 2026-11-30 - The saved records in a window of their own; structured fields read as words
 Changed (owner: "it would be great if it opens in its own window utilizing max space; also items column give error").
 - **"Show the saved records" opens a window that takes the whole screen**, with the search, the preview switch and Export as CSV on top, the column names kept in view while scrolling, and Close at the bottom. A record still opens on top of it.
