@@ -16,15 +16,15 @@
 <meta name="referrer" content="no-referrer">
 <title>Space admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301338">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301338">
-<script src="../kit/v1/theme.js?v=202611301338"></script>
-<script src="../kit/v1/config.js?v=202611301338" defer></script>
-<script src="../kit/v1/api.js?v=202611301338" defer></script>
-<script src="../kit/v1/shell.js?v=202611301338" defer></script>
-<script src="../pages/health.js?v=202611301338" defer></script>
-<script src="../pages/shares.js?v=202611301338" defer></script>
-<script src="../pages/admin-space.js?v=202611301338" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301344">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301344">
+<script src="../kit/v1/theme.js?v=202611301344"></script>
+<script src="../kit/v1/config.js?v=202611301344" defer></script>
+<script src="../kit/v1/api.js?v=202611301344" defer></script>
+<script src="../kit/v1/shell.js?v=202611301344" defer></script>
+<script src="../pages/health.js?v=202611301344" defer></script>
+<script src="../pages/shares.js?v=202611301344" defer></script>
+<script src="../pages/admin-space.js?v=202611301344" defer></script>
 </head>
 <body data-page="admin-space" data-sections data-title="Space admin">
 <main class="dame-page" id="main" hidden>
@@ -160,32 +160,9 @@
 <div class="hub-focus-back" id="tool-new" hidden>
   <form class="hub-focus hub-focus-small" id="form-tool" method="post" novalidate role="dialog" aria-modal="true" aria-label="Add a tool">
     <h2>Add a tool</h2>
-    <p class="dame-muted">A tool is one tile in this space. Here you only name it; you build it in the next step.</p>
+    <p class="dame-muted">Give it a name. Everyone in this space gets it once it is live; you build it in the next step.</p>
     <label class="hub-field">Name
-      <input class="dame-input" id="tl-name" type="text" maxlength="80" autocomplete="off" required>
-    </label>
-    <label class="hub-field">Id (permanent, never reused)
-      <input class="dame-input" id="tl-id" type="text" maxlength="30" autocomplete="off" placeholder="bid-tracker" required>
-    </label>
-    <label class="hub-field">What it is for (optional)
-      <input class="dame-input" id="tl-desc" type="text" maxlength="400" autocomplete="off">
-    </label>
-    <label class="hub-field">Icon on the tile: pick a picture, or type one or two letters
-      <input class="dame-input" id="tl-icon" type="text" maxlength="8" autocomplete="off">
-    </label>
-    <div id="tl-icons"></div>
-    <label class="hub-field">Colour of the tile
-      <input class="dame-input" id="tl-colour" type="color" value="#0b63ce">
-    </label>
-    <label class="hub-check"><input id="tl-open" type="checkbox"> Open to everyone in this space</label>
-    <p class="dame-hint" id="tl-named">Not ticked: only the people you name on the tool's access list get it.</p>
-    <label class="hub-field" id="tl-level-field" hidden>Level for everyone in the space
-      <select class="dame-input" id="tl-level">
-        <option value="read">Read: see the records</option>
-        <option value="contribute">Contribute: add records, change own</option>
-        <option value="edit">Edit: change anyone's records</option>
-        <option value="approve">Approve: also delete</option>
-      </select>
+      <input class="dame-input" id="tl-name" type="text" maxlength="80" autocomplete="off" placeholder="Bid tracker" required>
     </label>
     <p class="hub-msg" id="tl-msg" role="alert" hidden></p>
     <div class="dame-row hub-focus-foot">

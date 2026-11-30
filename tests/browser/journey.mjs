@@ -138,8 +138,6 @@ async function run(width, height, label) {
     await page.click('#tool-add');
     note('A1 add a tool', 'the form', await page.textContent('#form-tool'));
     await page.fill('#tl-name', 'Selection log');
-    await page.check('#tl-open');
-    await page.selectOption('#tl-level', 'contribute');
     await shot(page, 'A1-add-tool');
     await page.click('#form-tool button[type=submit]');
     await page.waitForURL(/admin\/tool\.html/);

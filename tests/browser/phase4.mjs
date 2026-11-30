@@ -645,7 +645,7 @@ async function run(width, height, label) {
     await ita.page.goto(SITE + 'admin/space.html?space=test-space');
     await ita.page.waitForSelector('#body:not([hidden])');
     await ita.page.click('#tools [data-tool="tracker"]');
-    await ita.page.fill('#tool-win .hub-delete input', 'tracker');
+    await ita.page.fill('#tool-win .hub-delete input', 'Tracker');
     await ita.page.click('#tool-win .hub-delete button.hub-danger');
     await said(ita.page, 'Tracker is deleted');
     const gone = await mock.sql("select to_regnamespace('t_test_space__tracker') is null and to_regnamespace('p_test_space__tracker') is null as gone");

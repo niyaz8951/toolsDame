@@ -2,7 +2,7 @@
 
 You do not need to program. The site gives you a starter kit for the approved AI, checks what comes back and tells you what to fix. The look, the top bar, sign-in and security are already there.
 
-1. **Add a tool.** In your space admin page press "Add a tool": a name, an icon (pick a picture, or type one or two letters), a colour, who may open it. The id is suggested and is permanent.
+1. **Add a tool.** In your space admin page press "Add a tool" and type its name. The site makes the rest (address, first letter on the tile, a colour) and gives it to everyone in the space. Change the look on the tile and who gets it under Access.
 2. **Build and access.** The new tool opens in a window; press "Build and access" there. Later: press the tool's tile, then "Build and access". The page "Build this tool" shows one step at a time.
 3. **Start from nothing**, or **I have an HTML page**.
 4. From nothing: answer four short questions (what it does, whether it keeps records and who sees them, which files). Press **Download the AI instructions** and drop the file into the approved AI. Put no real names, prices or customer data into the AI.

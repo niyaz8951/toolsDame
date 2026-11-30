@@ -2,6 +2,9 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-11-30 (Add a tool: the name only)
+- **Add a tool asks for the name only** (F-91W review, item 3). Owner: everyone in the space gets a new tool by default ("A. The whole space"). The id is made from the name (a taken or used one gets -2, -3 ...), the tile shows the first letter in a colour picked from the name, and the tool is open to the space at "contribute". The window had 111 controls; now 3. Look and access are changed later, on the tile and under Access. The tile's window no longer shows the id.
+
 ## 2026-11-30 (clean-up)
 - **Repo clean-up: latest code only.** The live database said `yes` to `db/check.sql` for the version before the keepers delivery, so upgrade files 1 to 7 were removed; `db/upgrade-8-keepers.sql` followed once it had run (the owner, 17:37). The database files are numbered `01` to `10` (health 08, quotas 09, rights 10); Relay stays parked on its branch (owner); `docs/STATUS.md` says only where things stand and the plan. Nothing on screen changed except one sentence on Health when the database is older than the site.
 

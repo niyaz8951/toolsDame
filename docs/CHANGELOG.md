@@ -2,6 +2,14 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - Add a tool asks for the name only (F-91W item 3)
+Owner, 2026-11-30: go for the F-91W list; a new tool is for the whole space by default ("A").
+- **Add a tool**: one field, Name, and Create tool. Before: name, id, description, icon from 90 pictures, colour, open to the space, level (111 controls on screen; now 3).
+- The id is made from the name; one that is taken or was used before gets -2, -3 ... by itself (the database still never reuses an id). The tile shows the first letter in one of eight colours picked from the name. The tool is open to everyone in the space at "contribute"; Access on the tool's page changes that, the tile's window changes the look and the description.
+- Deleting a tool: type its **name** (before: its id). The page sends the id the database asks for. The tile's window no longer shows the id.
+- Help (`help/admin-space.md`), `kit/tool-guide.md`, the book's notes updated. Tests: `phase2.mjs` (the name-only form, the default access, a deleted tool's name gets -2, a picture picked on the tile), `phase4.mjs`, `journey.mjs`.
+- SQL to paste: none. Nothing changes for tools that exist.
+
 ## 2026-11-30 - The last upgrade file removed; Relay stays on its branch
 - The owner ran `db/upgrade-8-keepers.sql` on the live project and `db/check.sql` said `yes`; the file is removed. `db/` holds only the final files `01` to `10`, `install.sql` and `check.sql`.
 - Owner: "anything for relay keep it parked". The branch `relay-parked` stays as it is; the docs say branch again, not tag.

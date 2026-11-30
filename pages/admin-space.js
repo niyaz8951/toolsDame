@@ -20,7 +20,6 @@
   var act = null;
   var hadLook = false;
   var loadAudit = null;
-  var idTouched = false;
   var LEVELS = [['read', 'Read: see the rows'], ['contribute', 'Contribute: add rows, change own'],
     ['edit', 'Edit: change anyone\'s rows'], ['approve', 'Approve: also delete']];
 
@@ -55,7 +54,6 @@
   var tools = [];
   var others = [];        // the other spaces, to share a tool with
   var SHARE = { read: 'can read', contribute: 'can read and add records' };
-  var newIcon = null;     // the icon chooser of "Add a tool"
   var spaceIcon = null;   // the icon chooser of the space's own tile
   var win = null;   // the open tool window, or null
 
@@ -96,7 +94,6 @@
   function drawTool(t) {
     var body = ui.clear(win.body);
     var title = ui.el('h2', null, t.name + ' ');
-    title.appendChild(ui.el('span', 'hub-pill', t.id));
     title.appendChild(ui.el('span', 'hub-pill' + (t.active ? ' hub-pill-ok' : ''), t.active ? 'On' : 'Switched off'));
     body.appendChild(title);
     var open = t.open_to_space ? 'Open to everyone in the space (' + t.open_level + ').' : 'Only people named on its access list.';
@@ -164,14 +161,15 @@
     body.appendChild(row);
 
     body.appendChild(ui.el('p', 'hub-sub', 'Delete'));
-    body.appendChild(ui.el('p', 'dame-hint', 'Deletes the tool, its pages, its tables and their rows for good. The id ' + t.id + ' can never be used again.'));
-    body.appendChild(ui.typedDelete(t.id, 'Delete tool', async function (typed) {
+    body.appendChild(ui.el('p', 'dame-hint', 'Deletes the tool, its pages and everything it saved, for good. To be sure, type its name.'));
+    // The person types the name he sees; the database still asks for the id, which the page sends.
+    body.appendChild(ui.typedDelete(t.name, 'Delete tool', async function () {
       var w = win;
       try {
-        await api.rpc('dame_tool_delete', { p_space: space, p_tool: t.id, p_confirm: typed });
+        await api.rpc('dame_tool_delete', { p_space: space, p_tool: t.id, p_confirm: t.id });
         closeTool();
         await load();
-        ui.say($('msg'), t.name + ' is deleted. Its id ' + t.id + ' will never be used again.', 'ok');
+        ui.say($('msg'), t.name + ' is deleted, with everything it saved.', 'ok');
         $('msg').scrollIntoView({ block: 'nearest' });
       } catch (err) {
         await load().catch(function () {});
@@ -248,11 +246,6 @@
     $('tool-new').hidden = !on;
     ui.say($('tl-msg'), '');
     if (on) { $('tl-name').focus(); } else { $('tool-add').focus(); }
-  }
-
-  function showLevel() {
-    $('tl-level-field').hidden = !$('tl-open').checked;
-    $('tl-named').hidden = $('tl-open').checked;
   }
 
   async function load() {
@@ -384,6 +377,42 @@
   // An id needs three characters: a short name like "DX" or "QA" gets a plain ending.
   function slug(text) { return ui.slug(text, 'tool'); }
 
+  // "Add a tool" asks only for a name (F-91W review, owner 2026-11-30). The id is made from
+  // the name; one that is taken or was used before gets -2, -3 ... added, as the database
+  // never reuses an id. The tile shows the name's first letter in a colour picked from the
+  // name; both are changed later on the tile. Everyone in the space gets it at "contribute"
+  // (owner's choice "A"); Access on the tool's page changes that.
+  var TILE_COLOURS = ['#0b63ce', '#0f8a6c', '#7a4fd6', '#c2410c', '#0e7490', '#b4236b', '#4d7c0f', '#475569'];
+  function colourFor(name) {
+    var h = 0;
+    for (var i = 0; i < name.length; i += 1) { h = (h * 31 + name.charCodeAt(i)) % 9973; }
+    return TILE_COLOURS[h % TILE_COLOURS.length];
+  }
+  function baseId(name) {
+    var id = slug(name);
+    if (!/^[a-z0-9]/.test(id)) { id = 'tool'; }
+    return id.length < 3 ? id + '-tool' : id;
+  }
+  async function createTool(name) {
+    if (!name) {
+      var e = new Error('Type a name for the tool, for example Bid tracker.');
+      throw e;
+    }
+    var base = baseId(name);
+    for (var n = 1; n <= 20; n += 1) {
+      var ending = n === 1 ? '' : '-' + n;
+      var id = base.slice(0, 30 - ending.length).replace(/-+$/, '') + ending;
+      try {
+        await api.rpc('dame_tool_create', { p_space: space, p_id: id, p_name: name, p_description: '',
+          p_icon: '', p_colour: colourFor(name), p_open_to_space: true, p_open_level: 'contribute' });
+        return id;
+      } catch (err) {
+        if (!/taken or was used before/.test(String(err && err.message))) { throw err; }
+      }
+    }
+    throw new Error('This name was used for many tools before. Choose another name.');
+  }
+
   async function start() {
     await ui.guard();
     space = ui.param('space');
@@ -398,8 +427,6 @@
       $('back').href = api.href('admin/it.html') + '#spaces';
       $('back').textContent = 'Back to IT admin';
     }
-    newIcon = ui.iconPicker($('tl-icon'));
-    $('tl-icons').appendChild(newIcon.node);
     spaceIcon = ui.iconPicker($('sp-icon'));
     $('sp-icons').appendChild(spaceIcon.node);
     act = ui.runner($('msg'), load);
@@ -443,11 +470,6 @@
       }, function (err) { ui.sayError($('msg'), err); });
     });
 
-    $('tl-id').addEventListener('input', function () { idTouched = true; });
-    $('tl-name').addEventListener('input', function () {
-      if (!idTouched) { $('tl-id').value = slug($('tl-name').value); }
-    });
-    $('tl-open').addEventListener('change', showLevel);
     $('tool-add').addEventListener('click', function () { showNewTool(true); });
     $('tl-cancel').addEventListener('click', function () { showNewTool(false); });
     $('tool-new').addEventListener('mousedown', function (ev) { if (ev.target === $('tool-new')) { showNewTool(false); } });
@@ -457,16 +479,11 @@
       var form = ev.currentTarget;
       var msg = $('tl-msg');
       var name = $('tl-name').value.trim();
-      var id = $('tl-id').value.trim();
       $('tl-create').disabled = true;
       ui.say(msg, '');
       try {
-        await api.rpc('dame_tool_create', { p_space: space, p_id: id, p_name: name, p_description: $('tl-desc').value,
-          p_icon: newIcon.get(), p_colour: $('tl-colour').value, p_open_to_space: $('tl-open').checked, p_open_level: $('tl-level').value });
+        var id = await createTool(name);
         form.reset();
-        newIcon.set('');
-        idTouched = false;
-        showLevel();
         showNewTool(false);
         // A new tool goes straight to its own admin page, where it is built. Its window (name, look,
         // managers, switch off, delete) is for a tool that exists: it opens from the tile.
