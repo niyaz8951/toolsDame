@@ -2,6 +2,15 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The saved records in a window of their own; structured fields read as words
+Changed (owner: "it would be great if it opens in its own window utilizing max space; also items column give error").
+- **"Show the saved records" opens a window that takes the whole screen**, with the search, the preview switch and Export as CSV on top, the column names kept in view while scrolling, and Close at the bottom. A record still opens on top of it.
+- **A "structured data" field is read as words.** A checklist kept in one field, such as `{"c1":true,"c2":false}`, is shown as "1 of 2 yes: c1 Yes, c2 No" instead of code; in the record window each named value has its own line; **in the CSV file each named value is its own column** ("Items: c1", "Items: c2", ...). A structured value that is not a flat set of named values is still written as it is stored.
+- Not reproduced: an error message on the Items column. Sorting on a structured field is not offered (the database cannot order it), so its name is not a button; if a message appears, its exact words are needed.
+- Files: `pages/admin-tool-sheet.js`, `kit/v1/shell.css`, `help/admin-tool.md`, `tests/browser/phase4.mjs`, `docs/`.
+- Tests: phase 4 (the window's size at both widths, a checklist field on screen, in the record and in the file); journey, phase0, phase4 and company pass.
+- No SQL.
+
 ## 2026-11-30 - The saved records for admins, with CSV export
 New (owner: "allow admins to access all database data that is saved and export as csv").
 - **Saved records** under each table on the Data part, for the tool's managers and the admins of its space: press "Show the saved records". A list with the names on screen, who added each record, when it was last changed; press a column name to sort, type to find, press a record to open it with every value. To look at: nothing can be changed there.

@@ -343,8 +343,24 @@
     if (v === null || v === undefined || v === '') { return ''; }
     if (f.type === 'bool') { return v ? 'Yes' : 'No'; }
     if (f.type === 'person') { return who[v] || 'Someone who left'; }
-    if (f.type === 'json') { return JSON.stringify(v); }
+    if (f.type === 'json') { return jsonWords(v); }
     return String(v);
+  }
+
+  // A "structured data" value is often a small set of named values (the ticks of a checklist,
+  // say): { "c1": true, "c2": false }. Such a value is a flat set: every value plain.
+  function flat(v) {
+    return !!v && typeof v === 'object' && !Array.isArray(v) && Object.keys(v).length <= 200 &&
+      Object.keys(v).every(function (k) { return v[k] === null || typeof v[k] !== 'object'; });
+  }
+  function plainValue(x) { return x === true ? 'Yes' : x === false ? 'No' : (x === null || x === undefined) ? '' : String(x); }
+  // ...read as words: "4 of 6 yes: c1 Yes, c2 Yes, c3 No". Anything else is shown as it is stored.
+  function jsonWords(v) {
+    if (!flat(v)) { return JSON.stringify(v); }
+    var keys = Object.keys(v);
+    var ticks = keys.filter(function (k) { return typeof v[k] === 'boolean'; });
+    var head = ticks.length === keys.length && keys.length ? ticks.filter(function (k) { return v[k]; }).length + ' of ' + keys.length + ' yes: ' : '';
+    return head + keys.map(function (k) { return k + ' ' + plainValue(v[k]); }).join(', ');
   }
 
   // One cell of a CSV file. A cell that a spreadsheet would run as a formula is made plain text.
@@ -398,8 +414,6 @@
     exp.type = 'button';
     exp.setAttribute('data-export', t.name);
     bar.appendChild(show);
-    bar.appendChild(find);
-    bar.appendChild(which);
     bar.appendChild(exp);
     box.appendChild(bar);
     box.appendChild(ui.el('p', 'dame-muted', 'Looking at the records and exporting them is written to the audit under your name.'));
@@ -409,9 +423,30 @@
     var more = ui.el('button', 'dame-btn hub-small', 'Show ' + PAGE + ' more');
     more.type = 'button';
     more.hidden = true;
-    box.appendChild(count);
-    box.appendChild(wrap);
-    box.appendChild(more);
+    // The list opens in a window of its own that takes the whole screen: wide tables need the room.
+    var win = null;
+    var panel = ui.el('div', 'hub-records-panel');
+    var winBar = ui.el('div', 'dame-row hub-records-bar');
+    var exp2 = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Export as CSV');
+    exp2.type = 'button';
+    winBar.appendChild(find);
+    winBar.appendChild(which);
+    winBar.appendChild(exp2);
+    panel.appendChild(winBar);
+    panel.appendChild(count);
+    panel.appendChild(wrap);
+    panel.appendChild(more);
+    function closeWin() {
+      if (recordWin) { return; }            // the record on top closes first
+      if (win) { win.drop(show); win = null; }
+      state.open = false;
+    }
+    function openWin() {
+      if (win) { return; }
+      win = ui.dialog({ id: 'records-win', cls: 'hub-focus-full', label: 'Saved records of ' + t.name, onClose: closeWin, outside: false });
+      win.body.appendChild(ui.el('h2', null, 'Saved records of ' + t.name));
+      win.body.appendChild(panel);
+    }
 
     async function fetch(offset, limit, exporting) {
       return api.rpc('dame_data_rows', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_preview: state.preview,
@@ -457,7 +492,8 @@
         tr.tabIndex = 0;
         state.fields.forEach(function (f) {
           var text = shown(f, r[f.name], who);
-          var td = ui.el('td', f.type === 'number' ? 'hub-num' : '', text.length > 60 ? text.slice(0, 57) + '...' : text);
+          var td = ui.el('td', f.type === 'number' ? 'hub-num' : '', text.length > 90 ? text.slice(0, 87) + '...' : text);
+          if (text.length > 90) { td.title = text.slice(0, 1000); }
           tr.appendChild(td);
         });
         tr.appendChild(ui.el('td', '', who[r.owner] || 'Someone who left'));
@@ -482,13 +518,13 @@
         Object.assign(state.people, got.people);
         state.rows = append ? state.rows.concat(got.rows) : got.rows;
         state.open = true;
-        show.hidden = true;
         find.hidden = false;
         which.hidden = false;
+        openWin();
         draw();
       } catch (err) {
-        ui.sayError($('msg'), err);
-        $('msg').scrollIntoView({ block: 'nearest' });
+        ui.sayError(win ? win.msg : $('msg'), err);
+        if (!win) { $('msg').scrollIntoView({ block: 'nearest' }); }
       }
     }
 
@@ -500,6 +536,7 @@
       which.textContent = state.preview ? 'Show the real records' : 'Show the preview\'s test records';
       load(false);
     });
+    exp2.addEventListener('click', function () { exp.click(); });
     exp.addEventListener('click', async function () {
       exp.disabled = true;
       ui.say($('msg'), '');
@@ -517,9 +554,23 @@
           all = all.concat(got.rows);
           exp.textContent = 'Reading ' + all.length + ' of ' + totalNow;
         } while (all.length < totalNow && got.rows.length > 0);
-        var lines = [fields.map(function (f) { return csvCell(fieldLabel(f)); }).concat(['Added by', 'Added on', 'Last changed by', 'Last changed on', 'Record number']).join(',')];
+        // A "structured data" field that holds a flat set of named values in every record (a checklist kept
+        // in one field) is written as one column per named value, so the file can be worked with.
+        var cols = [];
+        fields.forEach(function (f) {
+          var keys = [];
+          var spread = f.type === 'json' && all.some(function (r) { return r[f.name] !== null && r[f.name] !== undefined; }) &&
+            all.every(function (r) { return r[f.name] === null || r[f.name] === undefined || flat(r[f.name]); });
+          if (spread) {
+            all.forEach(function (r) { Object.keys(r[f.name] || {}).forEach(function (k) { if (keys.indexOf(k) < 0) { keys.push(k); } }); });
+            keys.slice(0, 200).forEach(function (k) { cols.push({ head: fieldLabel(f) + ': ' + k, get: function (r) { return r[f.name] ? plainValue(r[f.name][k]) : ''; } }); });
+          } else {
+            cols.push({ head: fieldLabel(f), get: function (r) { return f.type === 'json' && r[f.name] !== null && r[f.name] !== undefined ? JSON.stringify(r[f.name]) : shown(f, r[f.name], who); } });
+          }
+        });
+        var lines = [cols.map(function (col) { return csvCell(col.head); }).concat(['Added by', 'Added on', 'Last changed by', 'Last changed on', 'Record number']).join(',')];
         all.forEach(function (r) {
-          lines.push(fields.map(function (f) { return csvCell(shown(f, r[f.name], who)); })
+          lines.push(cols.map(function (col) { return csvCell(col.get(r)); })
             .concat([csvCell(who[r.owner] || ''), csvCell(String(r.created_at).slice(0, 19).replace('T', ' ')), csvCell(who[r.updated_by] || ''),
               csvCell(String(r.updated_at).slice(0, 19).replace('T', ' ')), csvCell(r.id)]).join(','));
         });
@@ -532,8 +583,9 @@
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
         ui.say($('msg'), all.length + (all.length === 1 ? ' record of ' : ' records of ') + t.name + ' exported as CSV: ' + a.download + '. The export is in the audit under your name.', 'ok');
+        if (win) { ui.say(win.msg, $('msg').textContent, 'ok'); }
       } catch (err) {
-        ui.sayError($('msg'), err);
+        ui.sayError(win ? win.msg : $('msg'), err);
       }
       exp.textContent = 'Export as CSV';
       exp.disabled = false;
@@ -550,7 +602,13 @@
     var b = recordWin.body;
     b.appendChild(ui.el('h2', null, 'A record of ' + t.name));
     var list = ui.el('ul', 'hub-list hub-facts');
-    state.fields.forEach(function (f) { ui.fact(list, fieldLabel(f), shown(f, r[f.name], who) || '(empty)'); });
+    state.fields.forEach(function (f) {
+      if (f.type === 'json' && flat(r[f.name]) && Object.keys(r[f.name]).length) {
+        Object.keys(r[f.name]).forEach(function (k) { ui.fact(list, fieldLabel(f) + ': ' + k, plainValue(r[f.name][k]) || '(empty)'); });
+        return;
+      }
+      ui.fact(list, fieldLabel(f), shown(f, r[f.name], who) || '(empty)');
+    });
     ui.fact(list, 'Added by', (who[r.owner] || 'Someone who left') + ', ' + ui.when(r.created_at));
     ui.fact(list, 'Last changed by', (who[r.updated_by] || 'Someone who left') + ', ' + ui.when(r.updated_at));
     b.appendChild(list);
