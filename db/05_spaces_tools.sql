@@ -640,7 +640,7 @@ begin
     'at', v_tool.help_at,
     'live', v_tool.live_version is not null,
     'level', core.tool_level(v_uid, p_space, p_tool),
-    'tables', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('name', tt.name, 'sharing', tt.sharing) order by tt.name)
+    'tables', coalesce((select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('name', tt.name, 'sharing', tt.sharing, 'managers_see', tt.report) order by tt.name)
                           from core.tool_tables tt where tt.space = p_space and tt.tool = p_tool and tt.retired_at is null), '[]'::jsonb));
 end $$;
 

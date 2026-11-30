@@ -179,7 +179,7 @@
   function saveDraft() {
     try {
       localStorage.setItem(draftKey(), JSON.stringify({ brief: $('brief').value, needs: chosenLibs(), csv: $('need-csv').checked,
-        data: $('need-data').checked ? 'yes' : ($('save-no').checked ? 'no' : ''), share: share() }));
+        data: $('need-data').checked ? 'yes' : ($('save-no').checked ? 'no' : ''), share: shareAnswer() }));
     } catch (e) { /* not kept; nothing depends on it */ }
   }
 
@@ -200,12 +200,17 @@
   }
 
   // Who sees the saved records, as answered in the guide: team, private or reference.
-  function share() {
+  function shareAnswer() {
     var on = document.querySelector('input[name=share]:checked');
     return on ? on.value : 'team';
   }
+  // The sharing of the table, as the database names it. "report" is a private table whose records
+  // the tool's managers may also see and export; people are told so in the tool.
+  function share() { return shareAnswer() === 'report' ? 'private' : shareAnswer(); }
+  function shareReport() { return shareAnswer() === 'report'; }
 
-  var SHARE_SAID = { team: 'the whole team sees all records', 'private': 'each person sees only his own records', reference: 'everyone reads, the tool\'s managers change' };
+  var SHARE_SAID = { team: 'the whole team sees all records', 'private': 'each person sees only his own records', reference: 'everyone reads, the tool\'s managers change',
+    report: 'each person sees only his own records; the tool\'s managers can see and export all of them for reports' };
 
   function chosenLibs() {
     return Array.prototype.map.call(document.querySelectorAll('#needs input[type=checkbox]:checked'), function (b) { return b.value; });
@@ -214,13 +219,13 @@
   // The tables tools work with: not the retired ones, and without their retired fields.
   function liveTables() {
     return tables.filter(function (t) { return !t.retired_at; }).map(function (t) {
-      return { name: t.name, sharing: t.sharing, columns: t.columns.filter(function (c) { return !c.retired; }) };
+      return { name: t.name, sharing: t.sharing, report: !!t.report, columns: t.columns.filter(function (c) { return !c.retired; }) };
     });
   }
 
   // "bids (team): project text, status choice (open, won, lost)"
   function describe(t) {
-    return t.name + ' (' + t.sharing + '): ' + t.columns.map(function (c) {
+    return t.name + ' (' + t.sharing + (t.report ? ', managers see all' : '') + '): ' + t.columns.map(function (c) {
       return c.name + ' ' + c.type + (c.choices ? ' (' + c.choices.join(', ') + ')' : '');
     }).join(', ');
   }
@@ -230,7 +235,7 @@
     return Object.keys(manifest.tables).map(function (name) {
       var t = manifest.tables[name] || {};
       var cols = (t.columns && typeof t.columns === 'object') ? t.columns : {};
-      return { name: name, sharing: t.sharing, columns: Object.keys(cols).map(function (c) {
+      return { name: name, sharing: t.sharing, report: t.sharing === 'private' && t.report === true, columns: Object.keys(cols).map(function (c) {
         var type = cols[c];
         return (type && typeof type === 'object') ? { name: c, type: 'choice', choices: type.choice } : { name: c, type: type };
       }) };
@@ -243,7 +248,7 @@
     list.forEach(function (t) {
       var cols = {};
       t.columns.forEach(function (c) { cols[c.name] = c.type === 'choice' ? { choice: c.choices } : c.type; });
-      out.tables[t.name] = { sharing: t.sharing, columns: cols };
+      out.tables[t.name] = t.report ? { sharing: t.sharing, report: true, columns: cols } : { sharing: t.sharing, columns: cols };
     });
     return out;
   }
@@ -257,7 +262,9 @@
       '</script>\n```\n' +
       '- Names: a small letter, then small letters, digits or underscore.\n' +
       '- Types: `text` (to 1000 characters), `longtext`, `number`, `bool`, `date` (`2026-12-31`), `{ "choice": ["a", "b"] }`, `person` (an id from `Dame.people()`), `json`.\n' +
-      '- Sharing: `team` = everyone with the tool sees all rows; `private` = each person only his own; `reference` = everyone reads, managers change. Asked for here: `' + share() + '` (' + SHARE_SAID[share()] + ').\n' +
+      '- Sharing: `team` = everyone with the tool sees all rows; `private` = each person only his own; `reference` = everyone reads, managers change. Asked for here: `' + share() + '` (' + SHARE_SAID[shareAnswer()] + ').\n' +
+      (shareReport() ? '- Add `"report": true` to that table, next to `"sharing": "private"`: the tool\'s managers can then see and export everyone\'s records on the site. The tool must tell people so in one plain line near the form: "Only you see your records here. The people who look after this tool can also see and export them."\n'
+        : '- `"report": true` next to `"sharing": "private"` would let the tool\'s managers see and export everyone\'s records. Do not add it unless asked: it was not asked for here.\n') +
       '- Every row also has `id`, `owner`, `created_at`, `updated_at`, `updated_by`, set by the site; never send them. An empty field: leave it out or send `null`.\n' +
       '- `const t = Dame.table(\'bids\');` then `await t.list({ where: { status: \'open\' }, sort: \'-due\', limit: 100 })` (at most 1000 rows; exact matches only), `t.get(id)`, `t.add({ project: \'A\' })`, `t.update(id, { status: \'won\' })`, `t.remove(id)`.\n' +
       '- Levels (`me.level`): `read` sees; `contribute` adds and changes his own; `edit` changes anyone\'s; `approve` also deletes. Hide what the level does not allow. Every call can fail: catch it and show `error.message` on the page.\n' +
@@ -442,7 +449,7 @@
     var brief = $('brief').value.trim();
     [
       ['What it does', brief.length > 180 ? brief.slice(0, 177) + '...' : brief, 'step-1'],
-      ['Keeps records', $('need-data').checked ? 'Yes, in the database: ' + SHARE_SAID[share()] : 'No, it only works things out', 'step-data'],
+      ['Keeps records', $('need-data').checked ? 'Yes, in the database: ' + SHARE_SAID[shareAnswer()] : 'No, it only works things out', 'step-data'],
       ['Files', files.length ? files.join(', ') : 'None', 'step-files']
     ].forEach(function (r) {
       box.appendChild(ui.el('dt', null, r[0]));
@@ -723,7 +730,7 @@
       });
       wanted.forEach(function (want) {
         var have = tables.filter(function (t) { return t.name === want.name; })[0];
-        if (!have) { plan.create.push({ name: want.name, sharing: want.sharing, columns: want.columns.map(function (c) { return { name: c.name, type: c.type, choices: c.choices }; }) }); return; }
+        if (!have) { plan.create.push({ name: want.name, sharing: want.sharing, report: !!want.report, columns: want.columns.map(function (c) { return { name: c.name, type: c.type, choices: c.choices }; }) }); return; }
         // Retired since: it comes back with what was saved in it.
         if (have.retired_at) { plan.back.push({ table: want.name }); }
         if (have.sharing !== want.sharing) { plan.clash.push('The table ' + want.name + ' exists as "' + have.sharing + '", the page asks for "' + want.sharing + '".'); }
@@ -790,7 +797,7 @@
       var title = ui.el('h3', null, want.name + ' ');
       title.appendChild(ui.el('span', 'hub-pill' + (have ? ' hub-pill-ok' : ''), have ? 'Already in the database' : 'New table'));
       card.appendChild(title);
-      card.appendChild(ui.el('p', 'dame-muted', (SHARE_WORDS[want.sharing] || want.sharing) + '.'));
+      card.appendChild(ui.el('p', 'dame-muted', (SHARE_WORDS[want.sharing] || want.sharing) + '.' + (want.report ? ' The people who look after the tool can also see and export all records; the tool must say so to people.' : '')));
       var list = ui.el('ul', 'hub-list hub-cols');
       want.columns.forEach(function (c) {
         var old = have && have.columns.some(function (x) { return x.name === c.name || x.was === c.name; });
@@ -885,7 +892,8 @@
       }
       for (var i = 0; i < plan.create.length; i += 1) {
         var t = plan.create[i];
-        await api.rpc('dame_table_create', { p_space: space, p_tool: tool, p_name: t.name, p_sharing: t.sharing, p_columns: t.columns });
+        await api.rpc('dame_table_create', t.report ? { p_space: space, p_tool: tool, p_name: t.name, p_sharing: t.sharing, p_columns: t.columns, p_report: true }
+          : { p_space: space, p_tool: tool, p_name: t.name, p_sharing: t.sharing, p_columns: t.columns });
       }
       // What was retired comes back first: tables, then fields.
       var backs = plan.back.filter(function (b) { return !b.column; }).concat(plan.back.filter(function (b) { return !!b.column; }));

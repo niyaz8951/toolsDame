@@ -21,9 +21,10 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `upgrade-2-fields.sql` | For the live database only, delivery of 2026-11-30: field settings (`dame_table_fields_set`, `dame_fields`, required fields). Run after the first; can be run twice |
 | `upgrade-3-retire.sql` | For the live database only, delivery of 2026-11-30 (R3): retire instead of delete, versions that record what their page uses. Run after the second; can be run twice |
 | `upgrade-4-rename.sql` | For the live database only, delivery of 2026-11-30 (R4): renaming a column, old names answered. Run after the third; can be run twice |
-| `upgrade-5-savecheck.sql` | For the live database only, delivery of 2026-11-30 (R6): a save on a record someone changed meanwhile is refused. Run after the fourth; can be run twice; only after it `check.sql` says yes |
+| `upgrade-5-savecheck.sql` | For the live database only, delivery of 2026-11-30 (R6): a save on a record someone changed meanwhile is refused. Run after the fourth; can be run twice |
+| `upgrade-6-records.sql` | For the live database only, delivery of 2026-11-30: the saved records for a tool's managers (`dame_data_rows`), their export, and "managers see" for a private table. Run after the fifth; can be run twice; only after it `check.sql` says yes |
 
-In numbers: 18 tables, 145 functions (84 `dame_*` functions, the API; 61 `core.*` helpers), 2 storage policies, 6 settings.
+In numbers: 18 tables, 147 functions (86 `dame_*` functions, the API; 61 `core.*` helpers), 2 storage policies, 6 settings.
 
 ## How to run
 

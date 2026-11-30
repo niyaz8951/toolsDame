@@ -83,6 +83,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - The journey of a normal user (2026-11-30, review step R7): walked in a browser and written up in `docs/JOURNEY.md`. The dead ends found were all words, not functions: a field in use with no explanation, a kind that cannot change with no explanation, a headline that said "fits" above a warning.
 
+- The saved records for admins (2026-11-30): the owner asked for admins to see and export what is saved ("that would be needed anyways") and for private tables to be a choice when the tool is made. Built as look and export, audited; a private table stays closed unless made open to managers before anyone saved.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

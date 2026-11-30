@@ -417,6 +417,68 @@ async function run(width, height, label) {
     await sEdi2.waitForSelector('#body tr:has-text("Typed by Edi")');
     check(true, T + 'a second press of Save, made knowingly, puts the change on top');
 
+    // --- the saved records, for the people who look after the tool: look, sort, open one, export as CSV
+    await mock.sql("insert into t_test_space__tracker.bids (owner, updated_by, project, capacity_kw) values ('" + cat.id + "', '" + cat.id + "', '=HYPERLINK(\"http://evil.test\")', 1)");
+    await builder(ita.page, 'tracker');
+    const rb = '[data-records="bids"] ';
+    check(await ita.page.locator(rb + 'button:text-is("Show the saved records")').count() === 1 && (await ita.page.locator(rb + '.hub-records-grid').count()) === 0, T + 'the saved records are not fetched until asked for');
+    const viewsBefore = (await mock.sql("select count(*)::int as n from core.audit where action = 'data.viewed'")).rows[0].n;
+    await ita.page.click('#part-data');
+    await ita.page.click(rb + 'button:text-is("Show the saved records")');
+    await ita.page.waitForSelector(rb + '.hub-records-grid tbody tr');
+    const gridText = await ita.page.textContent(rb + '.hub-records-grid');
+    check(/Typed by Edi/.test(gridText) && /Cat Contributor/.test(gridText) && /Project name/.test(gridText) && /Added by/.test(gridText) && /Last changed/.test(gridText), T + 'the grid shows the real records with the names on screen, who added each and when it was changed');
+    check((await mock.sql("select count(*)::int as n from core.audit where action = 'data.viewed'")).rows[0].n === viewsBefore + 1, T + 'the look is written to the audit, once');
+    check((await ita.page.locator(rb + '.hub-records-grid input, ' + rb + '.hub-records-grid select').count()) === 0, T + 'the grid is for looking: nothing in it can be changed');
+    await ita.page.click(rb + 'button[aria-label="Sort by Capacity kw"]');
+    await ita.page.waitForSelector(rb + 'button[aria-label="Sort by Capacity kw"]:has-text("▲")');
+    const firstCap = await ita.page.textContent(rb + '.hub-records-grid tbody tr >> nth=0');
+    await ita.page.click(rb + 'button[aria-label="Sort by Capacity kw"]');
+    await ita.page.waitForSelector(rb + 'button[aria-label="Sort by Capacity kw"]:has-text("▼")');
+    check(firstCap !== await ita.page.textContent(rb + '.hub-records-grid tbody tr >> nth=0'), T + 'a press on a column name sorts, a second press turns the order');
+    await ita.page.fill(rb + 'input[type=search]', 'typed by edi');
+    check((await ita.page.locator(rb + '.hub-records-grid tbody tr').count()) === 1, T + 'the search narrows what is shown');
+    await ita.page.click(rb + '.hub-records-grid tbody tr');
+    await ita.page.waitForSelector('#record-win');
+    check(/Typed by Edi/.test(await ita.page.textContent('#record-win')) && /Last changed by/.test(await ita.page.textContent('#record-win')) && /changed and deleted in the tool itself/.test(await ita.page.textContent('#record-win')) && (await ita.page.locator('#record-win input').count()) === 0, T + 'a record opens with every value and who changed it last, to look at');
+    await shot(ita.page, '6-record');
+    await ita.page.click('#record-win-close');
+    await ita.page.fill(rb + 'input[type=search]', '');
+    await shot(ita.page, '6-records');
+    check(await fits(ita.page), T + 'the Data part with the records fits the screen');
+    const recDl = ita.page.waitForEvent('download');
+    await ita.page.click(rb + '[data-export="bids"]');
+    const recFile = await recDl;
+    const recCsv = await readFile(await recFile.path(), 'utf8');
+    const recLines = recCsv.replace(/^﻿/, '').split('\r\n');
+    const liveCount = (await mock.sql('select count(*)::int as n from t_test_space__tracker.bids')).rows[0].n;
+    check(/^tracker-bids-\d{4}-\d{2}-\d{2}\.csv$/.test(recFile.suggestedFilename()) && recLines.length === liveCount + 1 && /^Status,Project name,/.test(recLines[0]) && /Added by,Added on,Last changed by,Last changed on,Record number$/.test(recLines[0]), T + 'Export as CSV gives every record (' + liveCount + ') with the names on screen as the head line');
+    check(recCsv.includes("'=HYPERLINK") && !/\r\n=HYPERLINK|,=HYPERLINK/.test(recCsv) && /Typed by Edi/.test(recCsv) && /Edi Editor/.test(recCsv), T + 'a value that a spreadsheet would run as a formula is exported as plain text');
+    check((await mock.sql("select count(*)::int as n from core.audit where action = 'data.exported' and detail ->> 'table' = 'bids' and detail ->> 'records' = '" + liveCount + "'")).rows[0].n === 1 && /in the audit under your name/.test(await ita.page.textContent('#msg')), T + 'the export is written to the audit with the number of records, and the page says so');
+    // A table where each person sees only his own records stays closed to managers; it can be opened only while it is empty.
+    await ita.page.evaluate(async () => {
+      await window.DameApi.rpc('dame_table_create', { p_space: 'test-space', p_tool: 'tracker', p_name: 'memos', p_sharing: 'private', p_columns: [{ name: 'memo', type: 'text' }] });
+      await window.DameApi.rpc('dame_table_create', { p_space: 'test-space', p_tool: 'tracker', p_name: 'drafts', p_sharing: 'private', p_columns: [{ name: 'draft', type: 'text' }] });
+    });
+    await mock.sql("insert into t_test_space__tracker.memos (owner, updated_by, memo) values ('" + cat.id + "', '" + cat.id + "', 'for my eyes only')");
+    await builder(ita.page, 'tracker');
+    await ita.page.click('#part-data');
+    await ita.page.waitForSelector('[data-records="memos"]');
+    const memoBox = await ita.page.textContent('[data-records="memos"]');
+    check(/not shown to the people who look after the tool/.test(memoBox) && /cannot be opened now/.test(memoBox) && (await ita.page.locator('[data-records="memos"] button').count()) === 0, T + 'a private table with records shows nothing to the manager and cannot be opened afterwards');
+    const sneak = await ita.page.evaluate(() => window.DameApi.rpc('dame_data_rows', { p_space: 'test-space', p_tool: 'tracker', p_table: 'memos' }).then(() => 'READ', (e) => e.message));
+    check(/each person sees only his own records/.test(sneak), T + 'asked directly, the database refuses too, also for an IT admin (' + sneak.slice(0, 50) + ')');
+    await ita.page.click('[data-records="drafts"] [data-report="drafts"]');
+    await ita.page.click('[data-records="drafts"] [data-report="drafts"]');
+    await said(ita.page, 'can now see and export the records of drafts');
+    check(await ita.page.locator('[data-records="drafts"] [data-export="drafts"]').count() === 1, T + 'an empty private table can be opened to managers, after two presses; then it has the export');
+    await ita.page.evaluate(async () => {
+      for (const name of ['memos', 'drafts']) {
+        await window.DameApi.rpc('dame_table_retire', { p_space: 'test-space', p_tool: 'tracker', p_table: name });
+        await window.DameApi.rpc('dame_table_drop', { p_space: 'test-space', p_tool: 'tracker', p_table: name, p_confirm: name });
+      }
+    });
+
     // --- "Improve this tool": the site asks about the work and does what it can without the AI
     await builder(ita.page, 'converter');
     check(await ita.page.locator('#go-imp').isVisible() && /Or replace its page/.test(await ita.page.textContent('#wz-start-title')), T + 'a built tool offers "Improve this tool" first');
@@ -480,12 +542,13 @@ async function run(width, height, label) {
     await ita.page.fill('#brief', 'Keep a list of site visits with date, customer segment and outcome.');
     await ita.page.click('#wz-next');
     await ita.page.check('#need-data');
-    await ita.page.check('#share-private');
+    await ita.page.check('#share-report');
+    check(/managers for reports/.test(await ita.page.textContent('#share-box')) && /The tool says so to everyone/.test(await ita.page.textContent('#share-box')), T + 'when a tool is made, "each person his own, and the managers for reports" is one of the answers');
     await ita.page.click('#wz-next');
     await ita.page.click('#wz-next');
     await ita.page.click('#kit-copy');
     const kitText = await ita.page.evaluate(() => navigator.clipboard.readText());
-    check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /Asked for here: `private`/.test(kitText) && /Dame\.fields\('bids'\)/.test(kitText) && /id="dame-guide"/.test(kitText) && kitText.length < 16000 && /my own work for my company/.test(kitText), T + 'a tool that keeps records: the instructions say it must work like any app (list, open, change), give the sharing that was chosen, the fields from the site and the guide, say whose work it is, and stay short (' + kitText.length + ' characters)');
+    check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /Asked for here: `private`/.test(kitText) && /"report": true/.test(kitText) && /can also see and export them/.test(kitText) && /Dame\.fields\('bids'\)/.test(kitText) && /id="dame-guide"/.test(kitText) && kitText.length < 16000 && /my own work for my company/.test(kitText), T + 'a tool that keeps records: the instructions say it must work like any app (list, open, change), give the sharing that was chosen, the fields from the site and the guide, say whose work it is, and stay short (' + kitText.length + ' characters)');
     check(/id="dame-tables"/.test(kitText) && /Dame\.table\('bids'\)/.test(kitText) && /already has these tables.*bids \(team\).*prices \(reference\)/.test(kitText) && !/saves nothing/.test(kitText), T + 'the starter kit teaches the AI the tables, and names the ones this tool already has');
     await ita.page.click('[data-table="prices"] [data-retire]');
     await ita.page.click('[data-table="prices"] [data-retire]');

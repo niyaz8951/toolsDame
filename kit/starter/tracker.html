@@ -297,7 +297,9 @@ Ask the tool's manager if something looks wrong.
     return Dame.fields(tableName).then(function (fields) { if (fields.length) columns = fields; }, function () {});
   }).then(function () {
     shown = columns.filter(function (c) { return !c.hidden; });
-    $('lede').textContent = sharing === 'private' ? 'Your own list. Only you see your records.'
+    $('lede').textContent = sharing === 'private' ? (def[tableName].report === true
+        ? 'Your own list. Only you see your records here. The people who look after this tool can also see and export them.'
+        : 'Your own list. Only you see your records.')
       : sharing === 'reference' ? 'A reference list. Everyone who has this tool reads it; its managers keep it up to date.'
       : 'A shared list. Everyone who has this tool sees the same records.';
     $('list-title').textContent = label(tableName);

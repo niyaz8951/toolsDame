@@ -814,3 +814,15 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 .hub-rename { margin: 0 0 10px; }
 .hub-rename p { margin: 6px 0; }
 .hub-rename-form { margin-top: 8px; padding: 12px; border: 1px solid var(--dame-line); border-radius: 12px; }
+
+/* The saved records, for the people who look after a tool (2026-11-30): a list like a sheet, sorted by its column heads. */
+.hub-records { margin: 14px 0; padding-top: 12px; border-top: 1px solid var(--dame-line); }
+.hub-records-bar { align-items: center; }
+.hub-records-bar input[type="search"] { flex: 1 1 200px; max-width: 320px; }
+.hub-records-grid td { max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+.hub-records-grid .hub-num { text-align: right; font-variant-numeric: tabular-nums; }
+.hub-record { cursor: pointer; }
+.hub-record:hover td, .hub-record:focus-visible td { background: var(--dame-soft); }
+.hub-sortbtn { font: inherit; font-weight: 700; color: var(--dame-text); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+.hub-sortbtn:hover, .hub-sortbtn:focus-visible { color: var(--dame-accent); }
+.hub-records-grid tbody td { font-style: normal; color: var(--dame-text); }

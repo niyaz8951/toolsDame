@@ -2,6 +2,20 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The saved records for admins, with CSV export
+New (owner: "allow admins to access all database data that is saved and export as csv").
+- **Saved records** under each table on the Data part, for the tool's managers and the admins of its space: press "Show the saved records". A list with the names on screen, who added each record, when it was last changed; press a column name to sort, type to find, press a record to open it with every value. To look at: nothing can be changed there.
+- **Export as CSV**: every record of the table in one file, also from the preview and from a retired table.
+- **Every look and every export is in the audit** under the person's name, with the table and the number of records. Nothing is fetched before "Show" is pressed.
+- **Private tables stay private.** Where each person sees only his own records, the managers see a count and nothing else, and nothing is exported; also for IT.
+- **A new answer when a tool is made**: "Each person his own, and the managers for reports". Such a table is private in the tool and open to the managers on the Data part; the tool and the information button say so to people. On an existing private table this can be switched on only while it is empty.
+- The text behind every tool's information button now says that the people who look after the tool can look at and export what the team shares.
+- Not built now: the Microsoft Lists column-head menu and a filter per column (noted in `docs/DECISIONS.md`).
+- Database: new column `core.tool_tables.report`; new `dame_data_rows`, `dame_table_report_set`; `dame_table_create` takes the setting. 147 functions. New fingerprint.
+- For the live project: `db/upgrade-6-records.sql`, after the five before. Tried on a database built from the delivery before: security check empty, `check.sql` yes, twice.
+- Tests: new `tests/sql/data_view_test.sql` (36 cases; 1,725 in twenty files, twice); phase 4: the list, sorting, a record, the CSV file (with a formula made harmless), the audit, a closed private table, the switch; journey, phase0, phase3, phase4, quotas, shares and company pass.
+- SQL to paste: the upgrade files not yet run, in number order, ending with `db/upgrade-6-records.sql`.
+
 ## 2026-11-30 - R7: the journey of a normal user
 Done (review step R7; owner: "R7 go").
 - **New `tests/browser/journey.mjs`**: a department admin who is not IT adds a tool, builds it from nothing, adds a field, renames one, hides one, brings a new page, brings a page made elsewhere, rolls back; a member uses it; a reader, a wrong field, a missing table and a broken tool are met. Desktop and 390 px. It notes what every screen said.

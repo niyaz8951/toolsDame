@@ -65,6 +65,12 @@ Known limits, said plainly:
 - Each start, change and end is in the audit of both spaces.
 - Relay (work passed between teams) was taken out on 2026-11-29 and is not part of what IT reviews now; its old lines stay in the audit.
 
+## The saved records for managers (2026-11-30)
+- Managers and space admins read and export a tool's records through `dame_data_rows` only. For team and reference tables that is no new right; for a private table it is refused unless the table was made open to managers, which people are told on screen.
+- Opening a private table to managers after people saved in it is refused by the database.
+- Each look and each export is audited. The export writes cells that start with `=`, `+`, `-` or `@` as text, so that a saved value cannot run as a formula in a spreadsheet.
+- An exported file leaves the site: from then on it is the person's responsibility, like any download. IT may want this named in its data handling rules.
+
 ## Retiring (R3)
 - The database refuses to retire a field or table the live version uses; the page's Used / Not used marks are only a help.
 - What a version uses is declared by its page at upload. A manager could declare less than the page uses; he can only harm his own tool that way, which he may change anyway. It is a guard against mistakes, not a wall.

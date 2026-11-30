@@ -454,8 +454,8 @@ commit;
 select * from core.security_check();
 
 -- Says yes only after the three upgrades after it have run as well.
-select case when t.fingerprint = 'bb92135fc4c6453f6bf7db73bb92b8ab' then 'yes' else 'no' end as final_version,
-       t.fingerprint, 'bb92135fc4c6453f6bf7db73bb92b8ab' as expected, t.parts
+select case when t.fingerprint = '05bbc8799943100e8eaa213f7eba10b8' then 'yes' else 'no' end as final_version,
+       t.fingerprint, '05bbc8799943100e8eaa213f7eba10b8' as expected, t.parts
   from (select pg_catalog.md5(pg_catalog.string_agg(x, '|' order by x)) as fingerprint, pg_catalog.count(*) as parts
           from (select 'f ' || n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as x
                   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

@@ -412,7 +412,7 @@ end $$;
 -- The tool's manager makes a table: a name, columns from the fixed type list,
 -- a sharing preset. Within the space's limits on tables a tool and columns a
 -- table. Made twice: the live copy and the preview copy.
-create function public.dame_table_create(p_space text, p_tool text, p_name text, p_sharing text, p_columns jsonb) returns void
+create function public.dame_table_create(p_space text, p_tool text, p_name text, p_sharing text, p_columns jsonb, p_report boolean default false) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   v_uid   uuid := core.require_tool_manager(p_space, p_tool);
@@ -454,10 +454,13 @@ begin
 
   perform core.table_make(core.tool_schema(p_space, p_tool, false), p_name, v_clean);
   perform core.table_make(core.tool_schema(p_space, p_tool, true), p_name, v_clean);
-  insert into core.tool_tables (space, tool, name, sharing, columns, created_by)
-  values (p_space, p_tool, p_name, p_sharing, v_clean, v_uid);
+  -- p_report: only for a private table: the tool's managers may also see and export its records
+  -- (for reports). Chosen when the table is made, so that people are told before they save anything.
+  insert into core.tool_tables (space, tool, name, sharing, columns, created_by, report)
+  values (p_space, p_tool, p_name, p_sharing, v_clean, v_uid, p_sharing = 'private' and coalesce(p_report, false));
   perform core.audit_add(v_uid, 'table.created', null,
-    pg_catalog.jsonb_build_object('table', p_name, 'sharing', p_sharing, 'columns', pg_catalog.array_to_string(v_names, ', ')), p_space, p_tool);
+    pg_catalog.jsonb_build_object('table', p_name, 'sharing', p_sharing, 'columns', pg_catalog.array_to_string(v_names, ', '),
+      'managers_see', p_sharing = 'private' and coalesce(p_report, false)), p_space, p_tool);
 end $$;
 
 -- Adds one column to a table (live and preview copy), within the space's limit on columns.
@@ -768,7 +771,7 @@ begin
     execute pg_catalog.format('select count(*) from %I.%I', core.tool_schema(p_space, p_tool, false), t.name) into v_live;
     execute pg_catalog.format('select count(*) from %I.%I', core.tool_schema(p_space, p_tool, true), t.name) into v_prev;
     v_out := v_out || pg_catalog.jsonb_build_object('name', t.name, 'sharing', t.sharing, 'columns', t.columns,
-                                                    'rows', v_live, 'preview_rows', v_prev, 'retired_at', t.retired_at);
+                                                    'rows', v_live, 'preview_rows', v_prev, 'retired_at', t.retired_at, 'report', t.report);
   end loop;
   return v_out;
 end $$;
@@ -873,7 +876,115 @@ declare
   g     record := core.rows_gate(p_space, p_tool, p_preview);
   v_def core.tool_tables := core.table_live(p_space, p_tool, p_table);
 begin
-  return pg_catalog.jsonb_build_object('table', v_def.name, 'sharing', v_def.sharing, 'fields', v_def.columns);
+  return pg_catalog.jsonb_build_object('table', v_def.name, 'sharing', v_def.sharing, 'managers_see', v_def.report, 'fields', v_def.columns);
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- 2b. The saved records, for the people who look after the tool
+-- ---------------------------------------------------------------------------
+-- The tool's managers and the admins of its space read the saved records of a
+-- table on the tool's admin page and export them. They could already read
+-- team and reference tables through the tool itself; here it is one list,
+-- and every first look and every export is written to the audit.
+-- A PRIVATE table stays closed to them ("each person sees only his own
+-- records") unless it was made with report = true, in which case people are
+-- told on screen that the tool's managers see their records too.
+
+-- Switches "managers see and export" for a private table. On: only while the
+-- table holds no record at all, live or preview, so that nobody who saved
+-- under the old promise is exposed. Off: at any time.
+create function public.dame_table_report_set(p_space text, p_tool text, p_table text, p_on boolean) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := core.require_tool_manager(p_space, p_tool);
+  v_def  core.tool_tables;
+  v_rows bigint;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if p_on is null then
+    perform core.fail('bad_request', 'Say on or off.', 400);
+  end if;
+  if v_def.sharing <> 'private' then
+    perform core.fail('bad_request', 'This setting is for tables where each person sees only his own records. The records of ' || v_def.name || ' are already seen by everyone with the tool.', 400);
+  end if;
+  if v_def.report = p_on then
+    return;
+  end if;
+  if p_on then
+    execute pg_catalog.format('select (select count(*) from %I.%I) + (select count(*) from %I.%I)',
+      core.tool_schema(p_space, p_tool, false), v_def.name, core.tool_schema(p_space, p_tool, true), v_def.name) into v_rows;
+    if v_rows > 0 then
+      perform core.fail('bad_request', 'People have already saved ' || v_rows || ' record(s) in ' || v_def.name || ' and were told that only they see them. '
+        || 'This cannot be opened to managers afterwards. Make a new table with this setting on, in a new version of the tool.', 400);
+    end if;
+  end if;
+  update core.tool_tables set report = p_on where space = p_space and tool = p_tool and name = v_def.name;
+  perform core.audit_add(v_uid, 'table.managers_see_set', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'on', p_on), p_space, p_tool);
+end $$;
+
+-- The saved records of one table, for the tool's managers: 1 to 1000 at a
+-- time, sorted, with the total and the names of the people in them.
+--   p_options: { "sort": "column" or "-column", "limit": 50, "offset": 0, "export": false }
+-- Written to the audit: the first page of a look (data.viewed) and the first
+-- page of an export (data.exported), with the table and the number of records.
+create function public.dame_data_rows(p_space text, p_tool text, p_table text,
+                                      p_options jsonb default '{}'::jsonb, p_preview boolean default false) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid    uuid := core.require_tool_manager(p_space, p_tool);
+  v_def    core.tool_tables := core.table_def(p_space, p_tool, p_table);
+  v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
+  v_opts   jsonb := coalesce(p_options, '{}'::jsonb);
+  v_schema text := core.tool_schema(p_space, p_tool, coalesce(p_preview, false));
+  v_sort   text;
+  v_dir    text := 'asc';
+  v_limit  integer;
+  v_offset integer;
+  v_total  bigint;
+  v_rows   jsonb;
+  v_export boolean;
+begin
+  if pg_catalog.jsonb_typeof(v_opts) <> 'object' then
+    perform core.fail('bad_request', 'The options are given as { "sort": ..., "limit": ..., "offset": ... }.', 400);
+  end if;
+  if v_def.sharing = 'private' and not v_def.report then
+    perform core.fail('not_allowed', 'In ' || v_def.name || ' each person sees only his own records. They are not shown to the tool''s managers and are not exported.');
+  end if;
+  v_def.columns := core.columns_live(v_def.columns);
+  v_sort := coalesce(v_opts ->> 'sort', '-created_at');
+  if pg_catalog.left(v_sort, 1) = '-' then
+    v_dir := 'desc';
+    v_sort := pg_catalog.substr(v_sort, 2);
+  end if;
+  if core.column_sql(v_def.columns, v_sort) is null or core.column_sql(v_def.columns, v_sort) = 'jsonb' then
+    perform core.fail('bad_request', 'The list cannot be sorted on ' || pg_catalog.left(v_sort, 50) || '. Sort on a column of the table.', 400);
+  end if;
+  if (v_opts ? 'limit' and pg_catalog.jsonb_typeof(v_opts -> 'limit') <> 'number')
+     or (v_opts ? 'offset' and pg_catalog.jsonb_typeof(v_opts -> 'offset') <> 'number') then
+    perform core.fail('bad_request', 'limit and offset are numbers.', 400);
+  end if;
+  v_limit := least(greatest(coalesce((v_opts ->> 'limit')::numeric, 50), 1), 1000)::integer;
+  v_offset := least(greatest(coalesce((v_opts ->> 'offset')::numeric, 0), 0), 10000000)::integer;
+  v_export := coalesce(v_opts -> 'export' = 'true'::jsonb, false);
+
+  execute pg_catalog.format('select count(*) from %I.%I', v_schema, v_def.name) into v_total;
+  execute pg_catalog.format(
+    'select coalesce(pg_catalog.jsonb_agg(q.j order by q.n), ''[]''::jsonb) from ('
+    || 'select pg_catalog.to_jsonb(t) - $3 as j, pg_catalog.row_number() over (order by t.%I %s nulls last, t.id) as n '
+    || 'from %I.%I t order by t.%I %s nulls last, t.id limit $1 offset $2) q',
+    v_sort, v_dir, v_schema, v_def.name, v_sort, v_dir)
+    into v_rows using v_limit, v_offset, v_gone;
+
+  if v_offset = 0 then
+    perform core.audit_add(v_uid, case when v_export then 'data.exported' else 'data.viewed' end, null,
+      pg_catalog.jsonb_build_object('table', v_def.name, 'records', v_total, 'preview', coalesce(p_preview, false)), p_space, p_tool);
+  end if;
+  return pg_catalog.jsonb_build_object('total', v_total, 'rows', v_rows, 'fields', v_def.columns, 'sharing', v_def.sharing,
+    'people', coalesce((select pg_catalog.jsonb_object_agg(p.id::text, p.name) from core.profiles p
+                         where p.id in (select (r ->> 'owner')::uuid from pg_catalog.jsonb_array_elements(v_rows) r
+                                        union select (r ->> 'updated_by')::uuid from pg_catalog.jsonb_array_elements(v_rows) r)), '{}'::jsonb));
 end $$;
 
 -- ---------------------------------------------------------------------------

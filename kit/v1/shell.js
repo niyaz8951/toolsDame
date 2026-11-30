@@ -453,7 +453,11 @@
     var out = [];
     if (h.tables && h.tables.length) {
       out.push('## What is saved', 'This tool saves what you enter in the site\'s database:');
-      h.tables.forEach(function (t) { out.push('- **' + t.name + '**: ' + (SHARE[t.sharing] || t.sharing) + '.'); });
+      h.tables.forEach(function (t) {
+        out.push('- **' + t.name + '**: ' + (SHARE[t.sharing] || t.sharing) +
+          (t.sharing === 'private' && (t.managers_see || t.report) ? '; the people who look after this tool can also see and export them' : '') + '.');
+      });
+      out.push('The people who look after a tool can look at and export what is shared with the whole team. Each look and export is recorded.');
     } else {
       out.push('## What is saved', 'Nothing. This tool only calculates or works with files you choose. When you close the page, what you typed is gone.');
     }
@@ -736,6 +740,10 @@
     'tool.deleted': 'deleted the tool', 'tool.manager_added': 'named manager', 'tool.manager_removed': 'removed manager',
     'tool.access_set': 'gave access', 'tool.access_removed': 'took access away',
     'table.created': 'made a table', 'table.column_added': 'added a column', 'table.deleted': 'deleted a table',
+    'table.fields_set': 'changed the field settings', 'table.column_retired': 'retired a field', 'table.column_restored': 'brought a field back',
+    'table.column_removed': 'deleted a field for good', 'table.retired': 'retired a table', 'table.restored': 'brought a table back',
+    'table.column_renamed': 'renamed a field', 'table.old_name_dropped': 'gave up a field\'s old name',
+    'data.viewed': 'looked at the saved records', 'data.exported': 'exported the saved records', 'table.managers_see_set': 'set whether managers see private records',
     'tool.help_set': 'wrote the usage guide', 'user.created': 'made an account', 'user.password_chosen': 'chose his own password', 'user.password_changed': 'changed his password', 'user.password_reset': 'reset the password of',
     'user.details_changed': 'changed his work details', 'user.details_set': 'corrected the account of', 'user.status_changed': 'let in', 'user.added': 'added a person', 'user.add_removed': 'took an added person back', 'version.uploaded': 'uploaded a version', 'version.made_live': 'made a version live', 'version.rolled_back': 'rolled back',
     'tool.shared': 'shared the tool with', 'tool.shared_in': 'a tool was shared with this space:', 'tool.share_ended': 'ended the share with', 'tool.share_ended_in': 'a shared tool left this space:', 'site.upgraded': 'upgraded the database',

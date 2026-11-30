@@ -214,6 +214,7 @@ create table core.tool_tables (
   created_at  timestamptz not null default pg_catalog.now(),
   created_by  uuid not null references core.profiles (id),
   retired_at  timestamptz,           -- set while the table is retired: tools cannot reach it, its rows are kept
+  report      boolean not null default false,  -- a private table whose records the tool's managers may also see and export; people are told so
   primary key (space, tool, name),
   foreign key (space, tool) references core.tools (space, id)
 );

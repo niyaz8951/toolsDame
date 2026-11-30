@@ -197,6 +197,7 @@
     title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' record kept' : ' records kept')));
     box.appendChild(title);
     box.appendChild(ui.el('p', 'dame-muted', 'Tools cannot read or save in this table. Its records are kept until you delete it for good. A version that needs it brings it back by itself when it is made live.'));
+    box.appendChild(recordsBlock(t));
     var back = ui.el('button', 'dame-btn hub-small', 'Bring back');
     back.type = 'button';
     back.addEventListener('click', function () {
@@ -226,7 +227,7 @@
     title.appendChild(ui.el('span', 'hub-pill', t.preview_rows + ' in the preview'));
     if (used) { title.appendChild(ui.el('span', 'hub-pill' + (inUse ? ' hub-pill-ok' : ''), inUse ? 'Used by ' + pageWord : 'Not used by ' + pageWord)); }
     box.appendChild(title);
-    box.appendChild(ui.el('p', 'dame-muted hub-grid-note', 'One column per thing that is saved. The grey lines are made-up examples; saved records are never shown here.'));
+    box.appendChild(ui.el('p', 'dame-muted hub-grid-note', 'The fields: one column per thing that is saved. The two grey lines are made-up examples; the saved records are under "Saved records" below.'));
     var place = ui.el('div');
     var panel = ui.el('div', 'hub-grid-panel');
     box.appendChild(place);
@@ -301,6 +302,7 @@
       box.appendChild(list);
     }
 
+    box.appendChild(recordsBlock(t));
     box.appendChild(fieldsBlock(t, inUse, pageWord));
     // A whole table is retired only when the page people use does not name it.
     if (used && !inUse) {
@@ -317,6 +319,243 @@
       box.appendChild(ui.el('p', 'dame-muted', 'This table cannot be retired now: ' + pageWord + ' saves into it. Make a version live that no longer uses it; then it can be retired.'));
     }
     return box;
+  }
+
+  // ---- The saved records (2026-11-30). The people who look after a tool see the records of a table
+  // and export them as CSV. Nothing is fetched until "Show" is pressed: every first look and every
+  // export is written to the audit, so a look is a deliberate act. A table where each person sees
+  // only his own records stays closed, unless it was made open to managers and people are told so.
+  var PAGE = 50;
+  var names = null;        // id -> name of the people who have this tool, for "a person" fields
+
+  async function peopleNames() {
+    if (names) { return names; }
+    names = {};
+    try { (await api.rpc('dame_tool_people', { p_space: c.space, p_tool: c.tool }) || []).forEach(function (p) { names[p.id] = p.name; }); }
+    catch (e) { /* names stay ids */ }
+    return names;
+  }
+
+  function fieldLabel(f) { return f.label || plainLabel(f.name); }
+
+  // A value as a person reads it. who: id -> name.
+  function shown(f, v, who) {
+    if (v === null || v === undefined || v === '') { return ''; }
+    if (f.type === 'bool') { return v ? 'Yes' : 'No'; }
+    if (f.type === 'person') { return who[v] || 'Someone who left'; }
+    if (f.type === 'json') { return JSON.stringify(v); }
+    return String(v);
+  }
+
+  // One cell of a CSV file. A cell that a spreadsheet would run as a formula is made plain text.
+  function csvCell(v) {
+    v = String(v === null || v === undefined ? '' : v);
+    if (/^[=+\-@\t\r]/.test(v)) { v = "'" + v; }
+    return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  }
+
+  function recordsBlock(t) {
+    var box = ui.el('div', 'hub-records');
+    box.setAttribute('data-records', t.name);
+    var closed = t.sharing === 'private' && !t.report;
+    box.appendChild(ui.el('p', 'hub-sub', 'Saved records'));
+
+    if (t.sharing === 'private') {
+      box.appendChild(ui.el('p', 'dame-muted', t.report
+        ? 'Each person sees only his own records in the tool. The people who look after the tool can see and export all of them here, for reports. The tool tells people so.'
+        : 'Each person sees only his own records. They are not shown to the people who look after the tool, and are not exported.'));
+      var total = t.rows + t.preview_rows;
+      var flip = ui.el('button', 'dame-btn hub-small', t.report ? 'Close these records to managers again' : 'Let managers see and export these records');
+      flip.type = 'button';
+      flip.setAttribute('data-report', t.name);
+      if (!t.report && total > 0) {
+        box.appendChild(ui.el('p', 'dame-muted', 'This cannot be opened now: ' + total + (total === 1 ? ' record was' : ' records were') + ' saved under the promise that only its owner sees it. A table is opened to managers when it is made: in the questions of "Start from nothing", or in a new version of the tool.'));
+      } else {
+        flip.addEventListener('click', function () {
+          if (!/^Press again/.test(flip.textContent)) { flip.textContent = 'Press again: ' + (t.report ? 'close them' : 'managers will see every record'); return; }
+          flip.disabled = true;
+          c.act('dame_table_report_set', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_on: !t.report },
+            t.report ? 'The records of ' + t.name + ' are closed to managers again.' : 'The people who look after the tool can now see and export the records of ' + t.name + '. The tool tells people so.');
+        });
+        box.appendChild(flip);
+      }
+    }
+    if (closed) { return box; }
+
+    var state = { rows: [], total: 0, fields: [], people: {}, sort: '-created_at', preview: false, find: '', open: false };
+    var bar = ui.el('div', 'dame-row hub-records-bar');
+    var show = ui.el('button', 'dame-btn hub-small', 'Show the saved records');
+    show.type = 'button';
+    var find = ui.el('input', 'dame-input');
+    find.type = 'search';
+    find.placeholder = 'Find in what is shown';
+    find.setAttribute('aria-label', 'Find in the records shown of ' + t.name);
+    find.hidden = true;
+    var which = ui.el('button', 'dame-btn hub-small', 'Show the preview\'s test records');
+    which.type = 'button';
+    which.hidden = true;
+    var exp = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Export as CSV');
+    exp.type = 'button';
+    exp.setAttribute('data-export', t.name);
+    bar.appendChild(show);
+    bar.appendChild(find);
+    bar.appendChild(which);
+    bar.appendChild(exp);
+    box.appendChild(bar);
+    box.appendChild(ui.el('p', 'dame-muted', 'Looking at the records and exporting them is written to the audit under your name.'));
+    var count = ui.el('p', 'dame-muted');
+    count.setAttribute('role', 'status');
+    var wrap = ui.el('div', 'hub-grid-wrap');
+    var more = ui.el('button', 'dame-btn hub-small', 'Show ' + PAGE + ' more');
+    more.type = 'button';
+    more.hidden = true;
+    box.appendChild(count);
+    box.appendChild(wrap);
+    box.appendChild(more);
+
+    async function fetch(offset, limit, exporting) {
+      return api.rpc('dame_data_rows', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_preview: state.preview,
+        p_options: { sort: state.sort, offset: offset, limit: limit, export: !!exporting } });
+    }
+
+    function draw() {
+      var who = Object.assign({}, names || {}, state.people);
+      var needle = state.find.toLowerCase();
+      var list = state.rows.filter(function (r) {
+        return !needle || state.fields.some(function (f) { return shown(f, r[f.name], who).toLowerCase().indexOf(needle) >= 0; }) ||
+          (who[r.owner] || '').toLowerCase().indexOf(needle) >= 0;
+      });
+      count.textContent = (state.preview ? 'Test records of the preview. ' : '') + (state.total === 0 ? 'No record saved yet.'
+        : (needle ? list.length + ' found in the ' : 'Showing ') + state.rows.length + ' of ' + state.total + (state.total === 1 ? ' record' : ' records') +
+          (needle ? ' shown' : '') + '. Press a column name to sort, a record to open it.');
+      ui.clear(wrap);
+      more.hidden = state.rows.length >= state.total;
+      if (!state.total) { return; }
+      var table = ui.el('table', 'hub-grid hub-records-grid');
+      table.setAttribute('aria-label', 'Saved records of ' + t.name);
+      var head = ui.el('tr', 'hub-grid-names');
+      var cols = state.fields.map(function (f) { return [f.name, fieldLabel(f) + (f.hidden ? ' (hidden in the tool)' : '')]; })
+        .concat([['owner', 'Added by'], ['created_at', 'Added'], ['updated_at', 'Last changed']]);
+      cols.forEach(function (col) {
+        var th = ui.el('th');
+        th.scope = 'col';
+        var sortable = col[0] !== 'owner' && !state.fields.some(function (f) { return f.name === col[0] && f.type === 'json'; });
+        if (!sortable) { th.textContent = col[1]; head.appendChild(th); return; }
+        var b = ui.el('button', 'hub-sortbtn', col[1] + (state.sort === col[0] ? ' ▲' : state.sort === '-' + col[0] ? ' ▼' : ''));
+        b.type = 'button';
+        b.setAttribute('aria-label', 'Sort by ' + col[1]);
+        b.addEventListener('click', function () { state.sort = state.sort === col[0] ? '-' + col[0] : col[0]; load(); });
+        th.appendChild(b);
+        head.appendChild(th);
+      });
+      var thead = ui.el('thead');
+      thead.appendChild(head);
+      table.appendChild(thead);
+      var body = ui.el('tbody');
+      list.forEach(function (r) {
+        var tr = ui.el('tr', 'hub-record');
+        tr.tabIndex = 0;
+        state.fields.forEach(function (f) {
+          var text = shown(f, r[f.name], who);
+          var td = ui.el('td', f.type === 'number' ? 'hub-num' : '', text.length > 60 ? text.slice(0, 57) + '...' : text);
+          tr.appendChild(td);
+        });
+        tr.appendChild(ui.el('td', '', who[r.owner] || 'Someone who left'));
+        tr.appendChild(ui.el('td', '', ui.when(r.created_at)));
+        tr.appendChild(ui.el('td', '', ui.when(r.updated_at)));
+        var open = function () { openRecord(t, state, r, who); };
+        tr.addEventListener('click', open);
+        tr.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { open(); } });
+        body.appendChild(tr);
+      });
+      table.appendChild(body);
+      wrap.appendChild(table);
+    }
+
+    async function load(append) {
+      ui.say($('msg'), '');
+      try {
+        await peopleNames();
+        var got = await fetch(append ? state.rows.length : 0, PAGE, false);
+        state.total = got.total;
+        state.fields = got.fields;
+        Object.assign(state.people, got.people);
+        state.rows = append ? state.rows.concat(got.rows) : got.rows;
+        state.open = true;
+        show.hidden = true;
+        find.hidden = false;
+        which.hidden = false;
+        draw();
+      } catch (err) {
+        ui.sayError($('msg'), err);
+        $('msg').scrollIntoView({ block: 'nearest' });
+      }
+    }
+
+    show.addEventListener('click', function () { load(false); });
+    more.addEventListener('click', function () { load(true); });
+    find.addEventListener('input', function () { state.find = find.value.trim(); draw(); });
+    which.addEventListener('click', function () {
+      state.preview = !state.preview;
+      which.textContent = state.preview ? 'Show the real records' : 'Show the preview\'s test records';
+      load(false);
+    });
+    exp.addEventListener('click', async function () {
+      exp.disabled = true;
+      ui.say($('msg'), '');
+      try {
+        var who = Object.assign({}, await peopleNames());
+        var all = [];
+        var fields = [];
+        var totalNow = 0;
+        // 1,000 records at a time, until all are here. Only the first page is written to the audit, as one export.
+        do {
+          var got = await fetch(all.length, 1000, true);
+          fields = got.fields;
+          totalNow = got.total;
+          Object.assign(who, got.people);
+          all = all.concat(got.rows);
+          exp.textContent = 'Reading ' + all.length + ' of ' + totalNow;
+        } while (all.length < totalNow && got.rows.length > 0);
+        var lines = [fields.map(function (f) { return csvCell(fieldLabel(f)); }).concat(['Added by', 'Added on', 'Last changed by', 'Last changed on', 'Record number']).join(',')];
+        all.forEach(function (r) {
+          lines.push(fields.map(function (f) { return csvCell(shown(f, r[f.name], who)); })
+            .concat([csvCell(who[r.owner] || ''), csvCell(String(r.created_at).slice(0, 19).replace('T', ' ')), csvCell(who[r.updated_by] || ''),
+              csvCell(String(r.updated_at).slice(0, 19).replace('T', ' ')), csvCell(r.id)]).join(','));
+        });
+        var url = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' }));
+        var a = ui.el('a');
+        a.href = url;
+        a.download = c.tool + '-' + t.name + (state.preview ? '-preview' : '') + '-' + new Date().toISOString().slice(0, 10) + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        ui.say($('msg'), all.length + (all.length === 1 ? ' record of ' : ' records of ') + t.name + ' exported as CSV: ' + a.download + '. The export is in the audit under your name.', 'ok');
+      } catch (err) {
+        ui.sayError($('msg'), err);
+      }
+      exp.textContent = 'Export as CSV';
+      exp.disabled = false;
+      $('msg').scrollIntoView({ block: 'nearest' });
+    });
+    return box;
+  }
+
+  // One record with every value, who added it and who changed it last. To look at: records are changed in the tool.
+  var recordWin = null;
+  function openRecord(t, state, r, who) {
+    if (recordWin) { recordWin.drop(); recordWin = null; }
+    recordWin = ui.dialog({ id: 'record-win', label: 'A record of ' + t.name, onClose: function () { if (recordWin) { recordWin.drop(); recordWin = null; } } });
+    var b = recordWin.body;
+    b.appendChild(ui.el('h2', null, 'A record of ' + t.name));
+    var list = ui.el('ul', 'hub-list hub-facts');
+    state.fields.forEach(function (f) { ui.fact(list, fieldLabel(f), shown(f, r[f.name], who) || '(empty)'); });
+    ui.fact(list, 'Added by', (who[r.owner] || 'Someone who left') + ', ' + ui.when(r.created_at));
+    ui.fact(list, 'Last changed by', (who[r.updated_by] || 'Someone who left') + ', ' + ui.when(r.updated_at));
+    b.appendChild(list);
+    b.appendChild(ui.el('p', 'dame-muted', 'Records are changed and deleted in the tool itself, where its own form and checks apply.'));
+    recordWin.close.focus();
   }
 
   // ---- Fields: how each column is called and shown. Settings on the site: no new page is needed

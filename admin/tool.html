@@ -19,14 +19,14 @@
 <meta name="referrer" content="no-referrer">
 <title>Tool admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301056">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301056">
-<script src="../kit/v1/theme.js?v=202611301056"></script>
-<script src="../kit/v1/config.js?v=202611301056" defer></script>
-<script src="../kit/v1/api.js?v=202611301056" defer></script>
-<script src="../kit/v1/shell.js?v=202611301056" defer></script>
-<script src="../pages/admin-tool-sheet.js?v=202611301056" defer></script>
-<script src="../pages/admin-tool.js?v=202611301056" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301114">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301114">
+<script src="../kit/v1/theme.js?v=202611301114"></script>
+<script src="../kit/v1/config.js?v=202611301114" defer></script>
+<script src="../kit/v1/api.js?v=202611301114" defer></script>
+<script src="../kit/v1/shell.js?v=202611301114" defer></script>
+<script src="../pages/admin-tool-sheet.js?v=202611301114" defer></script>
+<script src="../pages/admin-tool.js?v=202611301114" defer></script>
 </head>
 <body data-page="admin-tool" data-sections data-title="Tool admin">
 <main class="dame-page" id="main" hidden>
@@ -155,6 +155,7 @@
             <p class="hub-sub">Who sees the saved records?</p>
             <label class="hub-option"><input type="radio" name="share" id="share-team" value="team"> <span><strong>The whole team.</strong> Everyone with the tool sees all records and works on them together.</span></label>
             <label class="hub-option"><input type="radio" name="share" id="share-private" value="private"> <span><strong>Only the person who saved it.</strong> Each person sees only his own records.</span></label>
+            <label class="hub-option"><input type="radio" name="share" id="share-report" value="report"> <span><strong>Each person his own, and the managers for reports.</strong> In the tool each person sees only his own records. The people who look after the tool can see and export all of them. The tool says so to everyone.</span></label>
             <label class="hub-option"><input type="radio" name="share" id="share-reference" value="reference"> <span><strong>Everyone reads, managers change.</strong> A list the tool's managers keep up to date, such as prices or codes.</span></label>
             <p class="dame-muted" id="data-note">You write no SQL. The site makes the tables when the page comes back, after you have seen them.</p>
           </div>
@@ -334,7 +335,7 @@
 
     <section class="dame-card">
       <h2>Data</h2>
-      <p class="dame-muted" id="data-text" hidden>What this tool keeps in the site's database. This page is for looking: nothing is made here.</p>
+      <p class="dame-muted" id="data-text" hidden>What this tool keeps in the site's database: its fields, and the saved records to look at and export. Nothing is made or changed here.</p>
       <div id="data-tables"></div>
       <button class="dame-btn hub-small" type="button" id="grid-site" hidden>Show the five columns the site fills</button>
       <p class="dame-empty" id="data-empty" hidden>This tool keeps nothing. It works things out and saves no records, so there is nothing to set up here.</p>
