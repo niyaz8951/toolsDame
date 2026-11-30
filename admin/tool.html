@@ -19,14 +19,14 @@
 <meta name="referrer" content="no-referrer">
 <title>Tool admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=261129a">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=261129a">
-<script src="../kit/v1/theme.js?v=261129a"></script>
-<script src="../kit/v1/config.js?v=261129a" defer></script>
-<script src="../kit/v1/api.js?v=261129a" defer></script>
-<script src="../kit/v1/shell.js?v=261129a" defer></script>
-<script src="../pages/admin-tool-sheet.js?v=261129a" defer></script>
-<script src="../pages/admin-tool.js?v=261129a" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202611300714">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202611300714">
+<script src="../kit/v1/theme.js?v=202611300714"></script>
+<script src="../kit/v1/config.js?v=202611300714" defer></script>
+<script src="../kit/v1/api.js?v=202611300714" defer></script>
+<script src="../kit/v1/shell.js?v=202611300714" defer></script>
+<script src="../pages/admin-tool-sheet.js?v=202611300714" defer></script>
+<script src="../pages/admin-tool.js?v=202611300714" defer></script>
 </head>
 <body data-page="admin-tool" data-sections data-title="Tool admin">
 <main class="dame-page" id="main" hidden>
@@ -43,14 +43,15 @@
         <a class="dame-btn dame-btn-primary" id="open-live" href="../hub.html" hidden>Open the tool</a>
         <a class="dame-btn" id="open-preview" href="../hub.html" hidden>Open the preview</a>
       </div>
-      <!-- The guide: one question on screen at a time. The next one shows only when this one is done. -->
+      <!-- The guide: one question on screen at a time. The next one shows only when this one is done.
+           Two ways in, and only two: from nothing (questions, then the AI) or from a page the person has. -->
       <div id="wz-start" class="hub-block">
-        <h3 id="wz-start-title">How do you want to make the page of this tool?</h3>
-        <p class="dame-muted">Choose one. You can come back and choose again at any time; nothing is uploaded until the last step.</p>
+        <h3 id="wz-start-title">How do you want to start?</h3>
         <div class="hub-choices">
-          <button class="hub-choice" type="button" id="go-ai"><strong>Build a new page</strong><span>You say in your own words what the tool should do. The site prepares the request for the AI, checks the answer and uploads it. No programming.</span></button>
-          <button class="hub-choice" type="button" id="go-own"><strong>I already have a page</strong><span>You have an HTML file, made by you or by an AI. The site checks it and uploads it.</span></button>
+          <button class="hub-choice" type="button" id="go-ai"><strong>Start from nothing</strong><span>Answer four short questions. The site writes the instructions for the AI; you bring back its page.</span></button>
+          <button class="hub-choice" type="button" id="go-own"><strong>I have an HTML page</strong><span>Bring your file. The site checks it, and if it does not fit, gives you one file for the AI that puts it right.</span></button>
         </div>
+        <p class="dame-muted">Nothing is uploaded and nobody sees anything until the last step.</p>
       </div>
 
       <div id="wz" class="hub-block" hidden>
@@ -63,68 +64,106 @@
         <section id="step-1" hidden>
           <h3>What should the tool do?</h3>
           <label class="hub-field">Write it as you would tell a colleague: who uses it, what goes in, what comes out
-            <textarea class="dame-input" id="brief" rows="6" maxlength="4000" placeholder="Example: A person chooses several Excel price lists. The tool finds the rows of one model, shows them in one table and lets him download that table as Excel."></textarea>
+            <textarea class="dame-input" id="brief" rows="6" maxlength="4000" placeholder="Example: An engineer fills in a checklist for a project before the bid. He can open it again later, tick more items and see how far it is."></textarea>
           </label>
-          <p class="dame-muted">Take your time. Two or three sentences are enough, and you can change them later. The AI gets exactly these words. Put no real names, prices or customer data here.</p>
+          <p class="dame-muted">Two or three sentences are enough. The AI gets exactly these words, so put no real names, prices or customer data here.</p>
         </section>
 
         <section id="step-data" hidden>
-          <h3>Does the tool need to save data in the database?</h3>
-          <label class="hub-option"><input type="radio" name="save" id="save-no" value="no"> <span><strong>No.</strong> It calculates, or works with files the person chooses. Nothing is kept after the page is closed.</span></label>
-          <label class="hub-option"><input type="radio" name="save" id="need-data" value="yes"> <span><strong>Yes, it saves data in the database.</strong> What people enter is kept in this site's database, so they find it again next time and others with the tool can see it.</span></label>
-          <p class="dame-card hub-msg" id="data-note" hidden>The data will go into this site's database. You write no SQL and need no IT ticket: the AI lists the tables the tool needs, the site shows you that list in a later step, and it makes the tables when you press "Create the tables". You can see them at any time under Data on this page.</p>
-          <div id="needs">
-            <p class="hub-sub">Anything else it must do? (optional)</p>
+          <h3>Should it keep what people enter?</h3>
+          <label class="hub-option"><input type="radio" name="save" id="save-no" value="no"> <span><strong>No, it only works things out.</strong> A calculator, a converter, a tool that reads a file and gives a result. Nothing is kept when the page is closed.</span></label>
+          <label class="hub-option"><input type="radio" name="save" id="need-data" value="yes"> <span><strong>Yes, it keeps records.</strong> What people enter is saved in this site's database. They find it again next time in a list, open it, change it and save it, like in any app.</span></label>
+          <div id="share-box" hidden>
+            <p class="hub-sub">Who sees the saved records?</p>
+            <label class="hub-option"><input type="radio" name="share" id="share-team" value="team"> <span><strong>The whole team.</strong> Everyone with the tool sees all records and works on them together.</span></label>
+            <label class="hub-option"><input type="radio" name="share" id="share-private" value="private"> <span><strong>Only the person who saved it.</strong> Each person sees only his own records.</span></label>
+            <label class="hub-option"><input type="radio" name="share" id="share-reference" value="reference"> <span><strong>Everyone reads, managers change.</strong> A list the tool's managers keep up to date, such as prices or codes.</span></label>
+            <p class="dame-muted" id="data-note">You write no SQL. The site makes the tables when the page comes back, after you have seen them.</p>
           </div>
+        </section>
+
+        <section id="step-files" hidden>
+          <h3>Does it work with files?</h3>
+          <p class="dame-muted">Tick what it reads or makes. Tick nothing if it works only with what people type.</p>
+          <div id="needs"></div>
+          <label class="hub-option"><input type="checkbox" id="need-csv" value="csv"> <span><strong>CSV or text files</strong> Reads them or saves results as .csv or .txt.</span></label>
+          <label class="hub-option is-off"><input type="checkbox" disabled> <span><strong>Word files (.docx)</strong> Not on this site yet. IT adds it after checking it; until then the tool can give its result as Excel or CSV.</span></label>
+          <label class="hub-option is-off"><input type="checkbox" disabled> <span><strong>PDF files</strong> Not on this site yet. IT adds it after checking it; until then the tool can give its result as Excel or CSV.</span></label>
         </section>
 
         <section id="step-2" hidden>
-          <h3>Give the starter kit to the AI</h3>
-          <p id="kit-text">The starter kit is one text: the rules of this site, a starting page and your description. Do these three things, in order:</p>
-          <ol class="hub-plain" id="kit-how">
-            <li>Press "Copy the starter kit".</li>
-            <li>Open the approved AI, paste, and send it.</li>
-            <li>Wait for its answer, then come back here and press Next.</li>
-          </ol>
-          <p class="dame-card hub-msg" id="kit-convert" hidden>The page you already have is inside the kit. The AI is asked to rebuild it for this site.</p>
-          <div class="dame-row" id="kit-buttons">
-            <button class="dame-btn dame-btn-primary" type="button" id="kit-copy">Copy the starter kit</button>
-            <button class="dame-btn" type="button" id="kit-save">Download it as a file</button>
-            <button class="dame-btn" type="button" id="kit-show">Show it</button>
+          <h3>Your tool, ready for the AI</h3>
+          <dl class="hub-recap" id="recap"></dl>
+          <div id="kit-how-box">
+            <ol class="hub-steps" id="kit-how">
+              <li><span>Download the instructions for the AI. It is one file.</span>
+                <div class="dame-row">
+                  <button class="dame-btn dame-btn-primary" type="button" id="kit-save">Download the AI instructions</button>
+                  <button class="dame-btn" type="button" id="kit-copy">Copy them instead</button>
+                </div></li>
+              <li><span>Open the approved AI, drop the file into a new chat and send it.</span></li>
+              <li><span>The AI answers with one page, index.html. Download it or copy it, then press Next.</span></li>
+            </ol>
           </div>
+          <p class="dame-muted" id="kit-text" hidden></p>
+          <p><button class="dame-btn hub-small" type="button" id="kit-show">Read the instructions</button> <button class="dame-btn hub-small" type="button" id="kit-skip">I already have the AI's page</button></p>
           <pre class="hub-pre" id="kit-pre" hidden></pre>
-          <p><button class="dame-btn hub-small" type="button" id="kit-skip">I already have the AI's answer</button></p>
         </section>
 
         <section id="step-3" hidden>
-          <div id="bring-file" hidden>
-            <h3>Choose your page</h3>
+          <h3 id="bring-title">Bring your page</h3>
+          <div id="bring-file">
             <label class="hub-pick" id="pick">
-              <strong>Choose your HTML file, or drop it here</strong>
-              <span>Any name. If the tool has several files, choose all of them together, or one zip.</span>
+              <strong>Choose the HTML file, or drop it here</strong>
+              <span>Any name. Several files: choose them together, or one zip.</span>
               <span class="hub-picked" id="picked" hidden></span>
               <input id="up-files" type="file" multiple>
             </label>
-            <p class="dame-muted">The site reads the file in your browser and checks it. Nothing is uploaded yet.</p>
-            <p class="hub-sub">Or paste the code instead</p>
           </div>
-          <div id="bring-paste" hidden>
-            <h3 id="paste-title">Bring the AI's answer here</h3>
-            <label class="hub-field"><span id="paste-label">The AI answers with one file, index.html. Copy all of its code and paste it here</span>
+          <details class="hub-more" id="bring-paste">
+            <summary class="dame-btn hub-small">Paste the code instead</summary>
+            <label class="hub-field"><span id="paste-label">Copy all of the code and paste it here</span>
               <textarea class="dame-input hub-code" id="code" rows="8" spellcheck="false" autocomplete="off" placeholder="Paste the code here, from &lt;!doctype html&gt; to &lt;/html&gt;"></textarea>
             </label>
             <div class="dame-row">
               <button class="dame-btn dame-btn-primary" type="button" id="code-check">Check the code</button>
               <button class="dame-btn" type="button" id="code-starter">Use the starter page as it is</button>
             </div>
-            <p class="dame-muted">Checking sends nothing anywhere and uploads nothing. If something is wrong the site tells you what, in words.</p>
-          </div>
+          </details>
+          <p class="dame-muted">The site reads the page in your browser. Nothing is uploaded yet.</p>
         </section>
 
         <section id="step-4" hidden>
-          <h3>What the site found</h3>
-          <p class="dame-muted" id="report-empty">Nothing checked yet.</p>
-          <ul class="hub-list hub-report" id="up-report"></ul>
+          <!-- One verdict on top. The details are folded away when the page is refused. -->
+          <div class="hub-verdict" id="verdict" role="status" hidden>
+            <strong id="verdict-title"></strong>
+            <span id="verdict-text"></span>
+          </div>
+          <div id="fix-box" hidden>
+            <ol class="hub-steps">
+              <li><span>Download the instructions for the AI. Your page is inside them, with every rule of this site.</span>
+                <div class="dame-row">
+                  <button class="dame-btn dame-btn-primary" type="button" id="fix-save">Download the AI instructions</button>
+                  <button class="dame-btn" type="button" id="fix-copy">Copy them instead</button>
+                </div>
+                <p class="dame-card hub-msg hub-warn" id="fix-attach" hidden>Your page is too long to fit inside the instructions, or has several files. Attach your HTML file to the same message in the AI.</p></li>
+              <li><span>Open the approved AI, drop the file into a new chat and send it. Take real names, prices and customer data out of your page first.</span></li>
+              <li><span>Bring the AI's new page here.</span>
+                <label class="hub-pick" id="fix-pick">
+                  <strong>Choose the new HTML file, or drop it here</strong>
+                  <span>The site checks it again at once.</span>
+                  <input id="fix-files" type="file" multiple>
+                </label>
+                <p><button class="dame-btn hub-small" type="button" id="fix-paste">Paste the code instead</button></p></li>
+            </ol>
+            <pre class="hub-pre" id="fix-pre" hidden></pre>
+          </div>
+          <details class="hub-more" id="report-more" open>
+            <summary class="dame-btn hub-small" id="report-sum">What the site found</summary>
+            <p class="dame-muted" id="report-empty">Nothing checked yet.</p>
+            <ul class="hub-list hub-report" id="up-report"></ul>
+            <p><button class="dame-btn hub-small" type="button" id="fix-show" hidden>Read the instructions for the AI</button></p>
+          </details>
           <div id="tables-need" hidden>
             <p id="tables-text"></p>
             <ul class="hub-list hub-report" id="tables-list"></ul>
@@ -134,33 +173,14 @@
             <button class="dame-btn" type="button" id="tables-review" hidden>See the tables and columns of this page</button>
             <button class="dame-btn dame-btn-primary" type="button" id="cols-copy" hidden>Copy a request for the AI to use the new columns</button>
           </div>
-          <p class="dame-muted" id="cols-text" hidden>The columns you added are in the database, but this page has no field for them yet. You can upload it as it is and add the fields later, or give this request to the AI first and paste its new answer.</p>
-          <div id="fix-box" hidden>
-            <h3>Hand it to the AI to be put right</h3>
-            <p>The request is one text and is complete: the points above, every rule of this site, how the data must be kept in the database, and your page. The AI is told to keep what your page does and to rebuild its look and its data the way this site needs.</p>
-            <ol class="hub-plain">
-              <li>Press "Copy the full request for the AI".</li>
-              <li>Paste it into the approved AI, in the same chat or a new one, and send it.</li>
-              <li>When it answers, press Back and paste the new answer.</li>
-            </ol>
-            <p class="dame-card hub-msg hub-warn" id="fix-attach" hidden>Your page is too long to fit inside the request, or has several files. After pasting the request, also attach your HTML file to the same message in the AI.</p>
-            <div class="dame-row">
-              <button class="dame-btn dame-btn-primary" type="button" id="fix-copy">Copy the full request for the AI</button>
-              <button class="dame-btn" type="button" id="fix-save">Download it as a file</button>
-              <button class="dame-btn" type="button" id="fix-show">Show it</button>
-            </div>
-            <p class="dame-muted">Your page is inside the request. Take real names, prices and customer data out of it before it goes to an AI.</p>
-            <pre class="hub-pre" id="fix-pre" hidden></pre>
-          </div>
-          <div class="dame-row">
-            <button class="dame-btn" type="button" id="to-ai" hidden>Ask the AI to rebuild this page for the site</button>
-          </div>
+          <p class="dame-muted" id="cols-text" hidden>The columns you added are in the database, but this page has no field for them yet. You can upload it as it is and add the fields later, or give this request to the AI first and bring its new page.</p>
         </section>
 
         <section id="step-5" hidden>
           <h3>Upload, try, make live</h3>
           <div id="up-form">
             <p class="dame-muted">The upload becomes the preview: only admins and managers see it. You try it first. Nobody else sees anything until you press Make live.</p>
+            <p class="dame-card hub-msg hub-ok" id="guide-found" hidden></p>
             <label class="hub-field">Note for this version (optional)
               <input class="dame-input" id="up-note" type="text" maxlength="200" autocomplete="off">
             </label>
@@ -171,6 +191,7 @@
             <div class="dame-row">
               <a class="dame-btn dame-btn-primary" id="after-preview" href="../hub.html" target="_blank" rel="noopener">Open the preview</a>
               <span id="after-live"></span>
+              <button class="dame-btn" type="button" id="guide-take" hidden>Use the page's guide</button>
             </div>
             <p class="dame-muted">An older version can be brought back at any time in the Versions list below.</p>
           </div>

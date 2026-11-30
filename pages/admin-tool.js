@@ -161,14 +161,17 @@
   var sourceText = '';     // the page as text, when the check was of one page: added columns are written into it
   var focus = null;        // the review window, while it is open
   var newColumns = [];     // columns added in the review window that the page has no field for yet
+  var tracker = '';        // kit/starter/tracker.html: the starting file of a tool that keeps records
+  var currentGuide = '';   // the usage guide saved for this tool, as the Guide tab shows it
+  var pageGuide = '';      // the usage guide the checked page carries (its dame-guide block)
 
   function draftKey() { return 'dame.brief.' + space + '.' + tool; }
 
   // The description is kept in this browser only, so a reload does not lose it.
   function saveDraft() {
     try {
-      localStorage.setItem(draftKey(), JSON.stringify({ brief: $('brief').value, needs: chosenLibs(),
-        data: $('need-data').checked ? 'yes' : ($('save-no').checked ? 'no' : '') }));
+      localStorage.setItem(draftKey(), JSON.stringify({ brief: $('brief').value, needs: chosenLibs(), csv: $('need-csv').checked,
+        data: $('need-data').checked ? 'yes' : ($('save-no').checked ? 'no' : ''), share: share() }));
     } catch (e) { /* not kept; nothing depends on it */ }
   }
 
@@ -178,12 +181,23 @@
       $('brief').value = String(d.brief || '').slice(0, 4000);
       $('need-data').checked = d.data === 'yes';
       $('save-no').checked = d.data === 'no';
+      $('need-csv').checked = !!d.csv;
+      var box = $('share-' + String(d.share || '').replace(/[^a-z]/g, ''));
+      if (box) { box.checked = true; }
       (d.needs || []).forEach(function (id) {
         var box = document.querySelector('#needs input[value="' + String(id).replace(/[^a-z0-9-]/g, '') + '"]');
         if (box) { box.checked = true; }
       });
     } catch (e) { /* no draft */ }
   }
+
+  // Who sees the saved records, as answered in the guide: team, private or reference.
+  function share() {
+    var on = document.querySelector('input[name=share]:checked');
+    return on ? on.value : 'team';
+  }
+
+  var SHARE_SAID = { team: 'the whole team sees all records', 'private': 'each person sees only his own records', reference: 'everyone reads, the tool\'s managers change' };
 
   function chosenLibs() {
     return Array.prototype.map.call(document.querySelectorAll('#needs input[type=checkbox]:checked'), function (b) { return b.value; });
@@ -234,7 +248,17 @@
       '- Use: `const t = Dame.table(\'bids\');` then `await t.list({ where: { status: \'open\' }, sort: \'-due\', limit: 100 })` (an array, at most 1000 rows; `where` matches exact values only), `await t.get(id)`, `await t.add({ project: \'A\' })`, `await t.update(id, { status: \'won\' })`, `await t.remove(id)`.\n' +
       '- `await Dame.people()` gives `[{ id, name }]`, the people who have this tool: use it to show who added a row (`row.owner`) and to fill a person picker.\n' +
       '- Levels (`me.level`): `read` sees rows; `contribute` adds rows and changes his own; `edit` changes anyone\'s; `approve` also deletes. Hide what the level does not allow. The site refuses anyway: every call can fail, so catch it and show `error.message` on the page.\n' +
-      (tables.length ? '- This tool already has these tables; use them as they are and declare them unchanged: ' + tables.map(describe).join('; ') + '.\n' : '') + '\n';
+      (tables.length ? '- This tool already has these tables; use them as they are and declare them unchanged: ' + tables.map(describe).join('; ') + '.\n' : '') +
+      '- The person who asked for this tool said: ' + SHARE_SAID[share()] + '. Use the sharing `' + share() + '` for its main table, unless a table plainly needs another.\n\n' +
+      '## A tool that saves data works like any app\n' +
+      'Saving is pointless if people cannot find what they saved. The site refuses a page that only adds rows. So:\n' +
+      '- On opening, the tool shows the saved records at once: a list (`dame-table`), newest first, with a count and a search box. With no record yet, a `dame-empty` line says what to do first.\n' +
+      '- Every record in the list can be opened: a "Change" (or "Open") button on its row puts ALL its saved values back into the form, every tick box, choice, date and note exactly as it was left.\n' +
+      '- An opened record is saved back with `t.update(row.id, values)`: Save on an opened record never makes a second record. A "New" button empties the form for the next one.\n' +
+      '- Everything the form shows is saved: one column for each field. A list of tick boxes is one `bool` column per box. What is calculated from the fields (a total, a percentage) is shown, not saved.\n' +
+      '- After a save, read the list again, show the record in it and say "Saved." with `Dame.toast`. Show who added each record and when (`row.owner` with `Dame.people()`, `row.updated_at`).\n' +
+      '- Deleting is a second button on the page ("Delete", then "Press again to delete"), shown only to people who may delete. A record a person may not change opens with its fields read-only.\n' +
+      '- The file to start from (at the end) is a complete, working tool that does all of this. Keep its way of working; change its table, its form and its words to what this tool needs.\n\n';
   }
 
 
@@ -245,9 +269,12 @@
   }
 
   // The starter page with this tool's name in it. Angle brackets in a name stay text.
-  function starterPage() {
+  // A tool that keeps records starts from the tracker (a complete list-open-change-delete tool), any other from the plain page.
+  function starterPage(withData) {
     var safe = toolName.replace(/[<>&]/g, ' ');
-    return starter.split('{{TOOL}}').join(safe);
+    if (!withData) { return starter.split('{{TOOL}}').join(safe); }
+    var example = { dame: 1, tables: { items: { sharing: share(), columns: { title: 'text', status: { choice: ['open', 'done'] }, due: 'date', checked: 'bool', notes: 'longtext' } } } };
+    return tracker.split('{{TOOL}}').join(safe).split('{{TABLES}}').join(JSON.stringify(example, null, 1));
   }
 
   // The starter kit: the prompt template with this tool, the description and the chosen libraries filled in.
@@ -263,26 +290,23 @@
         l.how.map(function (h) { return '- ' + h; }).join('\n') + '\n\n';
     }).join('');
     var brief = o.brief || $('brief').value.trim() || '(Describe here what the tool should do: who uses it, what goes in, what comes out.)';
-    var page = starterPage();
+    var page = starterPage(withData);
     if (libs.length) {
       page = page.replace('<script src="/_dame/v1/dame.js"></script>',
         '<script src="/_dame/v1/dame.js"></script>\n' + libs.map(function (l) { return l.line; }).join('\n'));
     }
-    // A page the person already has (kept when he chose "Ask the AI to rebuild this page") is handed over.
-    var existing = o.plain ? '' : oldPage.trim();
-    var convert = (existing && /<[a-z!][\s\S]*>/i.test(existing))
-      ? '\n## The page I already have\nRebuild this page as a DAME tool. Keep what it does and its words. Replace its look with the building blocks, ' +
-        'remove everything the rules forbid (outside files, own header, own fonts, browser storage), and after the code tell me in one line anything it did that a DAME tool cannot do.\n' +
-        '```html\n' + existing.slice(0, 60000) + '\n```\n'
+    // Text files need no library: said in words, beside the libraries.
+    var csv = (o.csv === undefined ? $('need-csv').checked : o.csv)
+      ? '## Files: CSV and text\nNo library is needed. Read a chosen file with `await file.text()` and split it into lines and fields yourself (mind quoted fields with commas). Save with `Dame.download(\'result.csv\', text)`; start the text with \'\\uFEFF\' so Excel reads accents right.\n\n'
       : '';
-    return (template + convert)
+    return template
       .split('{{TOOL}}').join(toolName)
       .split('{{BRIEF}}').join(brief)
       .split('{{HEAD}}').join(head)
       .split('{{DATARULE}}').join(withData ? 'To keep data use the tables of this site, as described below.'
         : 'This tool saves nothing: it works with what the person types or the files he chooses, and gives results on screen or as a download. Do not use `Dame.table`.')
       .split('{{DATA}}').join(withData ? dataText() : '')
-      .split('{{LIBS}}').join(libText)
+      .split('{{LIBS}}').join(libText + csv)
       .split('{{STARTER}}').join(page);
   }
 
@@ -330,10 +354,11 @@
       return chosenLibs().indexOf(l.id) >= 0 || (l.hints || []).some(function (h) { return seen.indexOf(h) >= 0; });
     });
     var withData = lastKeeps || $('need-data').checked || tables.length > 0;
+    var csv = $('need-csv').checked || /\.csv\b|text\/csv/.test(seen);
     var brief = way === 'ai' ? $('brief').value.trim() : '';   // a description left from another try says nothing about a page brought from outside
     var kit = starterKit({
       brief: (brief ? brief + '\n\n' : '') + 'Do exactly what the page in part 4 does today, rebuilt to these rules.',
-      data: withData, libs: libs, plain: true
+      data: withData, libs: libs, csv: csv
     });
     var page = pageFits()
       ? 'This is the page the site refused. Read all of it before you write anything.\n```html\n' + sourceText.trim() + '\n```'
@@ -352,6 +377,7 @@
   function offerFix(yes) {
     $('fix-box').hidden = !yes;
     $('fix-pre').hidden = true;
+    $('fix-show').hidden = !yes;
     $('fix-attach').hidden = !yes || pageFits();
   }
 
@@ -363,19 +389,53 @@
     $('report-empty').hidden = lines.length > 0;
   }
 
-  function mark() { /* the guide shows one step at a time; nothing to tick */ }
+  // The one line on top of the result: ok, refused, or nothing yet. When refused, the points fold away.
+  function verdict(kind, title, words, count) {
+    var v = $('verdict');
+    v.hidden = !kind;
+    v.className = 'hub-verdict' + (kind === 'ok' ? ' is-ok' : kind === 'bad' ? ' is-bad' : '');
+    v.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
+    $('verdict-title').textContent = title || '';
+    $('verdict-text').textContent = words || '';
+    var folded = kind === 'bad' && count > 0;
+    $('report-more').open = !folded;
+    $('report-sum').hidden = !folded;
+    $('report-sum').textContent = 'What the site found (' + count + (count === 1 ? ' point)' : ' points)');
+  }
 
   // ------------------------------------------------------------------ the guide: one step on screen at a time
-  var STEPS = ['step-1', 'step-data', 'step-2', 'step-3', 'step-4', 'step-5'];
+  var STEPS = ['step-1', 'step-data', 'step-files', 'step-2', 'step-3', 'step-4', 'step-5'];
   var way = null;          // 'ai' | 'own' | null (the two choices are shown)
   var at = 0;
   var kitDone = false;
-  var oldPage = '';        // a page the person already has, to be rebuilt by the AI
   var uploaded = false;
 
   function steps() {
     if (way === 'ai') { return aiMode === 'off' ? ['step-2', 'step-3', 'step-4', 'step-5'] : STEPS; }
     return ['step-3', 'step-4', 'step-5'];
+  }
+
+  // Step "ready for the AI": the answers in one look, each with a way back to change it.
+  function recap() {
+    var box = ui.clear($('recap'));
+    var files = shelf.filter(function (l) { return chosenLibs().indexOf(l.id) >= 0; }).map(function (l) { return l.label || l.use; });
+    if ($('need-csv').checked) { files.push('CSV or text files'); }
+    var brief = $('brief').value.trim();
+    [
+      ['What it does', brief.length > 180 ? brief.slice(0, 177) + '...' : brief, 'step-1'],
+      ['Keeps records', $('need-data').checked ? 'Yes, in the database: ' + SHARE_SAID[share()] : 'No, it only works things out', 'step-data'],
+      ['Files', files.length ? files.join(', ') : 'None', 'step-files']
+    ].forEach(function (r) {
+      box.appendChild(ui.el('dt', null, r[0]));
+      box.appendChild(ui.el('dd', null, r[1]));
+      var change = ui.el('button', 'dame-btn hub-small', 'Change');
+      change.type = 'button';
+      change.setAttribute('aria-label', 'Change: ' + r[0]);
+      change.addEventListener('click', function () { go(r[2]); });
+      var cell = ui.el('dd');
+      cell.appendChild(change);
+      box.appendChild(cell);
+    });
   }
 
   function show() {
@@ -386,20 +446,22 @@
     var now = list[at];
     STEPS.forEach(function (id) { $(id).hidden = id !== now; });
     $('wz-where').textContent = 'Step ' + (at + 1) + ' of ' + list.length;
-    $('wz-bar').setAttribute('data-at', String(Math.round((at + 1) / list.length * 6)));
-    $('bring-file').hidden = way !== 'own';
-    $('bring-paste').hidden = false;
+    $('wz-bar').setAttribute('data-at', String(Math.max(1, Math.round((at + 1) / list.length * 6))));
+    $('bring-title').textContent = way === 'ai' ? 'Bring the AI\'s page' : 'Bring your page';
     $('code-starter').hidden = way !== 'ai';
-    $('paste-title').hidden = way !== 'ai';
-    $('paste-label').textContent = way === 'ai' ? 'The AI answers with one file, index.html. Copy all of its code and paste it here' : 'The code of your page';
-    $('data-note').hidden = !$('need-data').checked;
-    $('kit-convert').hidden = !oldPage;
+    $('paste-label').textContent = way === 'ai' ? 'The AI answers with one page, index.html. Copy all of its code and paste it here' : 'The code of your page';
+    $('share-box').hidden = !$('need-data').checked;
     $('kit-skip').hidden = kitDone || aiMode === 'off';
     $('up-form').hidden = uploaded;
+    $('guide-found').hidden = !pageGuide || pageGuide === currentGuide;
+    $('guide-found').textContent = currentGuide
+      ? 'This page carries its own usage guide. The guide on the Guide tab stays; after the upload you can take the page\'s instead.'
+      : 'This page carries its own usage guide. It goes to the Guide tab with the upload, so people see it behind the information button (i).';
+    if (now === 'step-2' && aiMode !== 'off') { recap(); }
     var ready = !!packed && !!plan && plan.create.length + plan.add.length + plan.clash.length === 0;
     var next = $('wz-next');
     next.hidden = now === 'step-3' || now === 'step-5' || (now === 'step-2' && !kitDone && aiMode !== 'off') || (now === 'step-4' && !ready);
-    next.textContent = now === 'step-2' ? 'I have the AI\'s answer. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
+    next.textContent = now === 'step-2' ? 'I have the AI\'s page. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
     $('wz-back').textContent = at === 0 ? 'Back to the two choices' : 'Back';
     $('wz-back').hidden = uploaded;
   }
@@ -419,15 +481,19 @@
 
   function restart() {
     way = null;
-    oldPage = '';
     kitDone = false;
     uploaded = false;
     packed = null;
     plan = null;
     $('code').value = '';
     $('up-files').value = '';
+    $('fix-files').value = '';
+    $('picked').hidden = true;
+    $('bring-paste').open = false;
     $('after-upload').hidden = true;
     report([]);
+    verdict(null);
+    offerFix(false);
     show();
   }
 
@@ -445,7 +511,7 @@
     ui.say($('msg'), '');
     if (now === 'step-1' && !described()) { return; }
     if (now === 'step-data' && !$('need-data').checked && !$('save-no').checked) {
-      ui.say($('msg'), 'Choose one of the two answers: does the tool save data in the database, or not?', 'warn');
+      ui.say($('msg'), 'Choose one of the two answers: should the tool keep what people enter, or not?', 'warn');
       return;
     }
     at += 1;
@@ -458,21 +524,6 @@
     if (at === 0) { restart(); return; }
     at -= 1;
     show();
-  }
-
-  // "I already have a page" that the site refused: hand it to the AI to be rebuilt.
-  async function toAi() {
-    var code = $('code').value.trim();
-    if (!code) {
-      var file = Array.prototype.filter.call($('up-files').files, function (f) { return /\.html?$/i.test(f.name); })[0];
-      if (file) { code = await file.text(); }
-    }
-    oldPage = code;
-    $('code').value = '';
-    $('up-files').value = '';
-    packed = null;
-    report([]);
-    begin('ai');
   }
 
   // Compares the tables the checked page needs with the tables the tool has.
@@ -692,8 +743,11 @@
     $('tables-need').hidden = true;
     $('up-send').disabled = true;
     offerFix(false);
-    $('to-ai').hidden = true;
+    pageGuide = '';
     uploaded = false;
+    if (!way) { way = 'own'; }
+    go('step-4');
+    verdict('', 'Reading your page.', '', 0);
     report([['Reading.', '']]);
     try {
       // The code is read in the hidden helper page pack.html, not in this page.
@@ -706,31 +760,31 @@
       var lines = [];
       result.problems.forEach(function (p) { lines.push(['Fix this: ' + p, 'hub-warn']); });
       result.notes.forEach(function (n) { lines.push(['Note: ' + n, '']); });
-      mark(3, true);
       if (!result.problems.length) {
         packed = result;
-        $('to-ai').hidden = way !== 'own' || aiMode === 'off';
+        pageGuide = result.guide || '';
         await planTables();
         var waits = plan.create.length + plan.add.length + plan.clash.length > 0;
         undeclared.forEach(function (name) {
           lines.push(['Note: the page saves rows in a table named "' + name + '", but does not list that table and its columns, and this tool has no such table. Saving there will not work. If it should, ask the AI to add the list of tables (the block with id="dame-tables") and give the complete index.html again.', '']);
         });
         lines.unshift(['The check passed: ' + result.pages.map(function (p) { return p.name; }).join(', ') + ' (' + size(result.total) + '). ' + (waits ? 'One thing left before the upload: the database tables below.' : 'Press "Next: upload".'), 'hub-ok']);
+        verdict('ok', 'Your page fits the site.', waits ? 'One thing left: its database tables, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
       } else {
         lastProblems = result.problems;
         lastNotes = result.notes;
         lastKeeps = !!result.keeps;
-        lines.push(['Nothing was uploaded. That is normal for a page made outside this site. ' + (aiMode === 'off'
-          ? 'Correct the points above in your page, then press Back and bring it again.'
-          : 'Press "Copy the full request for the AI" below, give it to the AI, then press Back and paste the new answer.'), '']);
+        verdict('bad', way === 'own' ? 'This page is not compatible with this site yet.' : 'The AI\'s page does not fit this site yet.',
+          aiMode === 'off' ? 'Nothing was uploaded. Correct the points below in your page and bring it again.'
+            : 'Nothing was uploaded. The AI puts it right in one go: do the three steps below.', result.problems.length + result.notes.length);
         offerFix(aiMode !== 'off');
       }
       report(lines);
     } catch (err) {
+      verdict('bad', 'The page could not be read.', 'Nothing was uploaded. Choose the file again, or paste its code.', 0);
       report([['Fix this: ' + ((err && err.message) || 'The code could not be read.'), 'hub-warn']]);
     }
-    if (!way) { way = 'own'; }
-    go('step-4');
+    show();
     // A page that saves data: show its tables and columns before anything is made.
     // It opens every time, also when the tables already exist, so the columns can be seen and more can be added.
     if (packed && plan && plan.clash.length === 0 && wanted.length) { openFocus(); }
@@ -751,6 +805,7 @@
         await api.fileSend(space + '/' + tool + '/' + version + '/' + pages[i].name, new Blob([pages[i].bytes], { type: 'text/html' }));
       }
       await api.rpc('dame_version_seal', { p_space: space, p_tool: tool, p_version: version });
+      var guideSaid = await takeGuide(false);
       packed = null;
       $('tables-need').hidden = true;
       $('up-files').value = '';
@@ -762,7 +817,7 @@
       await load();
       ui.say($('msg'), 'Version ' + version + ' is uploaded and is the preview. Open the preview, try it, then press Make live.', 'ok');
       // The next two things to do, right where the person is.
-      $('after-text').textContent = 'Version ' + version + ' is uploaded. Only admins and managers see it until you make it live.';
+      $('after-text').textContent = 'Version ' + version + ' is uploaded. Only admins and managers see it until you make it live.' + guideSaid;
       $('after-preview').href = toolUrl(true);
       ui.clear($('after-live')).appendChild(ui.confirmButton('Make live', '', function () {
         restart();
@@ -779,25 +834,53 @@
     $('msg').scrollIntoView({ block: 'nearest' });
   }
 
+  // The page's own usage guide (its dame-guide block) goes to the Guide tab. A guide a manager wrote
+  // by hand is not overwritten without his press: then the site only offers it.
+  async function takeGuide(force) {
+    var text = pageGuide;
+    if (!text || text === currentGuide) { return ''; }
+    if (currentGuide && !force) {
+      $('guide-take').hidden = false;
+      return ' The page carries its own usage guide; yours stays on the Guide tab until you press "Use the page\'s guide".';
+    }
+    try {
+      await api.rpc('dame_tool_help_set', { p_space: space, p_tool: tool, p_text: text });
+      currentGuide = text;
+      $('help-text').value = text;
+      $('help-by').textContent = 'Taken from the page of the last upload.';
+      $('guide-take').hidden = true;
+      return ' Its usage guide is on the Guide tab now: people see it behind the information button (i).';
+    } catch (e) {
+      return ' The usage guide could not be saved: ' + ((e && e.message) || 'try again on the Guide tab.');
+    }
+  }
+
   // 'loading' is the page's own data, already on its way: the kit files are fetched at the same time.
   async function builder(me, loading) {
     aiMode = me.ai_mode;
-    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md')]);
+    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md'), text('kit/starter/tracker.html')]);
     fixTemplate = loaded[4];
+    tracker = loaded[5].replace(/<!--[\s\S]*?-->\s*/, '');
     template = loaded[0];
     starter = loaded[1].replace(/<!--[\s\S]*?-->\s*/, '');
     shelf = JSON.parse(loaded[2]).libraries;
 
+    // One tile per library on the shelf: what a person recognises (Excel files), not the library's name.
     shelf.forEach(function (l) {
-      var label = ui.el('label', 'hub-check');
+      var label = ui.el('label', 'hub-option');
       var box = ui.el('input');
       box.type = 'checkbox';
       box.value = l.id;
       box.addEventListener('change', saveDraft);
       label.appendChild(box);
-      label.appendChild(document.createTextNode(' It must ' + l.use));
+      var words = ui.el('span');
+      words.appendChild(ui.el('strong', null, l.label || ('It must ' + l.use)));
+      words.appendChild(document.createTextNode(' ' + (l.says || '')));
+      label.appendChild(words);
       $('needs').appendChild(label);
     });
+    $('need-csv').addEventListener('change', saveDraft);
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=share]'), function (r) { r.addEventListener('change', saveDraft); });
     loadDraft();
     $('brief').addEventListener('input', saveDraft);
     $('go-ai').addEventListener('click', function () { begin('ai'); });
@@ -806,19 +889,28 @@
     $('wz-back').addEventListener('click', back);
     $('wz-restart').addEventListener('click', restart);
     $('kit-skip').addEventListener('click', function () { if (described()) { kitDone = true; next(); } });
-    $('to-ai').addEventListener('click', function () { toAi().catch(function (err) { ui.sayError($('msg'), err); }); });
     $('save-no').addEventListener('change', function () { saveDraft(); show(); });
-    $('need-data').addEventListener('change', function () { saveDraft(); show(); });
+    $('need-data').addEventListener('change', function () {
+      if (!document.querySelector('input[name=share]:checked')) { $('share-team').checked = true; }
+      saveDraft();
+      show();
+    });
 
     if (aiMode === 'off') {
-      $('kit-text').textContent = 'IT has switched the AI prompt off on this site. Press Next and start from the starter page, then change it by hand, or ask a colleague who builds tools.';
-      $('kit-how').hidden = true;
-      $('kit-copy').hidden = true;
-      $('kit-save').hidden = true;
+      $('kit-text').textContent = 'IT has switched the AI off on this site. Press Next and start from the starter page, then change it by hand, or ask a colleague who builds tools.';
+      $('kit-text').hidden = false;
+      $('kit-how-box').hidden = true;
+      $('recap').hidden = true;
       $('kit-show').hidden = true;
     }
     $('kit-copy').addEventListener('click', function () { if (described()) { kitDone = true; show(); copy(starterKit(), $('kit-copy'), 'Copied. Paste it into the AI.'); } });
-    $('kit-save').addEventListener('click', function () { if (described()) { kitDone = true; show(); saveFile('dame-starter-kit-' + tool + '.md', starterKit()); } });
+    $('kit-save').addEventListener('click', function () {
+      if (!described()) { return; }
+      kitDone = true;
+      show();
+      saveFile('dame-ai-instructions-' + tool + '.md', starterKit());
+      ui.say($('msg'), 'The file dame-ai-instructions-' + tool + '.md is in your downloads. Drop it into the AI and send it.', 'ok');
+    });
 
     $('tables-create').addEventListener('click', openFocus);
     $('tables-review').addEventListener('click', openFocus);
@@ -851,7 +943,28 @@
       if (files.length) { check(function (packer) { return packer.collect(files); }); }
     });
     $('fix-copy').addEventListener('click', function () { copy(fixRequest(), $('fix-copy'), 'Copied. Paste it into the AI.', $('fix-pre')); });
-    $('fix-save').addEventListener('click', function () { saveFile('dame-fix-request-' + tool + '.md', fixRequest()); });
+    $('fix-save').addEventListener('click', function () {
+      saveFile('dame-ai-instructions-' + tool + '.md', fixRequest());
+      ui.say($('msg'), 'The file dame-ai-instructions-' + tool + '.md is in your downloads. Drop it into the AI and send it' + (pageFits() ? '.' : ', with your HTML file.'), 'ok');
+    });
+    // Step 3 of the refusal: the AI's new page is brought right here and checked at once.
+    $('fix-files').addEventListener('change', function () {
+      var files = $('fix-files').files;
+      if (files.length) { check(function (packer) { return packer.collect(files); }); }
+    });
+    var fixPick = $('fix-pick');
+    ['dragenter', 'dragover'].forEach(function (n) { fixPick.addEventListener(n, function (ev) { ev.preventDefault(); fixPick.classList.add('is-over'); }); });
+    ['dragleave', 'drop'].forEach(function (n) { fixPick.addEventListener(n, function (ev) { ev.preventDefault(); fixPick.classList.remove('is-over'); }); });
+    fixPick.addEventListener('drop', function (ev) {
+      var files = ev.dataTransfer && ev.dataTransfer.files;
+      if (files && files.length) { check(function (packer) { return packer.collect(files); }); }
+    });
+    $('fix-paste').addEventListener('click', function () {
+      $('code').value = '';
+      go('step-3');
+      $('bring-paste').open = true;
+      $('code').focus();
+    });
     $('fix-show').addEventListener('click', function () {
       $('fix-pre').textContent = fixRequest();
       $('fix-pre').hidden = !$('fix-pre').hidden;
@@ -882,6 +995,7 @@
     }
     var first = await guide();
     if (first !== null) {
+      currentGuide = first.text || '';
       $('help-text').value = first.text;
       $('help-by').textContent = first.text ? 'Last written by ' + (first.by || 'a manager') + ', ' + ui.when(first.at) + '.' : 'No guide written yet: people get the site\'s own short text.';
     }
@@ -891,7 +1005,11 @@
       $('help-text').value = ui.toolGuide(h).replace(/\*\*/g, '');
       $('help-text').focus();
     });
+    $('guide-take').addEventListener('click', function () {
+      takeGuide(true).then(function (said) { ui.say($('msg'), said.trim(), 'ok'); });
+    });
     $('help-save').addEventListener('click', function () {
+      currentGuide = $('help-text').value.trim();
       act('dame_tool_help_set', { p_space: space, p_tool: tool, p_text: $('help-text').value },
         $('help-text').value.trim() ? 'The guide is saved. People see it behind the information button of the tool.' : 'The guide is empty: people get the site\'s own short text.');
     });
@@ -899,7 +1017,7 @@
       ui.info(function () {
         var text = $('help-text').value.trim();
         ui.info(null, !isLive);
-        return Promise.resolve({ title: 'How to use ' + toolName, text: text || ui.toolGuide({ description: toolText, tables: tables, level: 'contribute' }), note: 'This is how people will see it.' });
+        return Promise.resolve({ title: 'How to use ' + toolName, text: text ? text + '\n\n' + ui.toolFacts({ tables: tables, level: 'contribute' }) : ui.toolGuide({ description: toolText, tables: tables, level: 'contribute' }), note: 'This is how people will see it.' });
       }, !isLive);
       ui.openInfo();
     });

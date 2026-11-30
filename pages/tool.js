@@ -311,7 +311,7 @@
       var h = null;
       try { h = await api.rpc('dame_tool_help_get', { p_space: space, p_tool: tool }); } catch (e) { /* the guide could not be read: the site's general text is shown */ }
       if (!h) { return null; }
-      return { title: 'How to use ' + h.name, text: h.text || ui.toolGuide(h),
+      return { title: 'How to use ' + h.name, text: h.text ? h.text + '\n\n' + ui.toolFacts(h) : ui.toolGuide(h),
         note: h.text ? 'Written by ' + (h.by || 'the tool\'s manager') + (h.at ? ', ' + ui.when(h.at) : '') + '.'
           : 'This guide was written by the site. The tool\'s manager can write a better one on the tool admin page.' };
     });

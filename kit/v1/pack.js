@@ -230,6 +230,7 @@
     }
 
     function scan(js, where) {
+      allJs += '\n' + js;
       js.replace(/\bDame\s*\.\s*table\s*\(\s*(['"])([a-z][a-z0-9_]{1,40})\1/g, function (all, q, name) { uses[name] = true; return all; });
       if (/\bDame\s*\.\s*table\s*\(/.test(js)) { keeps = true; }
       // Addresses that only name a format (the SVG and XML names of w3.org) are not calls.
@@ -248,6 +249,8 @@
     }
 
     var inlineTables = '';
+    var guide = '';         // the usage guide the page carries: <script type="text/plain" id="dame-guide">
+    var allJs = '';         // every script of the version, read together for the data-tool rule below
     var uses = {};          // table names the code asks for: Dame.table('name')
     var keeps = false;      // the page keeps or fetches data somewhere: storage, a server, or the site's tables
     var pageNames = paths.filter(function (p) { return /\.html?$/i.test(p) && p.indexOf('/') < 0; });
@@ -267,6 +270,8 @@
 
       var block = doc.querySelector('script#dame-tables');
       if (block && !inlineTables) { inlineTables = block.textContent; }
+      var guideBlock = doc.querySelector('script#dame-guide');
+      if (guideBlock && !guide) { guide = guideBlock.textContent.replace(/\r/g, '').trim().slice(0, 4000); }
 
       // Things a tool may not carry.
       Array.prototype.forEach.call(doc.querySelectorAll('base, meta[http-equiv], link[rel~="preload"], link[rel~="prefetch"], link[rel~="dns-prefetch"], link[rel~="preconnect"], link[rel~="modulepreload"], link[rel~="manifest"], link[rel~="icon"]'), function (n) { n.remove(); });
@@ -423,7 +428,19 @@
       }
     }
 
-    return { pages: pages, problems: problems, notes: notes, manifest: manifest, total: total, uses: Object.keys(uses), keeps: keeps || !!manifest };
+    // A tool that saves records must give them back, like any app: people find
+    // them in a list, open one with all its values and change it. Saving what
+    // nobody can open again is refused (owner, 2026-11-30). Read loosely on
+    // purpose: it looks for the calls, not for how they are written.
+    if (manifest) {
+      var reads = /\.\s*(list|get)\s*\(/.test(allJs);
+      var adds = /\.\s*add\s*\(/.test(allJs.replace(/classList\s*\.\s*add\s*\(/g, ''));
+      var changes = /\.\s*update\s*\(/.test(allJs);
+      if (adds && !reads) { problem('The tool saves records but never shows them again (no Dame.table(...).list). People must find what they saved: on opening, the tool lists the saved records, and each one can be opened.'); }
+      if (adds && !changes) { problem('A saved record cannot be opened and changed (no Dame.table(...).update). Pressing a record in the list must put all its values back into the form, every tick box included, and Save must change that record, not add a new one.'); }
+    }
+
+    return { pages: pages, problems: problems, notes: notes, manifest: manifest, total: total, uses: Object.keys(uses), keeps: keeps || !!manifest, guide: guide };
   }
 
   window.DamePack = Object.freeze({ collect: collect, fromCode: fromCode, pack: pack });

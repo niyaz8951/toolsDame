@@ -437,17 +437,25 @@
 
   // The guide the site writes by itself for a tool whose manager wrote none: from its name, description, tables and the reader's level.
   function toolGuide(h) {
+    var out = [];
+    if (h.description) { out.push(h.description, ''); }
+    out.push('## How to use it', '1. Fill in what the page asks, from top to bottom.', '2. Read the result on the page.');
+    if (h.tables && h.tables.length) { out.push('3. Press the save button of the page to keep what you entered.'); }
+    return out.join('\n') + '\n\n' + toolFacts(h);
+  }
+
+  // What the site knows for certain about a tool, added under every guide, also a manager's own:
+  // what is saved and who sees it, what this reader may do, where to turn.
+  function toolFacts(h) {
     var SHARE = { team: 'everyone who has this tool sees all rows', 'private': 'each person sees only his own rows', reference: 'everyone reads, only the tool\'s managers change' };
     var LEVEL = { read: 'Read: you see what is there and cannot change it.', contribute: 'Contribute: you add rows and change your own.',
       edit: 'Edit: you add rows and change anyone\'s.', approve: 'Approve: you add, change and delete rows.' };
     var out = [];
-    if (h.description) { out.push(h.description, ''); }
-    out.push('## How to use it', '1. Fill in what the page asks, from top to bottom.', '2. Read the result on the page.');
     if (h.tables && h.tables.length) {
-      out.push('3. Press the save button of the page to keep what you entered.', '', '## What is saved', 'This tool saves what you enter in the site\'s database:');
+      out.push('## What is saved', 'This tool saves what you enter in the site\'s database:');
       h.tables.forEach(function (t) { out.push('- **' + t.name + '**: ' + (SHARE[t.sharing] || t.sharing) + '.'); });
     } else {
-      out.push('', '## What is saved', 'Nothing. This tool only calculates or works with files you choose. When you close the page, what you typed is gone.');
+      out.push('## What is saved', 'Nothing. This tool only calculates or works with files you choose. When you close the page, what you typed is gone.');
     }
     if (LEVEL[h.level]) { out.push('', '## What you may do', LEVEL[h.level]); }
     out.push('', '## Something is wrong or missing', '- A button you expect is not there: your level does not allow it.', '- Anything else: tell the tool\'s manager.');
@@ -1029,7 +1037,7 @@
     el: el, clear: clear, say: say, sayError: sayError, guard: guard,
     showUser: showUser, confirmButton: confirmButton, when: when,
     param: param, runner: runner, addRow: addRow, picker: picker, people: people,
-    typedDelete: typedDelete, audit: audit, info: info, openInfo: openInfo, rich: rich, toolGuide: toolGuide,
+    typedDelete: typedDelete, audit: audit, info: info, openInfo: openInfo, rich: rich, toolGuide: toolGuide, toolFacts: toolFacts,
     icon: icon, titled: titled, iconPicker: iconPicker, cameFrom: cameFrom,
     dialog: dialog, tile: tile, textField: textField, fact: fact, slug: slug
   });

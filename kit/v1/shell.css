@@ -766,3 +766,27 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 .hub-tile-wrap > .hub-tile { flex: 1; padding-bottom: 62px; }
 .hub-pin { position: absolute; left: 22px; bottom: 16px; min-height: 36px; }
 .hub-pin[aria-pressed="true"] { border-color: var(--dame-accent); color: var(--dame-accent); font-weight: 600; }
+
+/* The Build page (2026-11-30): one verdict, numbered steps with their button inside, a recap of the answers. */
+.hub-verdict { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; margin: 0 0 16px; border-radius: 18px; border: 1px solid var(--dame-line); border-left: 6px solid var(--dame-line); background: var(--dame-surface); animation: hub-rise .3s var(--dame-ease) both; }
+.hub-verdict strong { font-size: 1.12rem; }
+.hub-verdict span { color: var(--dame-muted); }
+.hub-verdict.is-ok { border-left-color: var(--dame-ok); }
+.hub-verdict.is-ok strong { color: var(--dame-ok); }
+.hub-verdict.is-bad { border-color: var(--dame-warn); border-left-color: var(--dame-warn); background: color-mix(in srgb, var(--dame-warn) 8%, var(--dame-surface)); }
+.hub-verdict.is-bad strong { color: var(--dame-warn); }
+.hub-steps { list-style: none; counter-reset: hub-step; margin: 0 0 14px; padding: 0; }
+.hub-steps > li { counter-increment: hub-step; position: relative; padding: 0 0 18px 46px; }
+.hub-steps > li::before { content: counter(hub-step); position: absolute; left: 0; top: -2px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; background: var(--dame-soft); color: var(--dame-accent); }
+.hub-steps > li > span { display: block; font-weight: 600; margin: 2px 0 10px; }
+.hub-steps .dame-row { margin: 0; }
+.hub-steps .hub-pick { margin-top: 0; }
+.hub-recap { display: grid; grid-template-columns: max-content 1fr max-content; gap: 10px 16px; align-items: baseline; margin: 0 0 18px; padding: 14px 16px; border-radius: 16px; background: var(--dame-bg); border: 1px solid var(--dame-line); }
+.hub-recap dt { color: var(--dame-muted); font-size: .9rem; }
+.hub-recap dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.hub-option.is-off { cursor: default; opacity: .6; }
+@media (max-width: 560px) {
+  .hub-recap { grid-template-columns: 1fr max-content; }
+  .hub-recap dt { grid-column: 1 / -1; margin-bottom: -8px; }
+  .hub-steps > li { padding-left: 40px; }
+}

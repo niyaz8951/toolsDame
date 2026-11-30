@@ -52,6 +52,7 @@ Do not stop at this list. It names what the check saw first; the next check read
 - Reading is not instant. Show "Loading", then the rows or a `dame-empty` line. Put every call in `try { } catch (error) { }` and show `error.message` in a `dame-note dame-note-warn`. After adding, changing or removing a row, read the list again.
 - The tool writes no sample rows by itself. A new tool starts empty and says what to do first.
 - Declare every table in the `dame-tables` block exactly as part 3 shows. A table the code uses but the block does not list cannot be saved to.
+- What is saved must come back, like in any app (part 3, "A tool that saves data works like any app"): a list of the saved records on opening, each record opens with all its values in the form, Save on an opened record changes it with `update`, and records can be deleted with a second button. A page that only adds rows is refused.
 <!--/data-->
 <!--nodata-->
 - This tool keeps nothing. It works with what the person types or the files he chooses, and gives its result on screen or as a download. Do not use `Dame.table`, browser storage or a server.
@@ -79,10 +80,11 @@ A tool cannot send email, call an outside service, show another site inside itse
 4. None of these words is left anywhere in the file: `localStorage`, `sessionStorage`, `indexedDB`, `document.cookie`, `fetch(`, `XMLHttpRequest`, `WebSocket`, `alert(`, `confirm(`, `prompt(`, `Worker(`, `<iframe`, `<header`, `<nav`, `<footer`, `type="password"`, `http://` or `https://` inside a `src`, `href` of a style sheet, or `url()`.
 5. Every table the code uses is declared, with every column the code reads or writes, and none of the five columns the site sets.
 6. It works at 390 px wide and by keyboard; every input has a label; there is an empty state.
-7. Every point of part 1 is gone.
+7. The usage guide is in the head, in the `dame-guide` block (part 3, rule 12).
+8. If the tool saves data: the saved records are listed on opening, open again with every value, change with `update` and can be deleted.
+9. Every point of part 1 is gone.
 
 ## Your answer (this replaces "Your answer" in part 3)
-1. `index.html`, complete, in one code block. I cannot edit code: leave nothing for me to fill in.
-2. **Help text:** three short lines: what the tool is for, how to use it, who to ask.
-3. **Tables:** one line per table: its name, its sharing and its columns with their types, so I can compare it with what the site shows me. Write "none" if the tool keeps nothing.
-4. **Left out:** one line for each thing the old page did that a DAME tool cannot do, or "nothing".
+1. `index.html`, complete, in one code block, with the usage guide inside it. I cannot edit code: leave nothing for me to fill in.
+2. **Tables:** one line per table: its name, its sharing and its columns with their types, so I can compare it with what the site shows me. Write "none" if the tool keeps nothing.
+3. **Left out:** one line for each thing the old page did that a DAME tool cannot do, or "nothing".

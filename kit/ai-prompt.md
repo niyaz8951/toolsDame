@@ -21,6 +21,17 @@ What it must do:
 9. No real names, prices, customer data, keys or passwords in the file. Sample values must be invented.
 10. Long work (many files, many rows) is done in small steps with `await Dame.pause();` between them, and a progress bar is shown.
 11. Put data on the page with `textContent`, never by building HTML from data.
+12. The tool carries its own usage guide, in the head, right after the kit lines (and after the list of tables, if there is one), in exactly this block. The site reads it and shows it behind the information button (i) of the tool, so nobody has to type it:
+   ```html
+   <script type="text/plain" id="dame-guide">
+   What it is for, in one line.
+   1. The first thing to do.
+   2. The next thing.
+   3. What comes out, and where to find it again.
+   Ask the tool's manager if something looks wrong.
+   </script>
+   ```
+   Plain text only (no HTML, no markdown symbols), 3 to 8 short lines, in the words people see on screen.
 
 ## What the kit gives you (JavaScript, already loaded)
 - `const me = await Dame.ready();` gives `{ id, name, level }`. `level` is `read`, `contribute`, `edit` or `approve`. Call it once at the start.
@@ -87,4 +98,4 @@ Show or hide a part of the page with the `hidden` attribute.
 ```
 
 ## Your answer
-Return only `index.html`, in one code block, complete from `<!doctype html>` to `</html>`. After the code block write three short lines for the tool's help text: what it is for, how to use it, who to ask.
+Return only `index.html`, in one code block, complete from `<!doctype html>` to `</html>`, with the usage guide inside it (rule 12). After the code block write one line per table (its name, its sharing and its columns), or "Tables: none".

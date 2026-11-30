@@ -3,11 +3,11 @@
 You do not need to program. The site gives you a starter kit for the approved AI, checks what comes back and tells you what to fix. The look, the top bar, sign-in and security are already there.
 
 1. **Add a tool.** In your space admin page press "Add a tool": a name, an icon (pick a picture, or type one or two letters), a colour, who may open it. The id is suggested and is permanent.
-2. **Build and access.** The new tool opens in a window; press "Build and access" there. Later: press the tool's tile, then "Build and access". The page "Build this tool" has five steps.
-3. **Say what the tool should do**, in your own words: who uses it, what goes in, what comes out. Tick what it needs (for example: read and write Excel files).
-4. **Copy the starter kit** and give it to the approved AI. It is one text. Put no real names, prices or customer data into the AI.
-5. **Paste the AI's answer** (one file, `index.html`) into the box and press Check the code. Nothing is uploaded yet.
-6. **Fix what the site found.** If something is wrong, press "Copy the full request for the AI" and paste it into the AI, in the same chat or a new one: it holds every rule of the site and your page. Bring the new answer back. Repeat until the check passes.
+2. **Build and access.** The new tool opens in a window; press "Build and access" there. Later: press the tool's tile, then "Build and access". The page "Build this tool" shows one step at a time.
+3. **Start from nothing**, or **I have an HTML page**.
+4. From nothing: answer four short questions (what it does, whether it keeps records and who sees them, which files). Press **Download the AI instructions** and drop the file into the approved AI. Put no real names, prices or customer data into the AI.
+5. **Bring the AI's page** (or your own): choose the file. Nothing is uploaded yet.
+6. **If it does not fit**, the site says so in one red line. Press **Download the AI instructions** under it, give the file to the AI, and drop the AI's new page right there. Repeat until the line is green.
 7. **Upload.** The upload becomes the preview: only admins and managers see it. Try it.
 8. **Make live.** Press it twice. Everyone who has the tool gets it. An older version can be brought back at any time.
 

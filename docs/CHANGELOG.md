@@ -2,6 +2,17 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The Build page for basic users; saved records come back; the guide inside the page
+Changed (owner: "this page is the most important page of the whole site"; "the apple way").
+- **Two ways in:** "Start from nothing" and "I have an HTML page".
+- **Start from nothing:** four questions, one per screen: what it does; keeps records? (and who sees them); files (Excel, CSV; Word and PDF shown as not on the site yet); the answers in one look with Change. Then **Download the AI instructions** (or copy). The AI's page is brought as a file; pasting is folded away.
+- **A page that does not fit:** one red line, "This page is not compatible with this site yet.", and three numbered steps: download the AI instructions, give them to the AI, drop the new page right there (checked at once). The list of points is folded under "What the site found (n points)". "Ask the AI to rebuild this page" is gone.
+- **Saved records come back** (owner: "no point in saving something when the user cannot revisit it"): the instructions require list, open with all values, change with update, delete; a tool that keeps records starts from the working tracker; the check refuses a page that saves records and never lists them, or cannot change them.
+- **The guide inside the page** (owner: "guide to be included in the html output of the AI"): the AI writes it in `<script type="text/plain" id="dame-guide">`; the upload puts it under Guide (a guide written by hand is kept; "Use the page's guide" offers the page's). The (i) of a tool shows the guide and, under it, what is saved, who sees it and what the reader may do.
+- Files: `admin/tool.html`, `pages/admin-tool.js`, `pages/tool.js`, `kit/v1/pack.js`, `kit/v1/shell.js`, `kit/v1/shell.css`, `kit/v1/lib/index.json` (a label per library), `kit/ai-prompt.md`, `kit/ai-fix.md`, `kit/starter/index.html`, `kit/starter/tracker.html`, `kit/tool-guide.md`, `help/admin-tool.md`, `book/04-building.md`, `book/18-builder.md`, `book/10-notes.md`, `docs/`, `tests/phase0.mjs`, `tests/browser/phase3.mjs`, `phase4.mjs`, `company.mjs`.
+- Tests: phase0, phase1, phase2, phase3, phase4, accounts, quotas, shares and company pass (company: 149 checks). New checks: the questions, the recap, one red line and nothing else red, the downloaded instructions, the new page checked under the refusal, a save-only tool refused, the guide taken at upload.
+- No SQL. Live tools are not touched; the new data rule applies at the next upload.
+
 ## 2026-11-29 - Back to the basics: Relay parked; a tool shared with a second space
 Changed (owner: "planning Relay at this early stage before site approval was overkill; keep the site basic till IT approval").
 - **Relay is out of the site.** Gone: `relay.html`, My work and the chain on the hub, tools on the chain, the Relay help page and book chapter, `db/09_relay.sql`. The hub shows My shortcuts and Spaces. Everything is kept on the git branch `relay-parked`.

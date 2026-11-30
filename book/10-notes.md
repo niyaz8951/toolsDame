@@ -65,6 +65,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Clean-up (2026-11-27): one set of shared parts in `kit/v1/shell.js` (the window, the tile, the text field, the fact line, the id from a name) that every page builds from; the Data part of the tool admin page in its own file; the database address written only in `config.js`. Owner: "keep modular and clean implementation". Nothing on screen changed; no SQL; every test passes as before.
 
+- The Build page (2026-11-30): owner: "the users are non IT and basic users ... this page is the most important page of the whole site". Two ways in (Start from nothing, I have an HTML page); four short questions for a blank page; one red line instead of a list of points when a page does not fit; the AI instructions as one downloaded file; the AI's new page dropped right under the refusal. Owner: "if I connect anything to database it's not retrievable to user": a tool that keeps data must list, open and change its records, and the check refuses one that does not. Owner: "guide to be included in the html output of the AI": the guide travels inside the page.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

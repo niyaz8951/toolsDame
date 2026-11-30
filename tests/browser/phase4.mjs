@@ -89,6 +89,7 @@ async function run(width, height, label) {
     let text = (await readFile(join(ROOT, which === 'converter' ? 'examples/converter/index.html' : 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '');
     if (which !== 'converter') { text = text.split('{{TOOL}}').join('Tracker').split('{{TABLES}}').join(JSON.stringify(SAMPLE, null, 1)); }
     await way(page, 'own');
+    await page.click('#bring-paste summary');
     await page.fill('#code', text);
     await page.click('#code-check');
   };
@@ -343,9 +344,12 @@ async function run(width, height, label) {
     await ita.page.fill('#brief', 'Keep a list of site visits with date, customer segment and outcome.');
     await ita.page.click('#wz-next');
     await ita.page.check('#need-data');
+    await ita.page.check('#share-private');
+    await ita.page.click('#wz-next');
     await ita.page.click('#wz-next');
     await ita.page.click('#kit-copy');
     const kitText = await ita.page.evaluate(() => navigator.clipboard.readText());
+    check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /sharing `private`/.test(kitText) && /Press "Change" on a record|Change this row/.test(kitText) && /id="dame-guide"/.test(kitText), T + 'a tool that keeps records: the kit says it must work like any app (list, open, change), gives the sharing that was chosen, starts from the working tracker and carries a guide');
     check(/id="dame-tables"/.test(kitText) && /Dame\.table\('bids'\)/.test(kitText) && /already has these tables.*bids \(team\).*prices \(reference\)/.test(kitText) && !/saves nothing/.test(kitText), T + 'the starter kit teaches the AI the tables, and names the ones this tool already has');
     await ita.page.fill('[data-table="prices"] .hub-delete input', 'prices');
     await ita.page.click('[data-table="prices"] .hub-delete button');

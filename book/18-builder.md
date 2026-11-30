@@ -5,10 +5,12 @@ The people who build tools are not developers. The builder exists so that they n
 ## The two ways
 | Way | Steps |
 |---|---|
-| Build a new page | Describe > database question > starter kit to the AI > paste the answer > what the site found > upload |
-| I already have a page | Choose the file (or paste) > what the site found > upload. A refused page gets one complete request for the AI |
+| Start from nothing | What it does > keeps records? (and who sees them) > files > the answers in one look and **Download the AI instructions** > bring the AI's page > the check > upload |
+| I have an HTML page | Bring the file > the check > upload. A refused page gets one red line and three steps: download the AI instructions, give them to the AI, drop the new page right there |
 
-One step is on screen at a time. "Next" does not move until the step is done.
+One step is on screen at a time. "Next" does not move until the step is done. Owner, 2026-11-30: "this page is the most important page of the whole site"; it is kept to one question or one verdict per screen. A refused page shows no list of red points: one line says the page does not fit yet, the points are folded under "What the site found (n points)".
+
+Word and PDF are shown as choices that are not on the site yet: a library for them goes on the shelf only after IT has checked it in the sealed frame (no `eval`, no worker).
 
 ## What goes OUT to the AI: the starter kit
 One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
@@ -16,10 +18,10 @@ One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
 - the building blocks of `dame.css` with their class names;
 - the functions of the kit (`Dame.ready`, `Dame.table`, `Dame.people`, `Dame.download`, ...);
 - the libraries chosen from the shelf;
-- if the tool saves data: how to list its tables, the column kinds, the sharing rules;
-- a starting page with the tool's name;
+- if the tool saves data: how to list its tables, the column kinds, the sharing chosen in the questions, and **"works like any app"**: saved records are listed on opening, each opens again with all its values, is changed with `update` and can be deleted;
+- a starting page with the tool's name: for a tool that keeps records, the working tracker (`kit/starter/tracker.html`), which does all of that;
+- the usage guide to put inside the page (`<script type="text/plain" id="dame-guide">`); the site reads it at the upload and puts it under Guide;
 - the person's own description;
-- if he brought a page: that page, to be rebuilt.
 
 **It holds no address, key, token, email or data.** A test checks that. The page tells the person: no real names, prices or customer data into the AI.
 

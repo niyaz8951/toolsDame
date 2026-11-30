@@ -154,7 +154,7 @@ try {
     check(fix.includes(gap), 'the fix request template has the gap ' + gap);
   }
   const fixUsed = [...new Set([...fix.matchAll(/`(dame-[a-z-]+)`/g)].map((m) => m[1]))];
-  check(fixUsed.length >= 12 && fixUsed.every((c) => classes.includes(c) || c === 'dame-tables'), 'the fix request names only building blocks that exist');
+  check(fixUsed.length >= 12 && fixUsed.every((c) => classes.includes(c) || c === 'dame-tables' || c === 'dame-guide'), 'the fix request names only building blocks that exist');
   check(!/https?:\/\/[a-z0-9]/i.test(fix) && !/@[a-z0-9-]+\.[a-z]{2,}/i.test(fix), 'the fix request template holds no address and no email');
   const packJs = await readFile(join(ROOT, 'kit/v1/pack.js'), 'utf8');
   const adminJs = await readFile(join(ROOT, 'pages/admin-tool.js'), 'utf8');

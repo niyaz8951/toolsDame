@@ -150,7 +150,7 @@ async function run(width, height, label) {
   async function upload(page, files, note) {
     if (await page.locator('#wz-start').isVisible()) { await page.click('#go-own'); }
     await page.setInputFiles('#up-files', files);
-    await page.waitForSelector('#up-report li.hub-ok, #up-report li.hub-warn');
+    await page.waitForSelector('#verdict.is-ok, #verdict.is-bad');
     if (note) { await toUpload(page); await page.fill('#up-note', note); }
   }
   const twice = async (page, box, labelText) => {
@@ -346,19 +346,23 @@ async function run(width, height, label) {
     await ben.page.waitForSelector('#body:not([hidden])');
     check(await ben.page.locator('#go-ai').isVisible() && (await ben.page.locator('#wz-start .hub-choice').count()) === 2 && !(await ben.page.locator('#wz').isVisible()), T + 'the builder starts with its two choices and nothing else');
     await ben.page.click('#go-ai');
-    check(await ben.page.locator('#brief').isVisible() && !(await ben.page.locator('#step-data').isVisible()) && !(await ben.page.locator('#kit-copy').isVisible()) && /Step 1 of 6/.test(await ben.page.textContent('#wz-where')), T + 'only step 1 is on screen');
+    check(await ben.page.locator('#brief').isVisible() && !(await ben.page.locator('#step-data').isVisible()) && !(await ben.page.locator('#kit-copy').isVisible()) && /Step 1 of 7/.test(await ben.page.textContent('#wz-where')), T + 'only step 1 is on screen');
     await ben.page.click('#wz-next');
     check(/First say what the tool should do/.test(await ben.page.textContent('#msg')) && await ben.page.locator('#brief').isVisible(), T + 'step 2 does not show until step 1 is done');
     await ben.page.fill('#brief', 'Turn a list of TEST-WIDGET codes into a table.');
     await ben.page.click('#wz-next');
-    check(/save data in the database/.test(await ben.page.textContent('#step-data h3')) && !(await ben.page.locator('#brief').isVisible()), T + 'step 2 asks one thing: does it save data in the database');
+    check(/keep what people enter/.test(await ben.page.textContent('#step-data h3')) && !(await ben.page.locator('#brief').isVisible()) && !(await ben.page.locator('#share-box').isVisible()), T + 'step 2 asks one thing: does it keep what people enter');
     await ben.page.click('#wz-next');
     check(/Choose one of the two answers/.test(await ben.page.textContent('#msg')), T + 'the database question must be answered to go on');
     await ben.page.check('#need-data');
-    check(/will go into this site's database/.test(await ben.page.textContent('#data-note')) && await ben.page.locator('#data-note').isVisible(), T + 'choosing Yes says plainly that the data goes into the database');
+    check(/saved in this site's database/.test(await ben.page.textContent('#step-data')) && /You write no SQL/.test(await ben.page.textContent('#data-note')) && await ben.page.locator('#share-box').isVisible() && await ben.page.isChecked('#share-team'), T + 'choosing Yes says plainly that the data goes into the database, and asks who sees it (the team, unless changed)');
     await ben.page.check('#save-no');
+    check(!(await ben.page.locator('#share-box').isVisible()), T + 'choosing No takes the sharing question away');
+    await ben.page.click('#wz-next');
+    check(/work with files/.test(await ben.page.textContent('#step-files h3')) && (await ben.page.locator('#step-files input:disabled').count()) === 2, T + 'step 3 asks about files: Excel and CSV can be ticked, Word and PDF say they are not on the site yet');
     await ben.page.check('#needs input[value="exceljs"]');
     await ben.page.click('#wz-next');
+    check(/Excel files/.test(await ben.page.textContent('#recap')) && /No, it only works things out/.test(await ben.page.textContent('#recap')) && (await ben.page.locator('#recap button').count()) === 3, T + 'the AI step shows the answers in one look, each with Change');
     check(!(await ben.page.locator('#wz-next').isVisible()), T + 'the kit step has no Next until the kit is copied');
     await ben.page.click('#kit-copy');
     check(await ben.page.locator('#wz-next').isVisible(), T + 'after copying, Next appears');
@@ -371,7 +375,10 @@ async function run(width, height, label) {
     await ben.page.click('#go-ai');
     await ben.page.click('#wz-next');
     await ben.page.click('#wz-next');
+    await ben.page.click('#wz-next');
     await ben.page.click('#kit-skip');
+    check(await ben.page.locator('#pick').isVisible() && !(await ben.page.locator('#code').isVisible()), T + 'the AI\'s page is brought as a file; pasting is folded away');
+    await ben.page.click('#bring-paste summary');
     await ben.page.click('#code-check');
     check(/Nothing is pasted yet/.test(await ben.page.textContent('#msg')), T + 'checking with nothing pasted says what to do');
     const answer = 'Here is your tool!\n\n```html\n<!doctype html><html><head><title>x</title><style>body { font-family: Comic Sans MS; color: #ff0000; }</style></head>' +
@@ -379,8 +386,9 @@ async function run(width, height, label) {
       '<script>new Worker("w.js"); alert("x");</scr' + 'ipt></body></html>\n```\n\nHelp text: it does things.';
     await ben.page.fill('#code', answer);
     await ben.page.click('#code-check');
-    await ben.page.waitForSelector('#up-report li.hub-warn');
+    await ben.page.waitForSelector('#verdict.is-bad');
     const pasted = await ben.page.textContent('#up-report');
+    check(/does not fit this site yet/.test(await ben.page.textContent('#verdict')) && !(await ben.page.locator('#up-report').isVisible()) && /\(\d+ points\)/.test(await ben.page.textContent('#report-sum')), T + 'a refused page gets one red line on top; the points are folded away');
     check(/its own <header>/.test(pasted) && /asks for a password/.test(pasted) && /sets its own font/.test(pasted) && /background worker/.test(pasted) && /its own colours/.test(pasted) && /pop-up box/.test(pasted), T + 'a pasted answer that breaks the site rules is refused, each point in plain words');
     check(!/does not load the kit/.test(pasted) && !/Here is your tool/.test(pasted), T + 'the words around the code are ignored and the kit lines are added without asking');
     check(await ben.page.locator('#up-send').isDisabled() && await ben.page.locator('#fix-copy').isVisible(), T + 'nothing can be uploaded; a fix request is offered');
@@ -402,12 +410,13 @@ async function run(width, height, label) {
     const aloneReport = await ben.page.textContent('#up-report');
     check(/Fix this: index\.html uses its own colours \(4 places\)/.test(aloneReport) && /Fix this: index\.html keeps data in the browser/.test(aloneReport) && /Fix this: index\.html calls a server/.test(aloneReport), T + 'a design of its own, browser storage and a call to a server each stop the upload');
     check(/sheetjs\.com/.test(aloneReport) && !/w3\.org/.test(aloneReport), T + 'the name of the SVG format is not taken for an outside address');
+    await ben.page.click('#report-sum');
     await ben.page.click('#fix-show');
     const full = await ben.page.textContent('#fix-pre');
     check(/One table for each kind of thing the tool keeps/.test(full) && /id="dame-tables"/.test(full) && /Dame\.table\('bids'\)/.test(full) && !/This tool keeps nothing/.test(full), T + 'a page that kept data in the browser gets the database rules: tables, columns, sharing');
     check(/Library: ExcelJS/.test(full) && /not with SheetJS/.test(full) && /\/_dame\/v1\/lib\/exceljs\.js/.test(full), T + 'a page that names Excel files is pointed to the library of the site');
     check(/The site also noted these/.test(full) && /sheetjs\.com/.test(full.split('Part 2.')[0]) && /localStorage\.setItem\("quotes"/.test(full.split('Part 4.')[1]), T + 'the notes and the page itself are in the request');
-    check(await ben.page.locator('#fix-attach').isHidden() && await ben.page.locator('#to-ai').isHidden() && await fits(ben.page), T + 'one way forward is offered, and the step fits the screen');
+    check(await ben.page.locator('#fix-attach').isHidden() && (await ben.page.locator('#fix-box .hub-steps > li').count()) === 3 && await ben.page.locator('#fix-pick').isVisible() && await fits(ben.page), T + 'one way forward is offered, in three numbered steps with the new page brought in step 3, and the step fits the screen');
     await ben.page.click('#wz-back');
     await ben.page.fill('#code', '<!doctype html><html><head><style>' + '.a { margin: 1px; } '.repeat(200) + '</style></head><body><main class="dame-page"><p>x</p></main></body></html>');
     await ben.page.click('#code-check');
@@ -418,15 +427,28 @@ async function run(width, height, label) {
     await ben.page.click('#code-check');
     await ben.page.waitForSelector('#fix-box:not([hidden])');
     check(/changes the site's theme \(--dame-text\)/.test(await ben.page.textContent('#up-report')) && !/own colours/.test(await ben.page.textContent('#up-report')), T + 'a tool may set its accent and nothing else of the theme');
+    await ben.page.click('#report-sum');
     await ben.page.click('#fix-show');
     check(await ben.page.locator('#fix-attach').isVisible() && /I attach it to this message as a file/.test(await ben.page.textContent('#fix-pre')) && !/long page long page/.test(await ben.page.textContent('#fix-pre')), T + 'a page too long to paste is attached as a file instead, and the person is told');
     await shot(ben.page, '6-builder-refused');
+    // A page that saves records but never gives them back is refused: saving is for finding again.
+    await ben.page.click('#wz-back');
+    await ben.page.fill('#code', '<!doctype html><html><head><script type="application/json" id="dame-tables">{ "dame": 1, "tables": { "checks": { "sharing": "team", "columns": { "project": "text" } } } }</scr' + 'ipt></head>' +
+      '<body><main class="dame-page"><button class="dame-btn" id="s">Save</button></main><script>document.getElementById("s").classList.add("x"); document.getElementById("s").onclick = function () { Dame.table("checks").add({ project: "A" }); };</scr' + 'ipt></body></html>');
+    await ben.page.click('#code-check');
+    await ben.page.waitForSelector('#verdict.is-bad');
+    const blind = await ben.page.textContent('#up-report');
+    check(/never shows them again/.test(blind) && /cannot be opened and changed/.test(blind), T + 'a tool that saves records nobody can open again is refused');
+    await ben.page.click('#report-sum');
+    await ben.page.click('#fix-show');
+    check(/works like any app/.test(await ben.page.textContent('#fix-pre')) && /t\.update\(row\.id/.test(await ben.page.textContent('#fix-pre')) && /id="dame-guide"/.test(await ben.page.textContent('#fix-pre')), T + 'and the instructions for the AI say how: list, open, change with update; and the guide inside the page');
     await ben.page.click('#wz-back');
     await ben.page.click('#code-starter');
     await ben.page.waitForSelector('#up-report li.hub-ok');
     check(/The check passed: index\.html/.test(await ben.page.textContent('#up-report')) && !(await ben.page.locator('#fix-copy').isVisible()), T + 'the starter page passes the check as it is');
     await toUpload(ben.page); await ben.page.click('#up-send');
     await said(ben.page, 'Version 1 is uploaded and is the preview');
+    check(/Secret Tool: one line/.test(await ben.page.inputValue('#help-text')) && /usage guide is on the Guide tab/.test(await ben.page.textContent('#after-text')), T + 'the usage guide inside the page goes to the Guide tab with the upload');
     await openTool(ben.page, 'secret', '&preview=1');
     f = await sealed(ben.page, '#hello:has-text("Hello, Ben Admin")');
     check((await f.textContent('h1')) === 'Secret Tool', T + 'the starter page runs with the tool\'s own name, minutes after the tile was made');
@@ -436,6 +458,7 @@ async function run(width, height, label) {
     await ben.page.goto(SITE + 'admin/tool.html?space=lab&tool=secret');
     await ben.page.waitForSelector('#body:not([hidden])');
     await ben.page.click('#go-own');
+    await ben.page.click('#bring-paste summary');
     await ben.page.fill('#code', '<h2>Plain page</h2><label>kW <input id="kw"></label> <button id="go">Go</button><table><tr><td>a</td></tr></table><script>document.getElementById("go").onclick = function () { notThere.run(); };</scr' + 'ipt>');
     await ben.page.click('#code-check');
     await ben.page.waitForSelector('#up-report li.hub-ok');
@@ -464,23 +487,23 @@ async function run(width, height, label) {
     check(/tell its manager/.test(await cy.page.textContent('#oops-text')) && !/notThere/.test(await cy.page.textContent('#oops-text')) && !(await cy.page.locator('#oops-copy').isVisible()), T + 'an ordinary user is told to tell the manager, without the technical words');
     quiet = false;
 
-    // --- "I already have a page": the kit asks the AI to rebuild it
+    // --- "I have an HTML page" that does not fit: one red line, three steps, the new page brought right there
     await ben.page.goto(SITE + 'admin/tool.html?space=lab&tool=secret');
     await ben.page.waitForSelector('#body:not([hidden])');
     await ben.page.click('#go-own');
-    await ben.page.fill('#code', '<html><body><h1>Duct OLDPAGE calculator</h1></body></html>');
-    await ben.page.click('#code-check');
-    await ben.page.waitForSelector('#to-ai:not([hidden])');
-    await ben.page.click('#to-ai');
-    await ben.page.fill('#brief', 'Rebuild my existing duct calculator for this site.');
-    await ben.page.click('#wz-next');
-    await ben.page.click('#wz-next');
-    check(await ben.page.locator('#kit-convert').isVisible(), T + 'the kit step says the existing page is inside the kit');
-    await ben.page.click('#kit-copy');
-    const convertKit = await ben.page.evaluate(() => navigator.clipboard.readText());
-    check(/The page I already have/.test(convertKit) && /Duct OLDPAGE calculator/.test(convertKit) && /Rebuild this page as a DAME tool/.test(convertKit), T + 'with a page pasted first, the starter kit asks the AI to rebuild that page');
-    await ben.page.click('#wz-back');
-    await ben.page.click('#wz-back');
+    await ben.page.setInputFiles('#up-files', [{ name: 'duct.html', mimeType: 'text/html', buffer: Buffer.from('<html><head><style>h1{color:#c00}</style></head><body><header>x</header><h1>Duct OLDPAGE calculator</h1></body></html>') }]);
+    await ben.page.waitForSelector('#verdict.is-bad');
+    check(/This page is not compatible with this site yet/.test(await ben.page.textContent('#verdict')) && (await ben.page.locator('#step-4 .hub-verdict:visible, #step-4 .hub-warn:visible').count()) === 1 && !(await ben.page.locator('#up-report').isVisible()), T + 'an outside page gets one red line and nothing else in red');
+    await shot(ben.page, '6b-own-refused');
+    const dl = ben.page.waitForEvent('download');
+    await ben.page.click('#fix-save');
+    const instr = await readFile(await (await dl).path(), 'utf8');
+    check((await dl).suggestedFilename() === 'dame-ai-instructions-secret.md' && /Duct OLDPAGE calculator/.test(instr) && /Part 3\. The rules of the site/.test(instr), T + 'step 1 downloads one file with the page and every rule inside');
+    await ben.page.setInputFiles('#fix-files', [{ name: 'index.html', mimeType: 'text/html', buffer: Buffer.from('<main class="dame-page"><h1>Duct OLDPAGE calculator</h1></main>') }]);
+    await ben.page.waitForSelector('#verdict.is-ok');
+    check(/Your page fits the site/.test(await ben.page.textContent('#verdict')) && await ben.page.locator('#wz-next').isVisible(), T + 'step 3 checks the AI\'s new page at once, without going back');
+    await ben.page.click('#wz-restart');
+    await ben.page.click('#go-ai');
     await ben.page.fill('#brief', 'short');
     await ben.page.click('#wz-next');
     await ben.page.waitForSelector('#msg.hub-warn');

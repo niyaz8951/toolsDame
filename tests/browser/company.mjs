@@ -117,7 +117,7 @@ async function build(who, space, tool, bring) {
   await who.page.waitForSelector('#body:not([hidden])');
   await who.page.click('#go-own');
   await bring(who.page);
-  await who.page.waitForSelector('#up-report li.hub-ok, #up-report li.hub-warn');
+  await who.page.waitForSelector('#verdict.is-ok, #verdict.is-bad');
   const lines = await who.page.locator('#up-report li').allTextContents();
   const stops = lines.filter((l) => /^Fix this/.test(l));
   const notes = lines.filter((l) => /^Note/.test(l));
@@ -180,7 +180,7 @@ try {
 
     const manifest = { dame: 1, tables: { entries: { sharing: d.sharing, columns: d.columns } } };
     const code = tracker.split('{{TOOL}}').join(d.data).split('{{TABLES}}').join(JSON.stringify(manifest, null, 1));
-    const kept = await build(d.lead, d.id, d.data, async (p) => { await p.fill('#code', code); await p.click('#code-check'); });
+    const kept = await build(d.lead, d.id, d.data, async (p) => { await p.click('#bring-paste summary'); await p.fill('#code', code); await p.click('#code-check'); });
     check(kept.stops.length === 0, d.name + ': the data tool passes, its table "entries" (' + d.sharing + ') is made by one press, and it goes live' + (kept.stops.length ? ' -> ' + kept.stops.join(' | ') : ''));
     notesSeen += kept.notes.length;
   }
@@ -232,8 +232,8 @@ try {
   await ap.user.page.click('.hub-info');
   await ap.user.page.waitForSelector('.hub-rich');
   let guideText = await ap.user.page.textContent('.hub-sheet');
-  check(/How to use selection-log/.test(guideText) && /saves what you enter in the site's database/.test(guideText) && /entries: everyone who has this tool sees all rows/.test(guideText) && /Contribute: you add rows/.test(guideText) && /written by the site/.test(guideText),
-    'Applied: the information button of a tool explains it, says it saves to the database, who sees the rows and what this person may do');
+  check(/How to use selection-log/.test(guideText) && /saves what you enter in the site's database/.test(guideText) && /entries: everyone who has this tool sees all rows/.test(guideText) && /Contribute: you add rows/.test(guideText) && /a list kept in this site's database/.test(guideText) && /Press Change on a record/.test(guideText),
+    'Applied: the information button of a tool shows the guide its page brought, and under it what is saved, who sees the rows and what this person may do');
   await ap.user.page.keyboard.press('Escape');
   check((await ap.user.page.locator('.hub-sheet').count()) === 0, 'the panel closes with Esc');
   check((await rpc(ap.user, 'dame_tool_help_set', { p_space: 'applied', p_tool: ap.data, p_text: 'x' })).code === 'not_allowed', 'a user cannot write the guide of a tool');
@@ -246,7 +246,7 @@ try {
   await ap.user.page.click('.hub-info');
   await ap.user.page.waitForSelector('.hub-rich li');
   guideText = await ap.user.page.textContent('.hub-sheet');
-  check(/Log every selection the day you make it/.test(guideText) && /Written by Applied Lead/.test(guideText) && (await ap.user.page.locator('.hub-sheet img').count()) === 0 && (await ap.user.page.locator('.hub-sheet strong').count()) === 1,
+  check(/Log every selection the day you make it/.test(guideText) && /Written by Applied Lead/.test(guideText) && (await ap.user.page.locator('.hub-sheet img').count()) === 0 && (await ap.user.page.locator('.hub-sheet strong').count()) === 2,
     'the manager\'s own guide replaces it; it is shown as text (a pasted tag stays text), with who wrote it');
   await ap.user.page.keyboard.press('Escape');
   await rpc(ap.lead, 'dame_tool_create', { p_space: 'applied', p_id: 'new-idea', p_name: 'New idea', p_description: '', p_icon: '', p_colour: '', p_open_to_space: false, p_open_level: 'read' });
@@ -480,8 +480,8 @@ try {
   const all = (await rpc(it, 'dame_spaces_all')).value;
   const audit = (await rpc(it, 'dame_audit_list', { p_limit: 500, p_before: null })).value;
   const count = (action) => audit.filter((x) => x.action === action).length;
-  check(all.length === 7 && count('space.created') === 7 && count('tool.created') === 15 && count('tool.help_set') === 1 && count('table.created') === 7 && count('version.made_live') === 14 && count('tool.access_set') === 7 && count('user.signed_in') >= 15,
-    'IT reads the whole story in the audit: 7 spaces, 14 tools and one trial, a usage guide, 7 tables, 14 go-lives, 7 access grants, ' + count('user.signed_in') + ' sign-ins');
+  check(all.length === 7 && count('space.created') === 7 && count('tool.created') === 15 && count('tool.help_set') === 8 && count('table.created') === 7 && count('version.made_live') === 14 && count('tool.access_set') === 7 && count('user.signed_in') >= 15,
+    'IT reads the whole story in the audit: 7 spaces, 14 tools and one trial, 8 usage guides (7 brought by their pages, 1 written), 7 tables, 14 go-lives, 7 access grants, ' + count('user.signed_in') + ' sign-ins');
   figures.auditRows = audit.length;
 
   // ------------------------------------------------------------------ people come and go
