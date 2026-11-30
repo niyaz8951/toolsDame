@@ -381,7 +381,7 @@ async function run(width, height, label) {
     await ita.page.click('#wz-next');
     await ita.page.click('#kit-copy');
     const kitText = await ita.page.evaluate(() => navigator.clipboard.readText());
-    check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /sharing `private`/.test(kitText) && /Press "Change" on a record|Change this row/.test(kitText) && /id="dame-guide"/.test(kitText), T + 'a tool that keeps records: the kit says it must work like any app (list, open, change), gives the sharing that was chosen, starts from the working tracker and carries a guide');
+    check(/works like any app/.test(kitText) && /t\.update\(row\.id/.test(kitText) && /Asked for here: `private`/.test(kitText) && /Dame\.fields\('bids'\)/.test(kitText) && /id="dame-guide"/.test(kitText) && kitText.length < 16000 && /my own work for my company/.test(kitText), T + 'a tool that keeps records: the instructions say it must work like any app (list, open, change), give the sharing that was chosen, the fields from the site and the guide, say whose work it is, and stay short (' + kitText.length + ' characters)');
     check(/id="dame-tables"/.test(kitText) && /Dame\.table\('bids'\)/.test(kitText) && /already has these tables.*bids \(team\).*prices \(reference\)/.test(kitText) && !/saves nothing/.test(kitText), T + 'the starter kit teaches the AI the tables, and names the ones this tool already has');
     await ita.page.click('[data-table="prices"] [data-retire]');
     await ita.page.click('[data-table="prices"] [data-retire]');

@@ -2,6 +2,15 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - Shorter AI instructions
+Owner: "can't we make the prompt a little better and crisp to avoid this?" (an AI refused the long request).
+- Both texts rewritten: the ask and whose work it is in the first lines; the rules as short lines; the fix request framed as "write the tool again" with the old page as reference, not "reproduce this page".
+- **Less than half as long.** A fix request for a data tool: about 17,000 characters (before: about 38,000). Instructions for a new data tool: about 11,000 (before: about 32,000).
+- The AI no longer gets the long tracker page to start from; how a data tool works (list, open, change, delete, fields from the site) is said in ten lines instead. `kit/starter/tracker.html` stays as the page for a tool made without AI.
+- The self-check list at the end of the fix request is gone; the site's own check does that job.
+- Tests hold both texts under a length limit from now on.
+- No SQL.
+
 ## 2026-11-30 - The AI instructions say whose work the page is; answers in parts
 Owner: an approved AI refused the instructions ("would reproduce and rewrite a large copyrighted HTML document").
 - Both instruction texts now state at the top that the page is the person's own work for his company, that the rules and the starting file are given by the site for this use, that a new file is written (not a copy), and that only a complete file helps.

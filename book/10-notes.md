@@ -73,6 +73,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Retire instead of delete (2026-11-30, review step R3): the review's worst flaw was that removing a column on an admin screen stopped a live tool. Now the database refuses to retire what the live version uses, retired data is kept and comes back, and a roll back restores what its version needs.
 
+- Short AI instructions (2026-11-30): an AI refused the long request as "reproducing a large document". The texts were cut to less than half, lead with whose work the page is, and ask for a new file with the old page as reference. Tests keep them short.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

@@ -163,7 +163,6 @@
   var sourceText = '';     // the page as text, when the check was of one page: added columns are written into it
   var focus = null;        // the review window, while it is open
   var newColumns = [];     // columns added in the review window that the page has no field for yet
-  var tracker = '';        // kit/starter/tracker.html: the starting file of a tool that keeps records
   var currentGuide = '';   // the usage guide saved for this tool, as the Guide tab shows it
   var pageGuide = '';      // the usage guide the checked page carries (its dame-guide block)
 
@@ -245,32 +244,27 @@
   // What the site tells the AI about keeping data.
   function dataText() {
     return '## Keeping data: tables of this site\n' +
-      'The tool keeps its rows in tables that the site makes. Declare every table the tool needs in the head, right after the kit lines, in exactly this block (the site reads it and makes the tables):\n' +
+      'Declare every table in the head, right after the kit lines, in exactly this block (the site reads it and makes the tables):\n' +
       '```html\n<script type="application/json" id="dame-tables">\n' +
       '{ "dame": 1, "tables": { "bids": { "sharing": "team", "columns": { "project": "text", "capacity_kw": "number", "due": "date", "status": { "choice": ["open", "won", "lost"] } } } } }\n' +
       '</script>\n```\n' +
-      '- Table and column names: a small letter, then small letters, digits or underscore.\n' +
-      '- Column types: `text` (up to 1000 characters), `longtext`, `number`, `bool`, `date` (written `2026-12-31`), `{ "choice": ["a", "b"] }`, `person` (the id of a person from `Dame.people()`), `json`.\n' +
-      '- Sharing: `team` = everyone with the tool sees all rows; `private` = each person sees only his own rows; `reference` = everyone reads, only the tool\'s managers change.\n' +
-      '- Every row also has `id`, `owner`, `created_at`, `updated_at`, `updated_by`. The site sets them; never send them.\n' +
-      '- A field the person left empty: leave the column out or send `null`, for every type.\n' +
-      '- Use: `const t = Dame.table(\'bids\');` then `await t.list({ where: { status: \'open\' }, sort: \'-due\', limit: 100 })` (an array, at most 1000 rows; `where` matches exact values only), `await t.get(id)`, `await t.add({ project: \'A\' })`, `await t.update(id, { status: \'won\' })`, `await t.remove(id)`.\n' +
-      '- `await Dame.people()` gives `[{ id, name }]`, the people who have this tool: use it to show who added a row (`row.owner`) and to fill a person picker.\n' +
-      '- Levels (`me.level`): `read` sees rows; `contribute` adds rows and changes his own; `edit` changes anyone\'s; `approve` also deletes. Hide what the level does not allow. The site refuses anyway: every call can fail, so catch it and show `error.message` on the page.\n' +
-      (liveTables().length ? '- This tool already has these tables; use them as they are and declare them unchanged: ' + liveTables().map(describe).join('; ') + '.\n' : '') +
-      '- The person who asked for this tool said: ' + SHARE_SAID[share()] + '. Use the sharing `' + share() + '` for its main table, unless a table plainly needs another.\n\n' +
+      '- Names: a small letter, then small letters, digits or underscore.\n' +
+      '- Types: `text` (to 1000 characters), `longtext`, `number`, `bool`, `date` (`2026-12-31`), `{ "choice": ["a", "b"] }`, `person` (an id from `Dame.people()`), `json`.\n' +
+      '- Sharing: `team` = everyone with the tool sees all rows; `private` = each person only his own; `reference` = everyone reads, managers change. Asked for here: `' + share() + '` (' + SHARE_SAID[share()] + ').\n' +
+      '- Every row also has `id`, `owner`, `created_at`, `updated_at`, `updated_by`, set by the site; never send them. An empty field: leave it out or send `null`.\n' +
+      '- `const t = Dame.table(\'bids\');` then `await t.list({ where: { status: \'open\' }, sort: \'-due\', limit: 100 })` (at most 1000 rows; exact matches only), `t.get(id)`, `t.add({ project: \'A\' })`, `t.update(id, { status: \'won\' })`, `t.remove(id)`.\n' +
+      '- Levels (`me.level`): `read` sees; `contribute` adds and changes his own; `edit` changes anyone\'s; `approve` also deletes. Hide what the level does not allow. Every call can fail: catch it and show `error.message` on the page.\n' +
+      (liveTables().length ? '- This tool already has these tables; use them unchanged: ' + liveTables().map(describe).join('; ') + '.\n' : '') + '\n' +
       '## A tool that saves data works like any app\n' +
-      'Saving is pointless if people cannot find what they saved. The site refuses a page that only adds rows. So:\n' +
-      '- On opening, the tool shows the saved records at once: a list (`dame-table`), newest first, with a count and a search box. With no record yet, a `dame-empty` line says what to do first.\n' +
-      '- Every record in the list can be opened: a "Change" (or "Open") button on its row puts ALL its saved values back into the form, every tick box, choice, date and note exactly as it was left.\n' +
-      '- An opened record is saved back with `t.update(row.id, values)`: Save on an opened record never makes a second record. A "New" button empties the form for the next one.\n' +
-      '- Everything the form shows is saved: one column for each field. A list of tick boxes is one `bool` column per box. What is calculated from the fields (a total, a percentage) is shown, not saved.\n' +
-      '- After a save, read the list again, show the record in it and say "Saved." with `Dame.toast`. Show who added each record and when (`row.owner` with `Dame.people()`, `row.updated_at`).\n' +
-      '- Deleting is a second button on the page ("Delete", then "Press again to delete"), shown only to people who may delete. A record a person may not change opens with its fields read-only.\n' +
-      '- Draw the fields from the site, not from your own list: after `Dame.ready()` call `const fields = await Dame.fields(\'bids\')`. It gives `[{ name, type, choices, label, help, hidden, required }]` in the order to show. Build the form, the columns of the list, the search and the download from it: `label` is the name on screen, `help` a line under the field, leave out `hidden` fields, mark `required` ones and check them before saving (the site refuses an empty required field anyway). The tool\'s manager changes these on the site, and a column added later arrives in this list by itself: the tool must follow without a new page. If the call fails, fall back to the list of tables in the page.\n' +
-      '- The file to start from (at the end) is a complete, working tool that does all of this. Keep its way of working; change its table, its form and its words to what this tool needs.\n\n';
+      'The site refuses a page that only adds rows. So:\n' +
+      '- On opening, show the saved records: a `dame-table`, newest first, with a count and a search box; a `dame-empty` line when there are none.\n' +
+      '- Each record opens ("Change"): ALL its values go back into the form, every tick box, choice and note as it was left.\n' +
+      '- Save on an opened record is `t.update(row.id, values)`, never a second record. "New" empties the form.\n' +
+      '- One column per field of the form; a list of tick boxes is one `bool` column per box. What is calculated is shown, not saved.\n' +
+      '- After a save, read the list again and say "Saved." Show who added a record and when (`row.owner` with `Dame.people()`, `row.updated_at`).\n' +
+      '- Delete is a second button ("Delete", then "Press again to delete"), only for people who may delete.\n' +
+      '- Take the fields from the site: `const fields = await Dame.fields(\'bids\')` gives `[{ name, type, choices, label, help, hidden, required }]` in order. Build form, list, search and download from it: `label` on screen, `help` under the field, skip `hidden`, check `required` before saving. If the call fails, use the list of tables in the page.\n\n';
   }
-
 
   async function text(path) {
     var res = await fetch(api.href(path), { cache: 'no-cache', credentials: 'omit' });
@@ -279,12 +273,12 @@
   }
 
   // The starter page with this tool's name in it. Angle brackets in a name stay text.
-  // A tool that keeps records starts from the tracker (a complete list-open-change-delete tool), any other from the plain page.
+  // The page every new tool starts from, with this tool's name.
   function starterPage(withData) {
     var safe = toolName.replace(/[<>&]/g, ' ');
-    if (!withData) { return starter.split('{{TOOL}}').join(safe); }
-    var example = { dame: 1, tables: { items: { sharing: share(), columns: { title: 'text', status: { choice: ['open', 'done'] }, due: 'date', checked: 'bool', notes: 'longtext' } } } };
-    return tracker.split('{{TOOL}}').join(safe).split('{{TABLES}}').join(JSON.stringify(example, null, 1));
+    // The AI always gets the short page: the long tracker made the instructions heavy, and some AIs
+    // refuse to write out long files they were handed. How a data tool works is said in words instead.
+    return starter.split('{{TOOL}}').join(safe);
   }
 
   // The starter kit: the prompt template with this tool, the description and the chosen libraries filled in.
@@ -371,7 +365,7 @@
       data: withData, libs: libs, csv: csv
     });
     var page = pageFits()
-      ? 'This is the page the site refused. Read all of it before you write anything.\n```html\n' + sourceText.trim() + '\n```'
+      ? 'My own page, for reference: read it to learn what the tool does.\n```html\n' + sourceText.trim() + '\n```'
       : 'The page is too long to paste here, or it has several files. I attach it to this message as a file. If you see no attached file, ask me for it and write nothing else.';
     var out = pick(pick(pick(fixTemplate, 'notes', lastNotes.length > 0), 'data', withData), 'nodata', !withData);
     return out
@@ -885,9 +879,8 @@
   // 'loading' is the page's own data, already on its way: the kit files are fetched at the same time.
   async function builder(me, loading) {
     aiMode = me.ai_mode;
-    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md'), text('kit/starter/tracker.html')]);
+    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md')]);
     fixTemplate = loaded[4];
-    tracker = loaded[5].replace(/<!--[\s\S]*?-->\s*/, '');
     template = loaded[0];
     starter = loaded[1].replace(/<!--[\s\S]*?-->\s*/, '');
     shelf = JSON.parse(loaded[2]).libraries;

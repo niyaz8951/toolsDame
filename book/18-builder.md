@@ -19,7 +19,7 @@ One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
 - the functions of the kit (`Dame.ready`, `Dame.table`, `Dame.people`, `Dame.download`, ...);
 - the libraries chosen from the shelf;
 - if the tool saves data: how to list its tables, the column kinds, the sharing chosen in the questions, and **"works like any app"**: saved records are listed on opening, each opens again with all its values, is changed with `update` and can be deleted;
-- a starting page with the tool's name: for a tool that keeps records, the working tracker (`kit/starter/tracker.html`), which does all of that;
+- a short starting page with the tool's name (the long tracker page is no longer handed to the AI: long files to write out make some AIs refuse);
 - the usage guide to put inside the page (`<script type="text/plain" id="dame-guide">`); the site reads it at the upload and puts it under Guide;
 - the person's own description;
 

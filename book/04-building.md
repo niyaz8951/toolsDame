@@ -15,7 +15,7 @@ Make live | Two presses
 1. The space admin creates the tile: a name, an id, a colour, who gets it.
 2. On the tool's admin page the builder chooses **one of two ways**: build a new page, or bring a page he already has.
 3. **Start from nothing**: four short questions, one per screen: what the tool does; whether it keeps what people enter (and if so, who sees the records); which files it works with. Then his answers in one look.
-4. He presses **Download the AI instructions** and drops the file into the approved AI. The file holds the rules of the site, the building blocks, a starting page (for a tool that keeps records, a complete working one), the usage guide to put in the page, and his description.
+4. He presses **Download the AI instructions** and drops the file into the approved AI. The file holds the rules of the site, the building blocks, a short starting page, the usage guide to put in the page, and his description.
 5. He brings the AI's page back. The site **checks** it. If it fits: one green line. If not, one red line ("not compatible with this site yet") and three steps: download the AI instructions for the fix (the points, every rule, the database rules and the page itself), give them to the AI, drop the new page right there. **I have an HTML page** starts at this step.
 6. He uploads. The upload becomes the **preview**: only managers see it. He tries it.
 7. He presses **Make live** twice. Now everyone with the tool gets it.

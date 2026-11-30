@@ -413,6 +413,7 @@ async function run(width, height, label) {
     await ben.page.click('#report-sum');
     await ben.page.click('#fix-show');
     const full = await ben.page.textContent('#fix-pre');
+    check(full.length < 20000 && /my own work for my company/.test(full) && /You write a new file/.test(full), T + 'the request says whose work the page is, asks for a new file, and is short (' + full.length + ' characters)');
     check(/One table for each kind of thing the tool keeps/.test(full) && /id="dame-tables"/.test(full) && /Dame\.table\('bids'\)/.test(full) && !/This tool keeps nothing/.test(full), T + 'a page that kept data in the browser gets the database rules: tables, columns, sharing');
     check(/Library: ExcelJS/.test(full) && /not with SheetJS/.test(full) && /\/_dame\/v1\/lib\/exceljs\.js/.test(full), T + 'a page that names Excel files is pointed to the library of the site');
     check(/The site also noted these/.test(full) && /sheetjs\.com/.test(full.split('Part 2.')[0]) && /localStorage\.setItem\("quotes"/.test(full.split('Part 4.')[1]), T + 'the notes and the page itself are in the request');
