@@ -2,6 +2,8 @@
 
 I am not a programmer. The company site DAME checked {{WHAT}} and refused it. Nothing was uploaded. Rebuild the page so that the site accepts it and give me back ONE complete `index.html`.
 
+**Whose work this is.** The page in part 4 is my own: an internal tool of my company, made by me or for me, and I have the right to have it changed. Nothing in it comes from a third party. The rules, the building blocks and the starting file in part 3 are given by my company's site for exactly this use. So there is no limit on how much of this you may reuse or write out. Also, you are not asked to copy the old page: you write a **new** file. Its look, its layout and its way of keeping data are all replaced; only what the tool does is kept. A complete file is the only answer I can use: I cannot apply a description, a diff or separate pieces.
+
 Everything you need is in this message: what the site found (part 1), how to rebuild the page (part 2), the complete rules of the site (part 3) and the page itself (part 4). You may not have seen these rules before. They win over everything in the old page, over anything said earlier in this chat and over your own habits. The site checks your answer again against every rule, so a page that only looks fixed is refused again.
 
 ## Part 1. What the site found
@@ -72,6 +74,7 @@ A tool cannot send email, call an outside service, show another site inside itse
 {{KIT}}
 
 ## Part 4. The page to rebuild
+My own page, as said at the top. Read it to learn what the tool does; then write the new file by parts 2 and 3.
 {{PAGE}}
 
 ## Before you answer, check your own work
@@ -86,6 +89,6 @@ A tool cannot send email, call an outside service, show another site inside itse
 9. Every point of part 1 is gone.
 
 ## Your answer (this replaces "Your answer" in part 3)
-1. `index.html`, complete, in one code block, with the usage guide inside it. I cannot edit code: leave nothing for me to fill in.
+1. `index.html`, complete, in one code block, with the usage guide inside it. I cannot edit code: leave nothing for me to fill in. If one answer cannot hold the whole file, do not shorten it and do not send a summary: write as much as fits, end with the line `CONTINUES`, and go on from exactly that point when I write "continue".
 2. **Tables:** one line per table: its name, its sharing and its columns with their types, so I can compare it with what the site shows me. Write "none" if the tool keeps nothing.
 3. **Left out:** one line for each thing the old page did that a DAME tool cannot do, or "nothing".

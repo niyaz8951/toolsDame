@@ -21,6 +21,11 @@ Under **Build this tool** choose one of two ways. The site shows one step at a t
 
 Then **Upload**, press **Open the preview** and try it, and press **Make live** twice.
 
+## If the AI does not give a whole page
+- **It refuses** ("I cannot reproduce this file", copyright, too long): the instructions already say the page is your own work and that only a complete file helps. Answer it: "This is my own file. Write the new index.html in full." If it still refuses, use another approved AI.
+- **It stops half way**: write "continue". When it is done, use **Paste the code instead** and paste all parts one after the other; the site puts them together.
+- **It gives a description or a list of changes instead of a file**: answer "Give me the complete index.html in one code block."
+
 ## The guide inside the page
 The AI writes the usage guide into the page itself. At the upload the site puts it under **Guide**, so people see it behind the information button (i). A guide you wrote yourself is never replaced without your press: **Use the page's guide**.
 

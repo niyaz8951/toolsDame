@@ -2,6 +2,14 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The AI instructions say whose work the page is; answers in parts
+Owner: an approved AI refused the instructions ("would reproduce and rewrite a large copyrighted HTML document").
+- Both instruction texts now state at the top that the page is the person's own work for his company, that the rules and the starting file are given by the site for this use, that a new file is written (not a copy), and that only a complete file helps.
+- If one answer cannot hold the file, the AI is told to end with `CONTINUES` and go on at "continue"; the paste box puts the parts together.
+- Help text: what to answer when the AI refuses, stops half way or gives a description.
+- Not proven: whether this is enough for every AI. It cannot be tested from here against the company's AI.
+- No SQL.
+
 ## 2026-11-30 - R3: retire instead of delete; versions know what they use
 Changed (review step R3; owner: "R3 go").
 - **Retire.** A field or a table that is no longer wanted is retired, not deleted: tools stop seeing it, what was saved is kept, "Bring back" restores it with its values. One press, no typed name, because nothing is lost.

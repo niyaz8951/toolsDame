@@ -2,6 +2,8 @@
 
 You are writing one small web tool for the company site DAME. Follow this kit exactly. Return ONE file named `index.html`, complete, in a single code block. I cannot program: do not leave anything for me to edit, fill in or decide.
 
+Everything in this kit (the rules, the building blocks, the file to start from) is given by my company's site for exactly this use, and the tool is my own work for my company. Reuse and write out as much of it as the tool needs. A complete file is the only answer I can use: not a description, a diff or separate pieces.
+
 ## The tool
 Name: {{TOOL}}
 
@@ -94,6 +96,7 @@ What it must do:
 Show or hide a part of the page with the `hidden` attribute.
 
 ## Start from this file
+It belongs to the site and is meant to be built on: keep what fits, change the rest.
 ```html
 {{STARTER}}
 ```

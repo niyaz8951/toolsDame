@@ -170,7 +170,18 @@
     var blocks = [];
     code.replace(/```[a-zA-Z]*[ \t]*\r?\n([\s\S]*?)```/g, function (all, inner) { blocks.push(inner); return all; });
     var pages = blocks.filter(function (b) { return /<(!doctype|html|head|body|main|div|script)\b/i.test(b); });
-    if (pages.length) { code = pages.sort(function (a, b) { return b.length - a.length; })[0]; }
+    // An answer given in parts ("CONTINUES" ... "continue"): the blocks are put together again, from the
+    // one that starts the page to the one that ends it.
+    var first = -1;
+    blocks.forEach(function (b, i) { if (first < 0 && /<!doctype|<html\b/i.test(b) && !/<\/html\s*>/i.test(b)) { first = i; } });
+    if (first >= 0 && blocks.slice(first + 1).some(function (b) { return /<\/html\s*>/i.test(b); })) {
+      var joined = '';
+      for (var n = first; n < blocks.length; n += 1) {
+        joined += blocks[n];
+        if (/<\/html\s*>/i.test(blocks[n])) { break; }
+      }
+      code = joined.replace(/^[ \t]*CONTINUES[ \t]*\r?\n?/gm, '');
+    } else if (pages.length) { code = pages.sort(function (a, b) { return b.length - a.length; })[0]; }
     if (!/<[a-z!][\s\S]*>/i.test(code)) {
       throw new Error('This does not look like the code of a page. Paste everything the AI gave for index.html, from <!doctype html> to </html>.');
     }

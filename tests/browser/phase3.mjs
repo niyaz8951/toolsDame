@@ -431,6 +431,12 @@ async function run(width, height, label) {
     await ben.page.click('#fix-show');
     check(await ben.page.locator('#fix-attach').isVisible() && /I attach it to this message as a file/.test(await ben.page.textContent('#fix-pre')) && !/long page long page/.test(await ben.page.textContent('#fix-pre')), T + 'a page too long to paste is attached as a file instead, and the person is told');
     await shot(ben.page, '6-builder-refused');
+    // An AI that answers in parts: both parts pasted one after the other are put together.
+    await ben.page.click('#wz-back');
+    await ben.page.fill('#code', 'Part 1:\n```html\n<!doctype html><html><head><title>x</title></head><body><main class="dame-page"><p id="one">First half</p>\nCONTINUES\n```\nPart 2:\n```html\n<p id="two">Second half</p></main></body></html>\n```');
+    await ben.page.click('#code-check');
+    await ben.page.waitForSelector('#verdict.is-ok');
+    check(/The check passed: index\.html/.test(await ben.page.textContent('#up-report')), T + 'an answer the AI gave in two parts is put together and passes');
     // A page that saves records but never gives them back is refused: saving is for finding again.
     await ben.page.click('#wz-back');
     await ben.page.fill('#code', '<!doctype html><html><head><script type="application/json" id="dame-tables">{ "dame": 1, "tables": { "checks": { "sharing": "team", "columns": { "project": "text" } } } }</scr' + 'ipt></head>' +
