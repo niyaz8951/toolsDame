@@ -59,6 +59,8 @@
         if (!found.tables[name]) { found.tables[name] = null; }
         return all;
       });
+      // Does the page draw its fields from the site? Then label, hidden, required and order show without a new page.
+      found.follows = /\bDame\s*\.\s*fields\s*\(/.test(text);
       used = found;
     } catch (e) { used = null; }
     drawTables();
@@ -257,6 +259,7 @@
       }
     }
     draw();
+    box.appendChild(fieldsBlock(t, inUse, pageWord));
     // A whole table goes only when the page people use does not name it.
     if (used && !inUse) {
       box.appendChild(ui.typedDelete(t.name, 'Delete table and its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function (typed) {
@@ -267,6 +270,109 @@
     }
     return box;
   }
+
+  // ---- Fields: how each column is called and shown. Settings on the site: no new page is needed
+  // for a tool that draws its fields from the site (Dame.fields). The database checks "required".
+  function plainLabel(name) {
+    var text = name.replace(/_/g, ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
+  function fieldsBlock(t, inUse, pageWord) {
+    var fold = ui.el('details', 'hub-more hub-fields');
+    fold.setAttribute('data-fields', t.name);
+    if (openFields[t.name]) { fold.open = true; }
+    fold.addEventListener('toggle', function () { openFields[t.name] = fold.open; });
+    var sum = ui.el('summary', 'dame-btn hub-small', 'Fields: names, order, required, hidden');
+    fold.appendChild(sum);
+    var body = ui.el('div', 'hub-more-body');
+    body.appendChild(ui.el('p', 'dame-muted', 'Change how a field is called, its order, whether it must be filled in, or hide it. Nothing saved is touched, and no new page is needed.'));
+    if (used && inUse && !used.follows) {
+      body.appendChild(ui.el('p', 'hub-msg hub-warn', 'The page of this tool was built before field settings existed: it shows its own names and order. "Must be filled in" is checked by the site all the same. To make the page follow these settings, give the AI the note below with your page, and upload its answer under Build.'));
+      var ask = ui.el('button', 'dame-btn hub-small', 'Copy the note for the AI');
+      ask.type = 'button';
+      ask.addEventListener('click', function () {
+        c.copy('Change the index.html of this DAME tool so that it draws its fields from the site. At the start, after Dame.ready(), call `const fields = await Dame.fields(\'' + t.name + '\')`. It gives `[{ name, type, choices, label, help, hidden, required }]` in the order to show. Build the form, the columns of the list, the search and the download from that list: use `label` as the name on screen, show `help` under the field, leave out fields with `hidden: true`, and mark and check `required` ones before saving. Keep everything else as it is. Give me the complete index.html again, in one code block, still following every rule of the starter kit.',
+          ask, 'Copied. Paste it into the AI.');
+      });
+      body.appendChild(ask);
+    }
+    var rows = t.columns.map(function (col) {
+      return { name: col.name, type: col.type, label: col.label || '', help: col.help || '', hidden: !!col.hidden, required: !!col.required,
+        choices: col.choices ? col.choices.join(', ') : null };
+    });
+    var list = ui.el('div', 'hub-fieldlist');
+    body.appendChild(list);
+
+    function draw() {
+      ui.clear(list);
+      rows.forEach(function (r, i) {
+        var line = ui.el('div', 'hub-fieldline');
+        line.setAttribute('data-field', r.name);
+        var move = ui.el('div', 'hub-fieldmove');
+        [['Up', -1], ['Down', 1]].forEach(function (m) {
+          var b = ui.el('button', 'dame-btn hub-small', m[0]);
+          b.type = 'button';
+          b.disabled = i + m[1] < 0 || i + m[1] >= rows.length;
+          b.setAttribute('aria-label', 'Move ' + r.name + ' ' + m[0].toLowerCase());
+          b.addEventListener('click', function () {
+            rows.splice(i + m[1], 0, rows.splice(i, 1)[0]);
+            draw();
+          });
+          move.appendChild(b);
+        });
+        line.appendChild(move);
+        var main = ui.el('div', 'hub-grow');
+        var head = ui.el('p', 'hub-sub', r.name + ' ');
+        head.appendChild(ui.el('span', 'dame-muted', c.typeWords[r.type] || r.type));
+        main.appendChild(head);
+        var two = ui.el('div', 'hub-two');
+        var label = ui.textField(two, 'Name on screen', { max: 60, value: r.label });
+        label.placeholder = plainLabel(r.name);
+        label.addEventListener('input', function () { r.label = label.value; });
+        var help = ui.textField(two, 'Line of help under it (optional)', { max: 200, value: r.help });
+        help.addEventListener('input', function () { r.help = help.value; });
+        main.appendChild(two);
+        if (r.choices !== null) {
+          var ch = ui.textField(main, 'The choices, with commas', { max: 3000, value: r.choices });
+          ch.addEventListener('input', function () { r.choices = ch.value; });
+        }
+        var ticks = ui.el('div', 'dame-row');
+        [['required', 'Must be filled in'], ['hidden', 'Hidden']].forEach(function (k) {
+          var lab = ui.el('label', 'hub-check');
+          var box = ui.el('input');
+          box.type = 'checkbox';
+          box.checked = r[k[0]];
+          box.addEventListener('change', function () {
+            r[k[0]] = box.checked;
+            // Hidden and required exclude each other: nobody could fill in a hidden field.
+            if (box.checked) { r[k[0] === 'required' ? 'hidden' : 'required'] = false; draw(); }
+          });
+          lab.appendChild(box);
+          lab.appendChild(document.createTextNode(' ' + k[1]));
+          ticks.appendChild(lab);
+        });
+        main.appendChild(ticks);
+        line.appendChild(main);
+        list.appendChild(line);
+      });
+    }
+    draw();
+    var save = ui.el('button', 'dame-btn dame-btn-primary', 'Save the fields of ' + t.name);
+    save.type = 'button';
+    save.addEventListener('click', function () {
+      openFields[t.name] = true;
+      c.act('dame_table_fields_set', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_fields: rows.map(function (r) {
+        var f = { name: r.name, label: r.label, help: r.help, hidden: r.hidden, required: r.required };
+        if (r.choices !== null) { f.choices = r.choices.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+        return f;
+      }) }, 'The fields of ' + t.name + ' are saved.' + (used && inUse && !used.follows ? ' "Must be filled in" works at once; names and order show once the page follows the settings.' : ' People see the change the next time they open the tool.'));
+    });
+    body.appendChild(save);
+    fold.appendChild(body);
+    return fold;
+  }
+  var openFields = {};   // which Fields folds are open, kept across a reload of the list
 
   async function showTables() {
     c.setTables(await api.rpc('dame_tables_list', { p_space: c.space, p_tool: c.tool }) || []);

@@ -65,6 +65,11 @@ Known limits, said plainly:
 - Each start, change and end is in the audit of both spaces.
 - Relay (work passed between teams) was taken out on 2026-11-29 and is not part of what IT reviews now; its old lines stay in the audit.
 
+## Field settings (R2)
+- Label and help line are plain text, one line, length-checked, stored inside the column list; pages and tools put them on screen as text, never as HTML.
+- `dame_fields` gives a table's fields to people who have the tool, and nobody else; the preview copy to managers only.
+- Required is checked in the database. A page's own check is a convenience.
+
 ## What goes into the database
 Only what people enter and what must be checked per person: accounts, rights, rows, table definitions, versions, audit, settings. What the site is made of (pages, kit, help, the site book) stays a file: the site is built to be moved to IT's servers inside the company's domains, where the web server guards files. See DECISIONS, 2026-11-27.
 

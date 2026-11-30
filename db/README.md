@@ -14,12 +14,13 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `04_people.sql` | Sign-in, access requests, accounts, temporary passwords, the IT admin's People, site settings, the whole audit |
 | `05_spaces_tools.sql` | Spaces and tools: create, change, on/off, delete with cleanup; admins, members, managers, access; a tool shared with a second space; usage guide; finding people; audit of a space or tool; shortcuts |
 | `06_releases.sql` | Versions of a tool (upload, seal, preview, make live, roll back), the private file bucket `tools` and its two policies, opening a tool |
-| `07_data.sql` | The table maker and the one data service (`dame_rows_*`) with the three sharing presets |
+| `07_data.sql` | The table maker, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
 | `08_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
 | `09_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
-| `upgrade.sql` | For the live database only: the change since the delivery before (now: Relay is taken out, a tool can be shared with a second space; also shortcuts if not yet there) |
+| `upgrade-1-shares.sql` | For the live database only, delivery of 2026-11-29: Relay is taken out, a tool can be shared with a second space (also shortcuts if not yet there). Says so if it already ran |
+| `upgrade-2-fields.sql` | For the live database only, delivery of 2026-11-30: field settings (`dame_table_fields_set`, `dame_fields`, required fields). Run after the first; can be run twice |
 
-In numbers: 18 tables, 129 functions (76 `dame_*` functions, the API; 53 `core.*` helpers), 2 storage policies, 6 settings.
+In numbers: 18 tables, 132 functions (78 `dame_*` functions, the API; 54 `core.*` helpers), 2 storage policies, 6 settings.
 
 ## How to run
 
@@ -101,4 +102,4 @@ The tables are the same, column for column, so the data copies over as it is:
 
 1. Change the file of the subject in this folder, so that it stays the final version.
 2. Put the new fingerprint into `check.sql` (`run-local.mjs` fails and prints it).
-3. For a database that already runs (the live demo), the delivery brings one more file, `db/upgrade.sql`: only the change, refusing to run twice, ending with `check.sql`'s question. Before it ships it is tested on a database built from the version before. Once it has run on the live project, the next delivery removes it. So `db/` never holds the database twice.
+3. For a database that already runs (the live demo), the delivery brings one more file, `db/upgrade-N-subject.sql` (numbered while it is not known whether the one before ran on the live project): only the change, safe to meet twice, ending with `check.sql`'s question. Before it ships it is tested on a database built from the version before. Once it has run on the live project, the next delivery removes it. So `db/` never holds the database twice.

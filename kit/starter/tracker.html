@@ -93,10 +93,14 @@ Ask the tool's manager if something looks wrong.
   var def = JSON.parse($('dame-tables').textContent).tables;
   var tableName = Object.keys(def)[0];
   var sharing = def[tableName].sharing;
+  // The fields as this page lists them. At the start they are replaced by the fields as the SITE holds
+  // them (Dame.fields): labels, order, hidden, required and columns added since come from there, so a
+  // change on the site shows here without a new page.
   var columns = Object.keys(def[tableName].columns).map(function (name) {
     var t = def[tableName].columns[name];
     return typeof t === 'string' ? { name: name, type: t } : { name: name, type: 'choice', choices: t.choice };
   });
+  var shown = columns;     // the fields that are not hidden: the form, the list and the download use these
   var table = Dame.table(tableName);
 
   var me = null;
@@ -107,6 +111,8 @@ Ask the tool's manager if something looks wrong.
   var inputs = {};         // column name -> its input
 
   function label(name) {
+    var col = columns.filter(function (c) { return c.name === name; })[0];
+    if (col && col.label) return col.label;
     var text = name.replace(/_/g, ' ');
     return text.charAt(0).toUpperCase() + text.slice(1);
   }
@@ -133,7 +139,7 @@ Ask the tool's manager if something looks wrong.
   /* ---------------- the form ---------------- */
 
   function buildForm() {
-    columns.forEach(function (col) {
+    shown.forEach(function (col) {
       var input;
       if (col.type === 'longtext' || col.type === 'json') {
         input = el('textarea', 'dame-input');
@@ -154,6 +160,7 @@ Ask the tool's manager if something looks wrong.
         if (col.type === 'number') input.step = 'any';
         if (col.type === 'text') input.maxLength = 1000;
       }
+      if (col.required && col.type !== 'bool') input.required = true;
       inputs[col.name] = input;
       var wrap;
       if (col.type === 'bool') {
@@ -161,9 +168,10 @@ Ask the tool's manager if something looks wrong.
         wrap.appendChild(input);
         wrap.appendChild(el('span', null, label(col.name)));
       } else {
-        wrap = el('label', 'dame-field' + (col.type === 'longtext' || col.type === 'json' ? ' tr-long' : ''), label(col.name));
+        wrap = el('label', 'dame-field' + (col.type === 'longtext' || col.type === 'json' ? ' tr-long' : ''), label(col.name) + (col.required ? ' (required)' : ''));
         wrap.appendChild(input);
       }
+      if (col.help) wrap.appendChild(el('span', 'dame-hint', col.help));
       $('fields').appendChild(wrap);
     });
   }
@@ -171,10 +179,11 @@ Ask the tool's manager if something looks wrong.
   // The form's values as the row to save. Throws a sentence when one does not fit.
   function read() {
     var row = {};
-    columns.forEach(function (col) {
+    shown.forEach(function (col) {
       var input = inputs[col.name];
       var v = col.type === 'bool' ? input.checked : input.value.trim();
       if (col.type === 'bool') { row[col.name] = v; return; }
+      if (v === '' && col.required) throw new Error('Fill in "' + label(col.name) + '".');
       if (v === '') { row[col.name] = null; return; }
       if (col.type === 'number') {
         if (isNaN(Number(v))) throw new Error(label(col.name) + ' must be a number.');
@@ -189,7 +198,7 @@ Ask the tool's manager if something looks wrong.
   }
 
   function fill(row) {
-    columns.forEach(function (col) {
+    shown.forEach(function (col) {
       var input = inputs[col.name];
       var v = row ? row[col.name] : null;
       if (col.type === 'bool') input.checked = !!v;
@@ -221,21 +230,21 @@ Ask the tool's manager if something looks wrong.
 
   function draw() {
     var find = $('find').value.trim().toLowerCase();
-    var shown = rows.filter(function (row) {
-      return !find || columns.some(function (col) { return show(col, row[col.name]).toLowerCase().indexOf(find) >= 0; });
+    var found = rows.filter(function (row) {
+      return !find || shown.some(function (col) { return show(col, row[col.name]).toLowerCase().indexOf(find) >= 0; });
     });
     $('stats').textContent = '';
     var stat = el('div', 'dame-stat');
-    stat.append(el('b', null, shown.length), el('span', null, find ? 'rows found of ' + rows.length : (rows.length === 1 ? 'row' : 'rows')));
+    stat.append(el('b', null, found.length), el('span', null, find ? 'rows found of ' + rows.length : (rows.length === 1 ? 'row' : 'rows')));
     $('stats').appendChild(stat);
     $('empty').hidden = rows.length > 0;
     $('table').hidden = rows.length === 0;
 
     var body = $('body');
     body.textContent = '';
-    shown.forEach(function (row) {
+    found.forEach(function (row) {
       var tr = el('tr');
-      columns.forEach(function (col) {
+      shown.forEach(function (col) {
         tr.appendChild(el('td', col.type === 'number' ? 'dame-num' : null, show(col, row[col.name])));
       });
       tr.appendChild(el('td', 'dame-muted', (people[row.owner] || 'Someone who left') + ', ' + when(row.created_at)));
@@ -284,11 +293,15 @@ Ask the tool's manager if something looks wrong.
     return Dame.people();
   }).then(function (list) {
     list.forEach(function (p) { people[p.id] = p.name; });
+    // The fields as the site holds them. If they cannot be read, the page's own list is used.
+    return Dame.fields(tableName).then(function (fields) { if (fields.length) columns = fields; }, function () {});
+  }).then(function () {
+    shown = columns.filter(function (c) { return !c.hidden; });
     $('lede').textContent = sharing === 'private' ? 'Your own list. Only you see your rows.'
       : sharing === 'reference' ? 'A reference list. Everyone who has this tool reads it; its managers keep it up to date.'
       : 'A shared list. Everyone who has this tool sees the same rows.';
     $('list-title').textContent = label(tableName);
-    columns.forEach(function (col) { $('head').appendChild(el('th', col.type === 'number' ? 'dame-num' : null, label(col.name))); });
+    shown.forEach(function (col) { $('head').appendChild(el('th', col.type === 'number' ? 'dame-num' : null, label(col.name))); });
     $('head').appendChild(el('th', null, 'Added by'));
     $('head').appendChild(el('th', null, ''));
     buildForm();
@@ -315,9 +328,9 @@ Ask the tool's manager if something looks wrong.
 
   $('csv').addEventListener('click', function () {
     var esc = function (v) { v = String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-    var lines = [columns.map(function (c) { return esc(label(c.name)); }).concat(['Added by', 'Added on']).join(',')];
+    var lines = [shown.map(function (c) { return esc(label(c.name)); }).concat(['Added by', 'Added on']).join(',')];
     rows.forEach(function (row) {
-      lines.push(columns.map(function (c) { return esc(show(c, row[c.name])); })
+      lines.push(shown.map(function (c) { return esc(show(c, row[c.name])); })
         .concat([esc(people[row.owner] || ''), esc(String(row.created_at).slice(0, 10))]).join(','));
     });
     Dame.download(tableName + '.csv', '﻿' + lines.join('\r\n'), 'text/csv');

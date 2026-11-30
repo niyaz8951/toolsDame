@@ -191,6 +191,10 @@
       ask(url);
     } else if (/^table\.(list|get|add|update|remove)$/.test(d.action)) {
       rows(d.id, d.action.slice(6), args);
+    } else if (d.action === 'fields') {
+      var ftable = String(args.table || '');
+      if (!/^[a-z][a-z0-9_]{1,40}$/.test(ftable)) { refuse(d.id, 'This table name is not valid.', 'bad_request'); return; }
+      ask2(d.id, 'dame_fields', { p_space: space, p_tool: tool, p_table: ftable, p_preview: info.preview });
     } else if (d.action === 'people') {
       ask2(d.id, 'dame_tool_people', { p_space: space, p_tool: tool });
     } else if (/^files\.(upload|url)$/.test(d.action)) {

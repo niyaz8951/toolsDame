@@ -794,3 +794,12 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 /* Data, to look at (R1): each column says whether the page people use needs it. */
 .hub-grid-used { margin-top: 4px; font-size: .74rem; font-weight: 600; color: var(--dame-muted); }
 .hub-grid-used.is-used { color: var(--dame-ok); }
+
+/* Fields of a table (R2): one line per field, moved up and down, with its settings. */
+.hub-fields { margin: 12px 0; }
+.hub-fieldline { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--dame-line); }
+.hub-fieldline:first-child { border-top: 0; }
+.hub-fieldmove { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.hub-fieldline .hub-sub { margin: 0 0 6px; }
+.hub-fieldline .hub-check { margin: 0 16px 0 0; font-weight: 400; }
+@media (max-width: 560px) { .hub-fieldline { flex-direction: column; } .hub-fieldmove { flex-direction: row; } }

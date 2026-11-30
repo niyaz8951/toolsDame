@@ -52,6 +52,7 @@ Do not stop at this list. It names what the check saw first; the next check read
 - Reading is not instant. Show "Loading", then the rows or a `dame-empty` line. Put every call in `try { } catch (error) { }` and show `error.message` in a `dame-note dame-note-warn`. After adding, changing or removing a row, read the list again.
 - The tool writes no sample rows by itself. A new tool starts empty and says what to do first.
 - Declare every table in the `dame-tables` block exactly as part 3 shows. A table the code uses but the block does not list cannot be saved to.
+- Build the form, the list, the search and the download from `await Dame.fields('table')` (part 3), not from names written into the page: the site holds each field's name on screen, order, hidden and required, and the tool must follow them.
 - What is saved must come back, like in any app (part 3, "A tool that saves data works like any app"): a list of the saved records on opening, each record opens with all its values in the form, Save on an opened record changes it with `update`, and records can be deleted with a second button. A page that only adds rows is refused.
 <!--/data-->
 <!--nodata-->

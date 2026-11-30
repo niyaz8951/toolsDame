@@ -1,4 +1,4 @@
--- db/upgrade.sql - brings the live database (the version with Relay) to the
+-- db/upgrade-1-shares.sql (was db/upgrade.sql) - brings the live database (the version with Relay) to the
 -- final version in db/: Relay is taken out and a tool can be shared with a
 -- second space. It works whether or not the upgrades of the two deliveries
 -- before (shortcuts; need to know in Relay) were run.
@@ -12,11 +12,11 @@
 --      about shares.
 -- Serves: contracts 2 (Structure), 3 (Access), 7 (Audit).
 -- Must not change: only for the live database; never for a new database
--- (db/install.sql has it). The next delivery after it ran removes this file.
+-- (db/install.sql has it). After it, run db/upgrade-2-fields.sql: only then db/check.sql says yes.
 --
 -- How to run: paste the whole file into the SQL editor and press Run. It
 -- finishes completely or changes nothing. The security check must show no
--- rows, and the last result (the question of db/check.sql) must say yes.
+-- rows. The last result says no until db/upgrade-2-fields.sql has run too.
 
 begin;
 
@@ -453,9 +453,9 @@ commit;
 -- Must show no rows.
 select * from core.security_check();
 
--- Must say yes (the question of db/check.sql).
-select case when t.fingerprint = '5091c648add307b9cb2d5623f82f7c18' then 'yes' else 'no' end as final_version,
-       t.fingerprint, '5091c648add307b9cb2d5623f82f7c18' as expected, t.parts
+-- Says yes only after db/upgrade-2-fields.sql has run as well.
+select case when t.fingerprint = 'b0737090b460dc17beb7efaef494663e' then 'yes' else 'no' end as final_version,
+       t.fingerprint, 'b0737090b460dc17beb7efaef494663e' as expected, t.parts
   from (select pg_catalog.md5(pg_catalog.string_agg(x, '|' order by x)) as fingerprint, pg_catalog.count(*) as parts
           from (select 'f ' || n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as x
                   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

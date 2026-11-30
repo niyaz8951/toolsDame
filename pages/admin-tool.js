@@ -260,6 +260,7 @@
       '- Everything the form shows is saved: one column for each field. A list of tick boxes is one `bool` column per box. What is calculated from the fields (a total, a percentage) is shown, not saved.\n' +
       '- After a save, read the list again, show the record in it and say "Saved." with `Dame.toast`. Show who added each record and when (`row.owner` with `Dame.people()`, `row.updated_at`).\n' +
       '- Deleting is a second button on the page ("Delete", then "Press again to delete"), shown only to people who may delete. A record a person may not change opens with its fields read-only.\n' +
+      '- Draw the fields from the site, not from your own list: after `Dame.ready()` call `const fields = await Dame.fields(\'bids\')`. It gives `[{ name, type, choices, label, help, hidden, required }]` in the order to show. Build the form, the columns of the list, the search and the download from it: `label` is the name on screen, `help` a line under the field, leave out `hidden` fields, mark `required` ones and check them before saving (the site refuses an empty required field anyway). The tool\'s manager changes these on the site, and a column added later arrives in this list by itself: the tool must follow without a new page. If the call fails, fall back to the list of tables in the page.\n' +
       '- The file to start from (at the end) is a complete, working tool that does all of this. Keep its way of working; change its table, its form and its words to what this tool needs.\n\n';
   }
 

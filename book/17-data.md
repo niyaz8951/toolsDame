@@ -15,6 +15,8 @@ Adding a column later is `dame_table_add_column`; removing one is `dame_table_dr
 
 On the Data page each table is drawn like a sheet: column letters, the name and kind of each column, two made-up example lines. Saved rows are never read there. Since 2026-11-30 the page is **for looking**: no table and no column is made there. Tables and columns come only from the page a tool is built with, after the review window. Each column and table says whether the live page uses it (the site reads the list of tables in the live page; it does not run it). Only what the live page does not use can be removed, by typed name; this is a help on the page, and the database rule that enforces it comes with step R3 of `docs/ARCHITECTURE-REVIEW.md`.
 
+**Field settings (R2, 2026-11-30).** Each column carries, next to its name and kind: a label, a help line, hidden, required, and its place in the order. A tool's manager sets them with `dame_table_fields_set` (every column named once, in the order to show; name and kind cannot change there; hidden and required exclude each other; one field stays visible; audited as `table.fields_set`). A tool reads them with `Dame.fields('table')` (`dame_fields`, for everyone who has the tool) and builds its form and list from them, so these changes need no new page. **Required is enforced in the data service** (`core.row_required`, called by `dame_rows_add` and `dame_rows_update` on the whole row as it will be stored), not by `NOT NULL`: rows saved before stay valid until next changed.
+
 ## The fixed list of column kinds
 | Kind | Stored as | Checked on every write |
 |---|---|---|

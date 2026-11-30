@@ -69,6 +69,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Data for looking (2026-11-30, review step R1): owner's screenshot showed "New table" on a tool that saves nothing. The forms are gone; a tool without tables says "This tool keeps nothing"; columns are marked Used / Not used by the live page; only the unused can be removed.
 
+- Field settings on the site (2026-11-30, review step R2): the owner's review asked that a label, a hidden field or a required field must not need a new HTML. The site holds them; tools read them with `Dame.fields`; the database enforces required.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

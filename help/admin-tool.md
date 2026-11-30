@@ -47,6 +47,7 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 - Nothing is made under Data. Tables and columns come from the tool's page: to keep something new, bring a page that uses it under **Build**.
 - Each column says **Used** or **Not used** by the live page. A column or table the live page does not use can be removed after typing its name; what was saved in it is gone for good. What the live page uses cannot be removed.
 - A tool that keeps nothing shows no tables and nothing to set up.
+- **Fields** (under each table): change a field's name on screen, add a line of help, move it up or down, tick **Must be filled in** or **Hidden**, change the choices of a list. Press **Save the fields**. People see it the next time they open the tool; no new page is needed. "Must be filled in" is checked by the site itself. A record saved before stays; it must be completed when it is next changed.
 
 ## After it is live
 - **Usage guide**: write the steps people get behind the information button in the tool.

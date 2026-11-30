@@ -2,6 +2,18 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R2: field settings on the site
+New (review step R2; owner: "R2 go").
+- **Fields**, under each table on the Data part: for every field its name on screen, a line of help, its place in the order (Up, Down), "Must be filled in", "Hidden", and for a list its choices. One button saves. Nothing saved is touched and no page is uploaded.
+- **Tools follow without a new page.** New in the kit: `await Dame.fields('table')`. The starter tracker, and every tool the AI instructions produce from now on, build their form, list, search and download from it. A tool built before shows a note under Fields with a ready request for the AI to convert it.
+- **"Must be filled in" is enforced by the database** on add and on change, for everyone, also managers and in the preview. It is not a `NOT NULL`: records saved before stay readable and must be completed when next changed. A hidden field cannot be required; a hidden field is still stored.
+- The settings live inside the column list that already exists (`core.tool_tables.columns`); no table changed.
+- Database: new `core.row_required`, `dame_table_fields_set`, `dame_fields`; `dame_rows_add` and `dame_rows_update` call the check. 132 functions. `db/check.sql` has the new fingerprint.
+- **For the live project:** `db/upgrade.sql` is renamed `db/upgrade-1-shares.sql` (unchanged in what it does); new `db/upgrade-2-fields.sql`. Paste them in that order. The second was tried on a database built from the delivery before: security check empty, `check.sql` says yes, twice.
+- Tests: new `tests/sql/fields_test.sql` (54 cases; 1,519 in sixteen files, all passing twice); phase 4 sets fields on the page and sees the live tool follow; phase0, phase3, phase4, quotas, shares and company pass.
+- Files: `db/07_data.sql`, `db/check.sql`, `db/upgrade-1-shares.sql`, `db/upgrade-2-fields.sql`, `db/README.md`, `kit/v1/dame.js`, `kit/v1/pack.js`, `kit/v1/shell.css`, `kit/ai-prompt.md`, `kit/ai-fix.md`, `kit/starter/tracker.html`, `pages/tool.js`, `pages/admin-tool.js`, `pages/admin-tool-sheet.js`, `help/admin-tool.md`, `book/`, `docs/`, `tests/`.
+- SQL to paste: `db/upgrade-1-shares.sql` (if not yet run), then `db/upgrade-2-fields.sql`.
+
 ## 2026-11-30 - R1: Data is for looking
 Changed (review step R1; owner: "R1 go").
 - **Nothing is made under Data any more.** "New table" and "+ Column" are gone. Tables and columns come only from the page a tool is built with (the review window under Build).

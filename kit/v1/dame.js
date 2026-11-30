@@ -208,6 +208,19 @@
     }),
     // The people who have this tool: [{ id, name }]. For showing who added a row and for choosing a person.
     people: function () { return call('people'); },
+    // The fields of one of the tool's tables as the site holds them, in the order to show:
+    // [{ name, type, choices, label, help, hidden, required }]. The tool's manager changes label,
+    // help, hidden, required and order on the site; a tool that draws its form and list from this
+    // follows without a new page. label is always filled in.
+    fields: function (name) {
+      return call('fields', { table: String(name) }).then(function (answer) {
+        return ((answer && answer.fields) || []).map(function (f) {
+          var plain = String(f.name).replace(/_/g, ' ');
+          return { name: f.name, type: f.type, choices: f.choices || null, label: f.label || (plain.charAt(0).toUpperCase() + plain.slice(1)),
+            help: f.help || '', hidden: !!f.hidden, required: !!f.required };
+        });
+      });
+    },
     toast: toast,
     download: download,
     pause: pause,

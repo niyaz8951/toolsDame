@@ -142,7 +142,7 @@ try {
   check(unknown.length === 0, 'the starter kit and blocks.html name no block that does not exist' + (unknown.length ? ' -> ' + unknown.join(', ') : ''));
   const kitJs = await readFile(join(ROOT, 'kit/v1/dame.js'), 'utf8');
   check(!/<\/script/i.test(kitJs) && !/https?:\/\//.test(kitJs), 'the kit script holds no closing script tag and no address');
-  for (const name of ['ready', 'toast', 'drop', 'download', 'progress', 'pause', 'people']) {
+  for (const name of ['ready', 'toast', 'drop', 'download', 'progress', 'pause', 'people', 'fields']) {
     check(new RegExp('Dame\\.' + name + '\\(').test(prompt) && new RegExp('\\b' + name + ': ').test(kitJs), 'Dame.' + name + ' exists in the kit and is explained to the AI');
   }
   for (const gap of ['{{TOOL}}', '{{BRIEF}}', '{{HEAD}}', '{{DATARULE}}', '{{DATA}}', '{{LIBS}}', '{{STARTER}}']) {

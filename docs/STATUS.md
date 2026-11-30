@@ -36,7 +36,7 @@
 - **A tool shared with a second space (2026-11-29): built and tested locally. Needs `db/upgrade.sql` on the live project.** One tool, one database, a tile in both spaces. The admin of the tool's space (or IT) shares it from the tool's window at "read" or "contribute"; the other space's admin can take the tile out; ending a share deletes nothing.
 - **The Build page for basic users (2026-11-30): built and tested locally. No SQL.** "Start from nothing" (four questions, answers in one look, Download the AI instructions) or "I have an HTML page"; a page that does not fit gets one red line and three steps, the new page dropped right there; a tool that keeps records must list, open and change them (the check refuses one that does not); the usage guide comes inside the page and goes to Guide at the upload. Word and PDF: shown as not on the site yet; libraries wait for IT's check in the sealed frame.
 - **Clean-up (2026-11-27): tested locally; nothing on screen changes, no SQL.** Windows, tiles, text fields, fact lines and ids from names come from the shared parts of `kit/v1/shell.js`; the Data part of the tool admin page is `pages/admin-tool-sheet.js`; the database address is written only in `kit/v1/config.js` and `node tools/stamp.mjs` puts it into the pages' policies.
-- Tests, all passing locally: fifteen SQL test files by subject (1,455 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
+- Tests, all passing locally: sixteen SQL test files by subject (1,519 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
 
 **What is most likely to need a fix on the real project:** the first real upload to Supabase Storage (step 6 below). Locally the file store is a stand-in. If "Upload as a new version" fails, send the exact message on screen.
 
@@ -46,7 +46,8 @@
 Clean-up (2026-11-27): nothing to paste. On the site, open IT admin > Spaces and press a tile, open a tool's admin page > Data: each should look and work as before.
 
 Back to the basics and shared tools (new, 2026-11-29):
-- N1. **SQL editor:** paste all of `db/upgrade.sql`, Run. It removes Relay (its sample flows and items are deleted; nothing else) and adds shared tools. The security check must show no rows and the last result must say `yes`. If it stops with a message instead, send the message.
+- N0. **SQL editor, two files in this order.** First `db/upgrade-1-shares.sql` (the former `db/upgrade.sql`; if you ran it already it stops with "This upgrade was already run" and changes nothing: go on). Then `db/upgrade-2-fields.sql`: the security check must show no rows and the last result must say `yes`. Then paste `tests/sql/fields_test.sql`: first row "54 passed, 0 failed".
+- N1. About the first file (`db/upgrade-1-shares.sql`): It removes Relay (its sample flows and items are deleted; nothing else) and adds shared tools. The security check must show no rows and the last result must say `yes`. If it stops with a message instead, send the message.
 - N2. **SQL editor:** paste `tests/sql/shares_test.sql`, Run: first row "109 passed, 0 failed". The test undoes everything it does.
 - N3. **On the site:** the hub shows My shortcuts and Spaces; My work, the chain and Relay are gone.
 - N4. **Share a tool.** You need two spaces and a tool in the first. Space admin of the first > press the tool's tile > **Share with another space** > pick the second space > **Share**. With a trial account that is a member of the second space only: open the second space, the tile is there marked "Shared by ...", open it. Then in the first space press **Let them add rows**; the trial account adds a row; you see it from the first space. Last: **End share** twice; the tile is gone from the second space and the row is still there.
@@ -79,7 +80,7 @@ Besides this file and the changelog: update the chapter of the site book the cha
 - A "go" for health (per space and for IT), which the owner put before phase 5, or for phase 5.
 
 ## Next
-**R1 done (2026-11-30), tested locally, no SQL:** Data is for looking; nothing is made there; Used / Not used marks; only the unused can be removed. Next on the owner's go: R2 (field settings on the site).
+**R1 and R2 done (2026-11-30), tested locally.** R1: Data is for looking. R2: field settings on the site (name on screen, help line, order, must be filled in, hidden, the choices of a list), `Dame.fields` in the kit, required enforced by the database; needs `db/upgrade-2-fields.sql` on the live project (N0 above). Next on the owner's go: R3 (retire instead of delete; schema changes at Make live).
 
 **Architecture review (2026-11-30): `docs/ARCHITECTURE-REVIEW.md`.** Written before any further building. Its build list R1 to R7 (Data tab view-only, field settings on the site, retire instead of delete, rename, "Improve my tool", the two-people save check, the journey test) waits for the owner's go, step by step.
 
@@ -92,6 +93,8 @@ After approval: Relay (parked on the branch `relay-parked`), with the ideas note
 Later, noted (ranked in `docs/IT-REVIEW.md`): a second person approving before Make live; a quota by size and for stored files; a version check when two people save the same row; export; charts as a built-in block of the kit (no library); file columns and `Dame.files`; old `.xls` files; renaming or retyping a column; two pasted code blocks merged.
 
 ## Changes tools must know
+**From R2 (2026-11-30), additions only:** `await Dame.fields('table')` gives a table's fields as the site holds them. Saving can fail with "Fill in ..." when the manager made a field required; a tool that shows `error.message` needs no change. Tools built before keep working; they show their own names and order until rebuilt.
+
 **From 2026-11-30:** a page that declares tables and adds rows must also read them back (`.list` or `.get`) and change them (`.update`); otherwise the upload is refused. A page may carry its usage guide in `<script type="text/plain" id="dame-guide">`. Live versions are not touched.
 
 **From the quotas (2026-11-27):** `Dame.table(...).add` can fail with the code `quota_full` when the space has used its rows; the message says what to do, so a tool that shows `error.message` (as the starter kit asks) needs no change. A tool may have 10 tables by default (before: 30); existing tables stay.

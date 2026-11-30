@@ -41,6 +41,7 @@ What it must do:
 - `Dame.progress(element, 0.4)` sets a `dame-progress` bar; the number goes from 0 to 1.
 - `await Dame.pause()` lets the screen update during long work.
 - `await Dame.people()` gives `[{ id, name }]`, the people who have this tool.
+- `await Dame.fields('bids')` gives the fields of a table as the site holds them, `[{ name, type, choices, label, help, hidden, required }]`, in the order to show. A tool that keeps data builds its form and list from it.
 - A file can be saved only as xlsx, csv, txt, json, pdf, png, jpg, docx, pptx, xml or md, and only with `Dame.download`.
 - A link to an outside address (`<a href="https://...">`) asks the person before it opens.
 

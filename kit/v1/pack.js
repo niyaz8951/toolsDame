@@ -437,6 +437,7 @@
       var adds = /\.\s*add\s*\(/.test(allJs.replace(/classList\s*\.\s*add\s*\(/g, ''));
       var changes = /\.\s*update\s*\(/.test(allJs);
       if (adds && !reads) { problem('The tool saves records but never shows them again (no Dame.table(...).list). People must find what they saved: on opening, the tool lists the saved records, and each one can be opened.'); }
+      if (adds && !/\bDame\s*\.\s*fields\s*\(/.test(allJs)) { note('The tool does not draw its fields from the site (Dame.fields). It works, but a changed field name, order or hidden field on the site will not show in it until the page is rebuilt.'); }
       if (adds && !changes) { problem('A saved record cannot be opened and changed (no Dame.table(...).update). Pressing a record in the list must put all its values back into the form, every tick box included, and Save must change that record, not add a new one.'); }
     }
 

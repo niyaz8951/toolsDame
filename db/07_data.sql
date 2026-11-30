@@ -185,6 +185,33 @@ begin
   return v_out;
 end $$;
 
+-- Field settings (label, help, hidden, required) live inside each column's
+-- entry in core.tool_tables.columns, next to name, type and choices. They are
+-- set on the site by the tool's manager; a tool reads them with dame_fields.
+
+-- Refuses a row that leaves a required field empty. Called with the whole row
+-- as it will be stored. A hidden field is never required. Never a NOT NULL in
+-- the table: rows saved before the field became required stay valid until
+-- they are next changed.
+create function core.row_required(p_columns jsonb, p_row jsonb) returns void
+language plpgsql volatile set search_path = '' as $$
+declare
+  c jsonb;
+  v jsonb;
+begin
+  for c in select * from pg_catalog.jsonb_array_elements(p_columns) loop
+    if coalesce((c ->> 'required')::boolean, false) and not coalesce((c ->> 'hidden')::boolean, false) then
+      v := p_row -> (c ->> 'name');
+      if v is null or pg_catalog.jsonb_typeof(v) = 'null'
+         or (pg_catalog.jsonb_typeof(v) = 'string' and pg_catalog.btrim(v #>> '{}') = '') then
+        perform core.fail('bad_request', 'Fill in "' || coalesce(c ->> 'label',
+            pg_catalog.upper(pg_catalog.left(c ->> 'name', 1)) || pg_catalog.replace(pg_catalog.substr(c ->> 'name', 2), '_', ' '))
+          || '": it must not stay empty.', 400);
+      end if;
+    end if;
+  end loop;
+end $$;
+
 -- Who is calling and what may he do here. The preview is for managers and
 -- works on the preview copy of the tables; there a manager may do everything.
 --   rank: 1 read, 2 contribute, 3 edit, 4 approve.
@@ -395,6 +422,101 @@ begin
   return v_out;
 end $$;
 
+-- Sets how the fields of a table are shown and checked: for each column its
+-- label, a line of help, hidden or not, required or not, the choices of a
+-- list, and the order (the order of p_fields). Changes no data and no column
+-- of the table itself. Every column of the table is named exactly once.
+--   p_fields: [ { "name": "status", "label": "Status", "help": "", "hidden": false, "required": true, "choices": [...] }, ... ]
+create function public.dame_table_fields_set(p_space text, p_tool text, p_table text, p_fields jsonb) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid   uuid := core.require_tool_manager(p_space, p_tool);
+  v_def   core.tool_tables;
+  v_new   jsonb := '[]'::jsonb;
+  v_names text[] := '{}';
+  v_old   jsonb;
+  v_col   jsonb;
+  f       jsonb;
+  v_label text;
+  v_help  text;
+  v_shown integer := 0;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if p_fields is null or pg_catalog.jsonb_typeof(p_fields) <> 'array'
+     or pg_catalog.jsonb_array_length(p_fields) <> pg_catalog.jsonb_array_length(v_def.columns) then
+    perform core.fail('bad_request', 'Give every field of the table once, in the order they should show: '
+      || (select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(v_def.columns) c) || '.', 400);
+  end if;
+  for f in select * from pg_catalog.jsonb_array_elements(p_fields) loop
+    if pg_catalog.jsonb_typeof(f) <> 'object' or pg_catalog.jsonb_typeof(f -> 'name') is distinct from 'string' then
+      perform core.fail('bad_request', 'A field is given as { "name": ..., "label": ..., "hidden": ..., "required": ... }.', 400);
+    end if;
+    select c into v_old from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = f ->> 'name';
+    if v_old is null then
+      perform core.fail('bad_request', 'This table has no field named ' || pg_catalog.left(f ->> 'name', 50) || '.', 400);
+    end if;
+    if (f ->> 'name') = any (v_names) then
+      perform core.fail('bad_request', 'The field ' || (f ->> 'name') || ' is given twice.', 400);
+    end if;
+    v_names := v_names || (f ->> 'name');
+    -- Name and type never change here. The choices of a list may: checked like those of a new column.
+    v_col := pg_catalog.jsonb_build_object('name', v_old ->> 'name', 'type', v_old ->> 'type');
+    if v_old ->> 'type' = 'choice' then
+      v_col := core.column_clean(v_col || pg_catalog.jsonb_build_object('choices', coalesce(f -> 'choices', v_old -> 'choices')));
+    end if;
+    if (f ? 'label' and pg_catalog.jsonb_typeof(f -> 'label') not in ('string', 'null'))
+       or (f ? 'help' and pg_catalog.jsonb_typeof(f -> 'help') not in ('string', 'null'))
+       or (f ? 'hidden' and pg_catalog.jsonb_typeof(f -> 'hidden') not in ('boolean', 'null'))
+       or (f ? 'required' and pg_catalog.jsonb_typeof(f -> 'required') not in ('boolean', 'null')) then
+      perform core.fail('bad_request', 'For ' || (f ->> 'name') || ': label and help are text, hidden and required are true or false.', 400);
+    end if;
+    v_label := pg_catalog.btrim(coalesce(f ->> 'label', ''));
+    v_help := pg_catalog.btrim(coalesce(f ->> 'help', ''));
+    if pg_catalog.length(v_label) > 60 or v_label ~ '[[:cntrl:]]' then
+      perform core.fail('bad_request', 'The label of ' || (f ->> 'name') || ' is one line of at most 60 characters.', 400);
+    end if;
+    if pg_catalog.length(v_help) > 200 or v_help ~ '[[:cntrl:]]' then
+      perform core.fail('bad_request', 'The help line of ' || (f ->> 'name') || ' is one line of at most 200 characters.', 400);
+    end if;
+    if coalesce((f ->> 'hidden')::boolean, false) and coalesce((f ->> 'required')::boolean, false) then
+      perform core.fail('bad_request', 'The field ' || (f ->> 'name') || ' cannot be hidden and required at once: nobody could fill it in.', 400);
+    end if;
+    if v_label <> '' then v_col := v_col || pg_catalog.jsonb_build_object('label', v_label); end if;
+    if v_help <> '' then v_col := v_col || pg_catalog.jsonb_build_object('help', v_help); end if;
+    if coalesce((f ->> 'hidden')::boolean, false) then
+      v_col := v_col || pg_catalog.jsonb_build_object('hidden', true);
+    else
+      v_shown := v_shown + 1;
+    end if;
+    if coalesce((f ->> 'required')::boolean, false) then v_col := v_col || pg_catalog.jsonb_build_object('required', true); end if;
+    v_new := v_new || v_col;
+  end loop;
+  if v_shown = 0 then
+    perform core.fail('bad_request', 'At least one field stays visible.', 400);
+  end if;
+  if v_new = v_def.columns then
+    return;
+  end if;
+  update core.tool_tables set columns = v_new where space = p_space and tool = p_tool and name = v_def.name;
+  perform core.audit_add(v_uid, 'table.fields_set', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'order', pg_catalog.array_to_string(v_names, ', '),
+      'required', coalesce((select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(v_new) c where (c ->> 'required')::boolean), ''),
+      'hidden', coalesce((select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(v_new) c where (c ->> 'hidden')::boolean), '')),
+    p_space, p_tool);
+end $$;
+
+-- The fields of one table as a tool draws them: for everyone who has the tool.
+-- { "table", "sharing", "fields": [ { name, type, choices, label, help, hidden, required } ] } in the order to show.
+create function public.dame_fields(p_space text, p_tool text, p_table text, p_preview boolean default false) returns jsonb
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  g     record := core.rows_gate(p_space, p_tool, p_preview);
+  v_def core.tool_tables := core.table_def(p_space, p_tool, p_table);
+begin
+  return pg_catalog.jsonb_build_object('table', v_def.name, 'sharing', v_def.sharing, 'fields', v_def.columns);
+end $$;
+
 -- ---------------------------------------------------------------------------
 -- 3. The data service: the same five functions for every tool
 -- Who may do what (the three presets of docs/BEDROCK.md):
@@ -505,6 +627,7 @@ begin
   v_new := core.row_clean(v_def.columns, p_row)
         || pg_catalog.jsonb_build_object('id', pg_catalog.gen_random_uuid(), 'owner', g.uid,
              'created_at', pg_catalog.now(), 'updated_at', pg_catalog.now(), 'updated_by', g.uid);
+  perform core.row_required(v_def.columns, v_new);
 
   -- One statement counts and checks, so two people adding at once cannot both take the last free row.
   v_max := (core.quota_limits(p_space)).max_rows;
@@ -556,6 +679,7 @@ begin
   if v_patch = '{}'::jsonb then
     return v_old;
   end if;
+  perform core.row_required(v_def.columns, v_old || v_patch);
   select pg_catalog.string_agg(pg_catalog.format('%1$I = n.%1$I', k), ', ') into v_set
     from pg_catalog.jsonb_object_keys(v_patch) k;
   execute pg_catalog.format(
