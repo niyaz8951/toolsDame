@@ -13,7 +13,7 @@ Under **Build this tool** choose one of two ways. The site shows one step at a t
 2. Should it keep what people enter? If yes, say who sees the records: the whole team, only the person who saved it, or everyone reads and managers change.
 3. Does it work with files? Excel and CSV can be ticked. Word and PDF are not on the site yet.
 4. Check your answers, press **Download the AI instructions**, drop the file into the approved AI and send it.
-5. Bring the AI's page back: choose the file (or paste the code).
+5. Bring the AI's page back: choose the file, or drop it on the box.
 
 **I have an HTML page**
 1. Choose your file.
@@ -23,7 +23,7 @@ Then **Upload**, press **Open the preview** and try it, and press **Make live** 
 
 ## If the AI does not give a whole page
 - **It refuses** ("I cannot reproduce this file", copyright, too long): the instructions already say the page is your own work and that only a complete file helps. Answer it: "This is my own file. Write the new index.html in full." If it still refuses, use another approved AI.
-- **It stops half way**: write "continue". When it is done, use **Paste the code instead** and paste all parts one after the other; the site puts them together.
+- **It stops half way**: write "continue". When it is done, ask it for the whole page as one file to download. A text file with all its parts one after the other also works: the site puts them together.
 - **It gives a description or a list of changes instead of a file**: answer "Give me the complete index.html in one code block."
 
 ## Improving a tool that is built
@@ -65,5 +65,5 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 - **Usage guide**: write the steps people get behind the information button in the tool.
 - **Access**: give or take a level per person: read, contribute (add rows), edit (change anyone's rows), approve (also delete).
 - **Access > Spaces**: give the tool to another space as well. Pick the space, the most its people may do (read or contribute) and who gets it: everyone there, or only people picked by their side. With "picked", the admins of that space choose the people; under **Keepers and people** you can name more people of that space to do it, and **See who was picked** shows the list. A keeper hands the tool out in his own space and nothing else: he cannot open this page. **End share** takes the tile away there; no record is deleted.
-- **Versions**: every upload is kept. Roll back brings an older one back at once.
+- **Undo last change**: brings back the page that was live before, at once (press twice). Every upload is kept; **All versions** (shown from the second upload) lists them, to bring back an older one.
 - **Audit**: who did what on this tool.

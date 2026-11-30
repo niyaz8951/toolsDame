@@ -18,7 +18,7 @@ import { readFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { follow } from './parts.mjs';
+import { follow, bringCode } from './parts.mjs';
 import { start } from '../../tools/serve.mjs';
 import { startMock, KEY } from './mock-supabase.mjs';
 
@@ -94,9 +94,7 @@ async function run(width, height, label) {
     let text = (await readFile(join(ROOT, which === 'converter' ? 'examples/converter/index.html' : 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '');
     if (which !== 'converter') { text = text.split('{{TOOL}}').join('Tracker').split('{{TABLES}}').join(JSON.stringify(SAMPLE, null, 1)); }
     await way(page, 'own');
-    await page.click('#bring-paste summary');
-    await page.fill('#code', text);
-    await page.click('#code-check');
+    await bringCode(page, text);
   };
   const toUpload = async (page) => { if (await page.locator('.hub-focus').count()) { await page.click('#tables-later'); } if (await page.locator('#wz-next').isVisible()) { await page.click('#wz-next'); } };
   const openTool = async (page, tool, extra = '') => { await page.goto(SITE + 'tool.html?space=applied&tool=' + tool + extra); };
@@ -122,7 +120,7 @@ async function run(width, height, label) {
     const tracker = (await readFile(join(ROOT, 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '').split('{{TOOL}}').join('Selection log');
     const withTables = (cols) => tracker.split('{{TABLES}}').join(JSON.stringify({ dame: 1, tables: { selections: { sharing: 'team', columns: cols } } }, null, 1));
     const V1 = { project: 'text', model: 'text', capacity_kw: 'number', selected_on: 'date' };
-    const paste = async (code) => { await page.click('#bring-paste summary'); await page.fill('#code', code); await page.click('#code-check'); await page.waitForSelector('#verdict.is-ok, #verdict.is-bad'); };
+    const paste = async (code) => { await bringCode(page, code); await page.waitForSelector('#verdict.is-ok, #verdict.is-bad'); };
     const goLive = async () => {
       await page.click('#wz-next'); await page.click('#up-send');
       await page.waitForSelector('#after-upload:not([hidden])');
@@ -282,23 +280,25 @@ async function run(width, height, label) {
     await page.click('#go-own');
     await page.setInputFiles('#up-files', [{ name: 'my old log.html', mimeType: 'text/html', buffer: Buffer.from('<html><head><style>body{font-family:Arial;background:#eef}</style></head><body><header>Log</header><h1>Selection log</h1><input id="p"><button onclick="localStorage.setItem(\'p\', document.getElementById(\'p\').value); alert(\'saved\')">Save</button></body></html>') }]);
     await page.waitForSelector('#verdict.is-bad');
-    note('C2 replace with a page made elsewhere', 'the verdict', (await page.textContent('#verdict')) + ' || ' + (await page.textContent('#fix-box')) + ' || ' + (await page.textContent('#report-sum')));
+    note('C2 replace with a page made elsewhere', 'the verdict', (await page.textContent('#verdict')) + ' || ' + (await page.textContent('#fix-box')));
     await shot(page, 'C2-refused');
     check((await page.locator('#step-4 .hub-verdict:visible, #step-4 .hub-warn:visible').count()) === 1 && await fits(page), T + 'C2 a page made elsewhere gets one red line and three steps, and fits the screen');
-    await page.click('#report-sum');
-    note('C2 replace with a page made elsewhere', 'the points, opened', await page.textContent('#up-report'));
+    const buttons = await page.locator('#step-4 button:visible, #step-4 label.hub-pick:visible').count();
+    check(buttons === 2 && !(await page.locator('#wz-back').isVisible()), T + 'C2 the refused page offers two things: the AI instructions and the drop zone');
     // C3 restore the previous version
     await builder(page, 'selection-log');
-    note('C3 roll back', 'the versions list', await page.textContent('#versions'));
-    await page.click('#versions button:text-is("Roll back to this")');
-    await page.click('#versions button:text-is("Press again to confirm")');
+    note('C3 roll back', 'what the Build page offers', await page.textContent('#ver-state') + ' || ' + await page.textContent('#ver-act'));
+    await page.click('#ver-undo button:text-is("Undo last change")');
+    await page.click('#ver-undo button:text-is("Press again to confirm")');
     await page.waitForSelector('#msg.hub-ok');
     note('C3 roll back', 'rolled back', (await page.textContent('#msg')) + ' || ' + (await page.textContent('#ver-state')));
     await shot(page, 'C3-versions');
     await uma.page.reload();
     f = await sealed(uma.page, '#body tr:has-text("EWAD-390")');
     check(true, T + 'C3 after the roll back the member\'s tool works and still shows the saved record');
-    await page.click('#versions button:text-is("Make live")');
+    // Back to the newer page: the rare way, from the folded list of all versions.
+    await page.click('#ver-all summary');
+    await page.click('#versions tr >> nth=-1 >> button:text-is("Make live")').catch(async () => { await page.click('#versions button:text-is("Make live")'); });
     await page.click('#versions button:text-is("Press again to confirm")');
     await page.waitForSelector('#msg.hub-ok');
 
@@ -340,11 +340,11 @@ async function run(width, height, label) {
     await fb2.click('#go');
     await page.waitForSelector('#oops:not([hidden])');
     note('D5 a tool whose code fails', 'what the admin sees', await page.textContent('#oops'));
-    check(!/totals/.test(await uma.page.textContent('#oops')) && /totals is not defined/.test(await page.textContent('#oops')) && /roll back to the version before/.test(await page.textContent('#oops')), T + 'D5 a member is told to tell the manager; the manager gets the error and a request for the AI');
+    check(!/totals/.test(await uma.page.textContent('#oops')) && /totals is not defined/.test(await page.textContent('#oops')) && /Undo last change/.test(await page.textContent('#oops')), T + 'D5 a member is told to tell the manager; the manager gets the error and a request for the AI');
     // The way out: roll back.
     await builder(page, 'selection-log');
-    await page.click('#versions tr:has-text("' + 2 + '") button:text-is("Roll back to this")').catch(() => null);
-    note('D5 a tool whose code fails', 'the way out', await page.textContent('#versions'));
+    note('D5 a tool whose code fails', 'the way out', await page.textContent('#ver-act'));
+    check(await page.locator('#ver-undo button:text-is("Undo last change")').isVisible(), T + 'D5 the way out is one button: Undo last change');
 
     if (process.env.JOURNEY_OUT) { await mkdir(process.env.JOURNEY_OUT, { recursive: true }); await writeFile(join(process.env.JOURNEY_OUT, label + '.json'), JSON.stringify(notes, null, 1)); }
     // The tool of D5 is broken on purpose: its own error is expected, anything else is not.

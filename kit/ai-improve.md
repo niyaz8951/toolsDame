@@ -14,6 +14,6 @@ Keep everything else the tool does: every input, calculation, result, export and
 {{PAGE}}
 
 ## Your answer (this replaces "Your answer" in part 2)
-1. `index.html`, complete, in one code block, with the usage guide inside, brought up to date. If one answer cannot hold it, do not shorten it: end with the line `CONTINUES` and go on from there when I write "continue".
+1. `index.html`, complete, as a file named `index.html` that I can download (if you cannot make files: in one code block), with the usage guide inside, brought up to date. If one answer cannot hold it, do not shorten it: end with the line `CONTINUES` and go on from there when I write "continue".
 2. **Tables:** one line per table (name, sharing, columns with types), or "none".
 3. **Left out:** one line for each part of the change a DAME tool cannot do, or "nothing".

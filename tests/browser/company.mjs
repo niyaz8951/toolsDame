@@ -16,7 +16,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { follow } from './parts.mjs';
+import { follow, bringCode } from './parts.mjs';
 import { start } from '../../tools/serve.mjs';
 import { startMock, KEY } from './mock-supabase.mjs';
 
@@ -180,7 +180,7 @@ try {
 
     const manifest = { dame: 1, tables: { entries: { sharing: d.sharing, columns: d.columns } } };
     const code = tracker.split('{{TOOL}}').join(d.data).split('{{TABLES}}').join(JSON.stringify(manifest, null, 1));
-    const kept = await build(d.lead, d.id, d.data, async (p) => { await p.click('#bring-paste summary'); await p.fill('#code', code); await p.click('#code-check'); });
+    const kept = await build(d.lead, d.id, d.data, async (p) => { await bringCode(p, code); });
     check(kept.stops.length === 0, d.name + ': the data tool passes, its table "entries" (' + d.sharing + ') is made by one press, and it goes live' + (kept.stops.length ? ' -> ' + kept.stops.join(' | ') : ''));
     notesSeen += kept.notes.length;
   }

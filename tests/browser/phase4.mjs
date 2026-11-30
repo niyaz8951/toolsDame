@@ -15,7 +15,7 @@ import { readFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
-import { follow } from './parts.mjs';
+import { follow, bringCode } from './parts.mjs';
 import { start } from '../../tools/serve.mjs';
 import { startMock, KEY } from './mock-supabase.mjs';
 
@@ -89,9 +89,7 @@ async function run(width, height, label) {
     let text = (await readFile(join(ROOT, which === 'converter' ? 'examples/converter/index.html' : 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '');
     if (which !== 'converter') { text = text.split('{{TOOL}}').join('Tracker').split('{{TABLES}}').join(JSON.stringify(SAMPLE, null, 1)); }
     await way(page, 'own');
-    await page.click('#bring-paste summary');
-    await page.fill('#code', text);
-    await page.click('#code-check');
+    await bringCode(page, text);
   };
   const toUpload = async (page) => { if (await page.locator('.hub-focus').count()) { await page.click('#tables-later'); } if (await page.locator('#wz-next').isVisible()) { await page.click('#wz-next'); } };
   const openTool = async (page, tool, extra = '') => { await page.goto(SITE + 'tool.html?space=test-space&tool=' + tool + extra); };
@@ -133,7 +131,7 @@ async function run(width, height, label) {
     check(/The check passed: index\.html .*Next: upload/.test(await ita.page.textContent('#up-report')) && !(await ita.page.locator('#tables-need').isVisible()), T + 'stand-alone: the check passes and no table is asked for');
     await toUpload(ita.page); await ita.page.click('#up-send');
     await said(ita.page, 'Version 1 is uploaded');
-    await twice(ita.page, '#versions', 'Make live');
+    await twice(ita.page, '#ver-live-btn', 'Make live');
     await said(ita.page, 'Version 1 is live');
     mock.calls.length = 0;
     await openTool(ray.page, 'converter');
@@ -208,7 +206,7 @@ async function run(width, height, label) {
     check((await ita.page.locator('.hub-focus').count()) === 0 && await ita.page.locator('#wz-next').isVisible(), T + 'with nothing new to create, the window closes and the upload is next');
     await builder(ita.page, 'tracker');
     check(/0 records saved/.test(await ita.page.textContent('[data-table="bids"]')) && (await mock.sql('select count(*)::int as n from p_test_space__tracker.bids')).rows[0].n === 1, T + 'the preview row is counted apart from the real rows');
-    await twice(ita.page, '#versions', 'Make live');
+    await twice(ita.page, '#ver-live-btn', 'Make live');
     await said(ita.page, 'Version 1 is live');
 
     // --- contribute: add, change own
@@ -604,9 +602,7 @@ async function run(width, height, label) {
     const trackerText = (await readFile(join(ROOT, 'kit/starter/tracker.html'), 'utf8')).replace(/<!--[\s\S]*?-->\s*/, '').split('{{TOOL}}').join('Tracker');
     await builder(ita.page, 'tracker');
     await way(ita.page, 'own');
-    await ita.page.click('#bring-paste summary');
-    await ita.page.fill('#code', trackerText.split('{{TABLES}}').join(JSON.stringify(lean, null, 1)));
-    await ita.page.click('#code-check');
+    await bringCode(ita.page, trackerText.split('{{TABLES}}').join(JSON.stringify(lean, null, 1)));
     await ita.page.waitForSelector('#verdict.is-ok');
     await toUpload(ita.page); await ita.page.click('#up-send');
     await ita.page.waitForSelector('#after-upload:not([hidden])');

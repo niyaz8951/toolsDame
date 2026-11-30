@@ -17,7 +17,7 @@ Contract 6: upload, check, preview, make live, roll back. A version never change
 4. **Close.** `dame_version_seal` turns the version to `ready` and makes it the preview. From here nothing in it can change.
 5. **Try.** Managers open the preview. People still get the old live version.
 6. **Make live.** `dame_version_make_live` moves the live pointer. Two presses on the page.
-7. **Roll back** is "make live" of an older version. Every version is kept. Each version records what its page uses (tables and fields); a field or table retired since comes back with its values when the older version is made live, and a version whose field was deleted for good is refused in words.
+7. **Roll back** is "make live" of an older version. On screen (F-91W review, 2026-11-30) it is one button, **Undo last change**, which makes the version before the live one live again; the list of all versions is folded away and shown from the second version on. Every version is kept. Each version records what its page uses (tables and fields); a field or table retired since comes back with its values when the older version is made live, and a version whose field was deleted for good is refused in words.
 
 ## The file store's rule
 The bucket is private. Two policies exist, both a single question to the database, `dame_file_allowed(path, action)`:

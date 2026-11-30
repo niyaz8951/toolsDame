@@ -2,6 +2,15 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The Build page shows only what is needed (F-91W item 5)
+Owner, 2026-11-30: "Go", with pasting removed.
+- **Versions**: a new tool shows none. One version: one line ("Uploaded, not live yet" with **Make live**, or "Live: the page uploaded ..."). From the second version: **Undo last change** (press twice; the version before the live one is live again) and the list folded under **All versions (n)**. A newer upload waiting shows **Make live** next to Open the preview. The empty six-column table and the note on field settings are gone from a new tool.
+- **A refused page**: the red line, **Download the AI instructions**, and the drop zone for the AI's new page. Gone: Copy them instead, Paste the code instead, "What the site found (n points)" (the points are inside the AI instructions), Read the instructions, and Back; **Start again** stays on top.
+- **No paste box** on the Build page. A page is brought as a file. An AI's answer saved as a text file (.txt or .md), or an .html that starts with words or ``` marks, is read like pasted code: only the code is kept, and an answer in parts is put together (`kit/v1/pack.js`, an addition). The AI instructions now ask for `index.html` as a file to download, or in one code block when the AI cannot make files.
+- The tool's error note for its managers says "press Undo last change" instead of "roll back ... (Build, Versions)".
+- Files: `admin/tool.html`, `pages/admin-tool.js`, `pages/tool.js`, `kit/v1/pack.js`, `kit/ai-prompt.md`, `kit/ai-fix.md`, `kit/ai-improve.md`, `help/admin-tool.md`, `book/16-releases.md`, `book/18-builder.md`. Tests: `tests/browser/parts.mjs` (bringCode: a page brought as a file), `phase3.mjs` (versions in each state, the refused page's two offers, the AI instructions by Download, the starter page as a file), `phase4.mjs`, `journey.mjs` (C2, C3 Undo, D5), `company.mjs`.
+- SQL to paste: none.
+
 ## 2026-11-30 - The Data tab speaks the words people see (F-91W item 1)
 Owner, 2026-11-30: "yes" to item 1 of the F-91W list.
 - **The sheet**: each column is headed by the name people see. Gone from the screen: field ids, kinds, the A-E letters, row numbers, "Used / Not used", "in the preview", the five site columns and their button, the long explanation. One table: no table name; several: each its plain name. A line says how many records are saved and who sees them.

@@ -111,6 +111,13 @@
   async function collect(fileList) {
     var chosen = Array.prototype.slice.call(fileList);
     var files = [];
+    // One file that is an AI's answer rather than a page (saved as .txt or .md, or an .html that starts
+    // with words or ``` marks): only its code is kept, as with pasted code. Added 2026-11-30, when the
+    // paste box left the Build page.
+    if (chosen.length === 1 && /\.(txt|md|html?)$/i.test(chosen[0].name)) {
+      var text = new TextDecoder().decode(new Uint8Array(await chosen[0].arrayBuffer())).replace(/^\uFEFF/, '');
+      if (/\.(txt|md)$/i.test(chosen[0].name) || (!/^\s*</.test(text) && /```|<html\b|<!doctype/i.test(text))) { return fromCode(text); }
+    }
     if (chosen.length === 1 && /\.zip$/i.test(chosen[0].name)) {
       files = await unzip(await chosen[0].arrayBuffer());
     } else {

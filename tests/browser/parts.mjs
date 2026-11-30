@@ -53,3 +53,15 @@ export function follow(browser) {
   };
   return browser;
 }
+
+// Brings a page as a person does since 2026-11-30, when the paste box left the Build page: as a file,
+// into the drop zone that is on screen. On a refused page that is the zone under the AI instructions;
+// after a page that passed, the person goes back one step and brings the next one.
+export async function bringCode(page, code, name = 'index.html') {
+  if (await page.locator('#fix-box').isVisible()) {
+    await page.setInputFiles('#fix-files', { name, mimeType: 'text/html', buffer: Buffer.from(code) });
+    return;
+  }
+  if (await page.locator('#step-4').isVisible() && await page.locator('#wz-back').isVisible()) { await page.click('#wz-back'); }
+  await page.setInputFiles('#up-files', { name, mimeType: 'text/html', buffer: Buffer.from(code) });
+}

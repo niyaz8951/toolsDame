@@ -2,6 +2,9 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-11-30 (Build: only what is needed)
+- **The Build page shows only what is needed** (F-91W review, item 5). No versions list for a new tool; one line for one version; from the second, **Undo last change** and the list folded under All versions. A refused page: the red line, Download the AI instructions and the drop zone. The paste box is gone (owner: "Go"); an AI's answer saved as a text file is read like pasted code, and the AI is asked for a file to download. Chapters touched: Releases, Building.
+
 ## 2026-11-30 (Data: the words people see)
 - **The Data tab without database words** (F-91W review, item 1). Each column is headed by its name on screen; pressing it opens a small window: name, help line, must be filled in, hidden, its place, and delete for good only for a field the page no longer uses, after its name is typed. Ids, kinds, letters, preview counts, the site's own columns and renaming in the database are off the screen. Chapters touched: Tables, fields and records; Building.
 

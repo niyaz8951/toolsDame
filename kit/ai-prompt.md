@@ -98,4 +98,4 @@ It belongs to the site: keep what fits, change the rest.
 ```
 
 ## Your answer
-Only `index.html`, in one code block, from `<!doctype html>` to `</html>`, with the usage guide inside. Then one line per table (name, sharing, columns), or "Tables: none". If one answer cannot hold the file, do not shorten it: end with the line `CONTINUES` and go on from there when I write "continue".
+Only `index.html`, as a file named `index.html` that I can download (if you cannot make files: in one code block), from `<!doctype html>` to `</html>`, with the usage guide inside. Then one line per table (name, sharing, columns), or "Tables: none". If one answer cannot hold the file, do not shorten it: end with the line `CONTINUES` and go on from there when I write "continue".

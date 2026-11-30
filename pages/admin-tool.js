@@ -74,7 +74,7 @@
           back ? 'Rolled back: version ' + v.version + ' is live again.' : 'Version ' + v.version + ' is live. Everyone with the tool gets it now.');
       }));
     }
-    ui.addRow(body, [v.version + (v.note ? ': ' + v.note : ''), ui.when(v.at), v.by, v.pages + ' (' + size(v.bytes) + ')', pills, does]);
+    ui.addRow(body, [v.version + (v.note ? ': ' + v.note : ''), ui.when(v.at), v.by, pills, does]);
   }
 
   async function load() {
@@ -112,8 +112,32 @@
       $('back').textContent = 'Back to the space';
     }
 
-    $('ver-state').textContent = (state.live === null ? 'Not built yet: people who have this tool see "being prepared".' : 'Live: version ' + state.live + '.') +
-      (state.preview === null ? '' : ' Preview: version ' + state.preview + ' (only admins and managers see it).');
+    // One line and one or two buttons; the list of versions only once there are two (F-91W review).
+    var byNo = {};
+    state.versions.forEach(function (v) { byNo[v.version] = v; });
+    var waiting = state.preview !== null && state.preview !== state.live;
+    $('ver-state').textContent = state.live === null
+      ? (waiting ? 'Uploaded, not live yet. Try it with Open the preview, then press Make live. Until then people see "being prepared".'
+        : 'Not built yet: people who have this tool see "being prepared".')
+      : 'Live: the page uploaded ' + (byNo[state.live] ? ui.when(byNo[state.live].at) : 'last') + '.' +
+        (waiting ? ' A new page is waiting: try it with Open the preview, then press Make live.' : '');
+    var liveBtn = ui.clear($('ver-live-btn'));
+    if (waiting) {
+      liveBtn.appendChild(ui.confirmButton('Make live', 'dame-btn-primary', function () {
+        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: state.preview }, 'Version ' + state.preview + ' is live. Everyone with the tool gets it now.');
+      }));
+    }
+    // Undo last change: the version before the live one comes back.
+    var before = state.versions.map(function (v) { return v.version; })
+      .filter(function (n) { return state.live !== null && n < state.live; }).sort(function (x, y) { return y - x; })[0];
+    var undo = ui.clear($('ver-undo'));
+    if (before !== undefined) {
+      undo.appendChild(ui.confirmButton('Undo last change', '', function () {
+        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: before }, 'Undone: the page before is live again.');
+      }));
+    }
+    $('ver-all').hidden = state.versions.length < 2;
+    $('ver-all-sum').textContent = 'All versions (' + state.versions.length + ')';
     $('open-live').href = toolUrl(false);
     $('open-live').hidden = state.live === null;
     $('open-preview').href = toolUrl(true);
@@ -126,7 +150,6 @@
     if (!way) { show(); }
     var body = ui.clear($('versions'));
     state.versions.forEach(function (v) { versionRow(body, v, state); });
-    $('versions-empty').hidden = state.versions.length > 0;
 
     // Spaces: the tool shown in another space as well. Whoever looks after the tool shares it,
     // names the keepers of the other space and ends the share (pages/shares.js).
@@ -399,8 +422,6 @@
 
   function offerFix(yes) {
     $('fix-box').hidden = !yes;
-    $('fix-pre').hidden = true;
-    $('fix-show').hidden = !yes;
     $('fix-attach').hidden = !yes || pageFits();
   }
 
@@ -420,10 +441,11 @@
     v.setAttribute('role', kind === 'bad' ? 'alert' : 'status');
     $('verdict-title').textContent = title || '';
     $('verdict-text').textContent = words || '';
-    var folded = kind === 'bad' && count > 0;
-    $('report-more').open = !folded;
-    $('report-sum').hidden = !folded;
-    $('report-sum').textContent = 'What the site found (' + count + (count === 1 ? ' point)' : ' points)');
+    // Refused: the red line and the three steps only; the points are inside the AI instructions.
+    var refused = kind === 'bad' && count > 0;
+    $('report-more').hidden = refused;
+    $('report-more').open = true;
+    $('report-sum').hidden = true;
   }
 
   // ------------------------------------------------------------------ the guide: one step on screen at a time
@@ -480,8 +502,6 @@
     $('wz-where').textContent = 'Step ' + (at + 1) + ' of ' + list.length;
     $('wz-bar').setAttribute('data-at', String(Math.max(1, Math.round((at + 1) / list.length * 6))));
     $('bring-title').textContent = way === 'own' ? 'Bring your page' : 'Bring the AI\'s page';
-    $('code-starter').hidden = way !== 'ai';
-    $('paste-label').textContent = way === 'ai' ? 'The AI answers with one page, index.html. Copy all of its code and paste it here' : 'The code of your page';
     $('share-box').hidden = !$('need-data').checked;
     $('kit-skip').hidden = kitDone || aiMode === 'off';
     $('up-form').hidden = uploaded;
@@ -499,7 +519,8 @@
       (now === 'imp-plan' && (!imp.applied || at === list.length - 1)) || (now === 'imp-ai' && !imp.sent);
     next.textContent = now === 'step-2' || now === 'imp-ai' ? 'I have the AI\'s page. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
     $('wz-back').textContent = at === 0 ? 'Back to the two choices' : 'Back';
-    $('wz-back').hidden = uploaded || (now === 'imp-plan' && imp.applied);
+    // A refused page has one way on: the AI instructions and the drop zone. "Start again" stays on top.
+    $('wz-back').hidden = uploaded || (now === 'imp-plan' && imp.applied) || (now === 'step-4' && !$('fix-box').hidden);
   }
 
   // ------------------------------------------------------------------ "Improve this tool"
@@ -642,11 +663,9 @@
     uploaded = false;
     packed = null;
     plan = null;
-    $('code').value = '';
     $('up-files').value = '';
     $('fix-files').value = '';
     $('picked').hidden = true;
-    $('bring-paste').open = false;
     $('after-upload').hidden = true;
     report([]);
     verdict(null);
@@ -891,7 +910,7 @@
           // Check the page again with the longer list; the plan stays the same.
           var packer = $('packer').contentWindow.DamePack;
           var again = await packer.pack(packer.fromCode(changed), { libs: shelf.map(function (l) { return l.id; }) });
-          if (!again.problems.length) { packed = again; sourceText = changed; if ($('code').value.trim()) { $('code').value = changed; } }
+          if (!again.problems.length) { packed = again; sourceText = changed; }
         }
       }
       for (var i = 0; i < plan.create.length; i += 1) {
@@ -1020,7 +1039,6 @@
       $('tables-need').hidden = true;
       $('up-files').value = '';
       $('up-note').value = '';
-      $('code').value = '';
       report([]);
       uploaded = true;
       show();
@@ -1152,22 +1170,10 @@
       show();
     });
 
-    $('code-check').addEventListener('click', function () {
-      if (!$('code').value.trim()) {
-        ui.say($('msg'), 'Nothing is pasted yet. Paste the code into the box first.', 'warn');
-        return;
-      }
-      check(function (packer) { return packer.fromCode($('code').value); });
-    });
-    $('code-starter').addEventListener('click', function () {
-      $('code').value = starterPage();
-      check(function (packer) { return packer.fromCode($('code').value); });
-    });
     $('up-files').addEventListener('change', function () {
       var files = $('up-files').files;
       if (files.length) { check(function (packer) { return packer.collect(files); }); }
     });
-    $('fix-copy').addEventListener('click', function () { copy(fixRequest(), $('fix-copy'), 'Copied. Paste it into the AI.', $('fix-pre')); });
     $('fix-save').addEventListener('click', function () {
       saveFile('dame-ai-instructions-' + tool + '.md', fixRequest());
       ui.say($('msg'), 'The file dame-ai-instructions-' + tool + '.md is in your downloads. Drop it into the AI and send it' + (pageFits() ? '.' : ', with your HTML file.'), 'ok');
@@ -1183,16 +1189,6 @@
     fixPick.addEventListener('drop', function (ev) {
       var files = ev.dataTransfer && ev.dataTransfer.files;
       if (files && files.length) { check(function (packer) { return packer.collect(files); }); }
-    });
-    $('fix-paste').addEventListener('click', function () {
-      $('code').value = '';
-      go('step-3');
-      $('bring-paste').open = true;
-      $('code').focus();
-    });
-    $('fix-show').addEventListener('click', function () {
-      $('fix-pre').textContent = fixRequest();
-      $('fix-pre').hidden = !$('fix-pre').hidden;
     });
     $('up-send').addEventListener('click', send);
 

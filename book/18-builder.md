@@ -38,7 +38,7 @@ One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
 The platform itself calls no AI. The person copies the text into the AI his company approved. Whether the AI prompt is offered at all is a site setting owned by IT (`ai_mode`): `off`, `prompt` (the default: offered to the people who build), or `prompt_all` (offered to all members).
 
 ## What comes BACK: untrusted, like any upload
-- The pasted answer is only **read** by the checker, in the hidden helper page `pack.html`. It runs nowhere at that point.
+- The brought page (a file, or an AI's answer saved as a text file: only its code is kept) is only **read** by the checker, in the hidden helper page `pack.html`. It runs nowhere at that point.
 - The checker ignores the words an AI writes around the code, keeps the code block, adds the two kit lines if they are missing, and removes a page's own security policy and icons, and any hint that would make the browser look up or open an outside address.
 - The code runs for the first time in the sealed frame, after upload, as a preview.
 
