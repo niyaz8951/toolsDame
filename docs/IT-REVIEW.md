@@ -54,7 +54,7 @@ Result: 103 checks, all passed. Together with the other tests: five SQL test fil
 | A manager can publish alone, no second person | Wanted later by the owner | Phase 5/6: review before live |
 | A tool can draw a fake form (e.g. ask for a password) | No frame can stop drawing; the site's bar always shows the real tool name | Review before live; user guidance |
 | The quota counts rows, tables and columns (file 011), not bytes or stored files | Row and text sizes are capped; no real load in a demo | Phase 6 |
-| Two people saving the same row: the last one wins | Rare at demo size | Phase 6 (version check on update) |
+| ~~Two people saving the same row: the last one wins~~ | Closed 2026-11-30 (R6): the second save is refused until its author has seen the first | Done |
 | No export or backup from the site | Supabase keeps its own backups | Phase 6 |
 | Row edits are not in the audit | Rows carry `updated_by` and `updated_at` | Target, if IT wants it |
 | Files of a deleted tool stay stored (unreachable) | No leak, only space | Phase 6 |

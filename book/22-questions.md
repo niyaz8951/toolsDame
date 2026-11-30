@@ -47,7 +47,7 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **Can one department fill the database?** No. Each space has a quota set by IT: rows in the whole space (10,000 by default), tools in the space (10), tables a tool (10), columns a table (60). A full space still reads, changes and deletes; new rows are refused until its admin deletes rows or IT grants more. The admin asks from his page; IT answers on the Quotas tab; every step is in the audit. *(Tables and rows)*
 - **How do we know a new function was not left open?** The last install file (`db/09_rights.sql`, and every `db/upgrade*.sql`) sets the rights of all functions again, `core.security_check()` must come back empty, and one test calls every function there is signed out, pending and switched off. *(The database; Tests)*
 - **How is the database changed, and by whom?** Numbered files the owner reads and pastes. A file that ran is never edited. *(The database; Running it)*
-- **Two people edit the same row?** The later save wins, without a warning. A version check is planned. *(Where data lives)*
+- **Two people edit the same row?** The second save is refused, with the name of who changed the record, until its author has seen the record as it is now. Enforced by the site's page and the database for every tool (R6, 2026-11-30). *(Where data lives: chapter "Tables and the data service".)*
 
 ## Data handling
 - **Where is the data, physically?** In one Supabase project, in the region chosen when it was made, and in the browser nothing but the session. *(Where data lives)*
@@ -72,7 +72,7 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **What if the provider changes something?** Two functions reach into the sign-in service's own tables (new user, reset). They are the fragile part and are not in the target. *(Running it)*
 
 ## Proof
-- **How do we know it holds?** 1,665 database cases over eighteen files, eight browser tests, a hostile tool with 33 attacks, a rehearsal of seven departments with 147 checks, and control runs showing the tests fail when the wall is loosened. All in the repository, all re-runnable. *(Tests)*
+- **How do we know it holds?** 1,679 database cases over nineteen files, eight browser tests, a hostile tool with 33 attacks, a rehearsal of seven departments with 147 checks, and control runs showing the tests fail when the wall is loosened. All in the repository, all re-runnable. *(Tests)*
 - **Was it tested on the real project?** Sign-in, spaces, tools, a real upload and a tool that saves rows: yes, by the owner. That the live database is the final version: `db/check.sql` says yes or no. *(Where we are)*
 - **What was not tested?** Load, browsers other than Chrome, screen readers, the sign-in service's own limits and emails. *(Tests)*
 

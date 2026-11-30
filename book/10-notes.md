@@ -79,6 +79,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - "Improve this tool" (2026-11-30, review step R5): the review asked that a change starts from the business need, not from a database screen, and that the site, not the person, works out what must change. Three answers; only one of them needs the AI.
 
+- Two people on one record (2026-11-30, review step R6): the last save used to win silently. Now the second save is refused until its author has seen the first; enforced by the site's page and the database, not by each tool.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

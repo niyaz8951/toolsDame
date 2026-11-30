@@ -238,7 +238,30 @@
         p.p_patch = blank(args.patch);
       }
     }
-    ask2(id, 'dame_rows_' + what, p);
+    // Two people on one record: the site remembers the moment of each record it handed to the tool
+    // and sends it with a change. The database refuses the change when the record was changed since
+    // (code "changed"). This works for every tool, also those written before; a tool cannot switch it off.
+    if (what === 'update' && seen[p.p_id]) { p.p_seen = seen[p.p_id]; }
+    api.rpc('dame_rows_' + what, p).catch(function (err) {
+      // A database that does not know p_seen yet (the upgrade was not run): saved as before.
+      if (p.p_seen && err && err.status === 404) { delete p.p_seen; return api.rpc('dame_rows_' + what, p); }
+      throw err;
+    }).then(function (result) {
+      remember(what === 'list' ? result : [result]);
+      answer(id, result === undefined ? null : result);
+    }, function (err) { refuse(id, (err && err.message) || 'That did not work. Try again.', (err && err.code) || 'error'); });
+  }
+
+  // id of a record -> its updated_at as last handed to the tool.
+  var seen = {};
+  var seenCount = 0;
+  function remember(rows) {
+    (Array.isArray(rows) ? rows : []).forEach(function (r) {
+      if (!r || typeof r.id !== 'string' || typeof r.updated_at !== 'string') { return; }
+      if (!seen[r.id]) { seenCount += 1; }
+      seen[r.id] = r.updated_at;
+    });
+    if (seenCount > 50000) { seen = {}; seenCount = 0; }
   }
 
   // Each load of the sealed frame gets a fresh private line; the old one dies.

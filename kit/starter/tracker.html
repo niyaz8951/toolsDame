@@ -321,6 +321,13 @@ Ask the tool's manager if something looks wrong.
       return load();
     }).catch(function (err) {
       $('form-note').textContent = err.message;
+      // Someone else changed this record meanwhile: nothing was saved. Their version is fetched,
+      // what the person typed stays in the form, and a second press of Save puts it on top.
+      if (err.code === 'changed') {
+        load().then(function () {
+          $('form-note').textContent = err.message + ' The list shows the record as it is now. Press "Save the change" again to put your change on top, or "Cancel the change".';
+        }, function () {});
+      }
     }).then(function () { $('form-save').disabled = false; });
   });
   $('form-cancel').addEventListener('click', function () { startEdit(null); });

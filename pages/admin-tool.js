@@ -270,6 +270,7 @@
       '- One column per field of the form; a list of tick boxes is one `bool` column per box. What is calculated is shown, not saved.\n' +
       '- After a save, read the list again and say "Saved." Show who added a record and when (`row.owner` with `Dame.people()`, `row.updated_at`).\n' +
       '- Delete is a second button ("Delete", then "Press again to delete"), only for people who may delete.\n' +
+      '- Two people may work on one record. When someone else changed it meanwhile, `t.update` fails with `error.code === \'changed\'` and nothing is written: read the list again, show the message, keep what the person typed, and let him save again.\n' +
       '- Take the fields from the site: `const fields = await Dame.fields(\'bids\')` gives `[{ name, type, choices, label, help, hidden, required }]` in order. Build form, list, search and download from it: `label` on screen, `help` under the field, skip `hidden`, check `required` before saving. If the call fails, use the list of tables in the page.\n\n';
   }
 

@@ -2,6 +2,18 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R6: two people on one record
+New (review step R6; owner: "R6 go").
+- **A save on a record that someone else changed meanwhile is refused.** The message names who changed it; nothing is written. After the person has seen the record as it is now (the tool reads it again), his save goes through.
+- **It works for every tool, also those built before, with no change to their page.** The site's own page remembers the moment of each record it hands to a tool and sends it with every change; a tool cannot switch this off. The database compares (`dame_rows_update`, new argument `p_seen`).
+- The starter tracker fetches the other person's version, keeps what was typed and lets the person press Save again, knowingly. The AI instructions ask new tools for the same.
+- The moment of a change is now taken from the clock, not from the start of the transaction, so every change gives a record a new moment.
+- Until `db/upgrade-5-savecheck.sql` is run on the live project, saves work as before (the page falls back).
+- Not covered: deleting a record someone just changed (deleting needs the level "approve" and is final as before).
+- Database: `dame_rows_update` has a seventh argument. New fingerprint in `db/check.sql`.
+- Tests: new `tests/sql/save_check_test.sql` (14 cases; 1,679 in nineteen files, twice); phase 4: two people in two browsers on one record, and the tracker's message; phase0, phase3, phase4, quotas, shares and company pass.
+- SQL to paste: the upgrade files not yet run, in number order, ending with `db/upgrade-5-savecheck.sql`.
+
 ## 2026-11-30 - R5: "Improve this tool"
 New (review step R5; owner: "R5 go").
 - **A built tool offers "Improve this tool" first** on its Build part; bringing a whole new page stays below it ("Or replace its page").

@@ -82,7 +82,7 @@ The site is served from one GitHub repository and one Supabase project. Their ow
 | Event | What happens | Left over |
 |---|---|---|
 | A manager deletes the wrong table, an admin the wrong tool | The name or id must be typed, on the page and again in the database call. Then the tables are dropped at once | No bin and no backup from the site. Irreversible |
-| Two people save the same row | The last one wins; the row is never half of each | The first change is lost without a warning |
+| Two people save the same row | The second save is refused with the name of who changed the record; nothing is written until its author has seen the first | Deleting a record someone just changed is not covered |
 | The free plan pauses a project that is not used | Nothing answers until the owner wakes it in the dashboard | No uptime promise in the demo |
 | A library on the shelf has a flaw | It runs inside the sealed frame like any tool code: no network, no session | No check against a list of known flaws yet |
 

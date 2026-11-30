@@ -20,7 +20,8 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `upgrade-1-shares.sql` | For the live database only, delivery of 2026-11-29: Relay is taken out, a tool can be shared with a second space (also shortcuts if not yet there). Says so if it already ran |
 | `upgrade-2-fields.sql` | For the live database only, delivery of 2026-11-30: field settings (`dame_table_fields_set`, `dame_fields`, required fields). Run after the first; can be run twice |
 | `upgrade-3-retire.sql` | For the live database only, delivery of 2026-11-30 (R3): retire instead of delete, versions that record what their page uses. Run after the second; can be run twice |
-| `upgrade-4-rename.sql` | For the live database only, delivery of 2026-11-30 (R4): renaming a column, old names answered. Run after the third; can be run twice; only after it `check.sql` says yes |
+| `upgrade-4-rename.sql` | For the live database only, delivery of 2026-11-30 (R4): renaming a column, old names answered. Run after the third; can be run twice |
+| `upgrade-5-savecheck.sql` | For the live database only, delivery of 2026-11-30 (R6): a save on a record someone changed meanwhile is refused. Run after the fourth; can be run twice; only after it `check.sql` says yes |
 
 In numbers: 18 tables, 145 functions (84 `dame_*` functions, the API; 61 `core.*` helpers), 2 storage policies, 6 settings.
 

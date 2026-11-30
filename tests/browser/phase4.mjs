@@ -387,6 +387,36 @@ async function run(width, height, label) {
     await ita.page.click(fl + '[data-field="price_each"] button:text-is("Press again to give up unit_price")');
     await ita.page.waitForSelector('#msg.hub-warn');
     check(/live page still calls this field unit_price/.test(await ita.page.textContent('#msg')), T + 'the old name cannot be given up while the live page uses it');
+    // --- two people on one record: the second save on a stale view is refused, nothing is lost silently
+    await openTool(edi.page, 'tracker');
+    const sEdi = await sealed(edi.page, '#form-card:not([hidden])');
+    await openTool(app.page, 'tracker');
+    const sApp = await sealed(app.page, '#form-card:not([hidden])');
+    const shared = (await kit(sEdi, "Dame.table('bids').list()")).find((r) => r.project === 'Old name page');
+    await kit(sApp, "Dame.table('bids').list()");
+    const save1 = await kit(sEdi, `Dame.table('bids').update('${shared.id}', { capacity_kw: 11 })`);
+    check(save1.capacity_kw === 11, T + 'the first of two people saves his change');
+    const save2 = await kit(sApp, `Dame.table('bids').update('${shared.id}', { project: 'Overwritten?' })`);
+    check(/^REFUSED/.test(save2) && /Edi Editor changed this record after you opened it/.test(save2), T + 'the second, who still looks at the old record, is refused and told who changed it (' + String(save2).slice(0, 60) + ')');
+    const afterRefusal = await kit(sApp, `Dame.table('bids').get('${shared.id}')`);
+    check(afterRefusal.project === 'Old name page' && afterRefusal.capacity_kw === 11, T + 'nothing of the refused save was written');
+    const save3 = await kit(sApp, `Dame.table('bids').update('${shared.id}', { project: 'On top, knowingly' })`);
+    check(save3.project === 'On top, knowingly' && save3.capacity_kw === 11, T + 'after looking at the record again, the save goes through and keeps the other change');
+    check((await kit(sEdi, `Dame.table('bids').update('${shared.id}', { capacity_kw: 12 })`.replace('12', '12'))).toString().startsWith('REFUSED'), T + 'and now the first person is the one with the old view');
+    // The starter tool tells the person what happened and keeps what he typed.
+    await kit(sEdi, "Dame.table('bids').list()");
+    await openTool(edi.page, 'tracker');
+    const sEdi2 = await sealed(edi.page, '#body tr:has-text("On top, knowingly")');
+    await sEdi2.click('#body tr:has-text("On top, knowingly") button:text-is("Change")');
+    await kit(sApp, `Dame.table('bids').update('${shared.id}', { capacity_kw: 99 })`);
+    await sEdi2.fill('#fields label:has-text("Project name") input', 'Typed by Edi');
+    await sEdi2.click('#form-save');
+    await sEdi2.waitForSelector('#form-note:has-text("Press")');
+    check(/changed this record after you opened it/.test(await sEdi2.textContent('#form-note')) && (await sEdi2.inputValue('#fields label:has-text("Project name") input')) === 'Typed by Edi' && /99/.test(await sEdi2.textContent('#body tr:has-text("On top, knowingly")')), T + 'the tool says who changed the record, shows their version in the list and keeps what was typed');
+    await sEdi2.click('#form-save');
+    await sEdi2.waitForSelector('#body tr:has-text("Typed by Edi")');
+    check(true, T + 'a second press of Save, made knowingly, puts the change on top');
+
     // --- "Improve this tool": the site asks about the work and does what it can without the AI
     await builder(ita.page, 'converter');
     check(await ita.page.locator('#go-imp').isVisible() && /Or replace its page/.test(await ita.page.textContent('#wz-start-title')), T + 'a built tool offers "Improve this tool" first');

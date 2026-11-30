@@ -40,7 +40,7 @@ Everything that is weaker than a production system, in one place, with what clos
 | Gap | Risk | Closed by |
 |---|---|---|
 | The quota counts rows, not bytes; stored files of versions are not counted | A space within its row limit can still hold large rows or many versions | A size quota and file clean-up (last phase) |
-| Last save wins on the same row | A change is overwritten without warning | A version check on update |
+| ~~Last save wins on the same row~~ | Closed 2026-11-30 (R6): the second save is refused until its author has seen the first | - |
 | No export, no site-level backup | Loss depends on the Supabase plan | Export (last phase); IT's backups |
 | Row changes are not in the audit | No history of a row | A history table, if IT wants it |
 | A delete (row, table, tool, space) is final | A mistake cannot be undone from the site | Export and IT's backups; "switch off" until then |

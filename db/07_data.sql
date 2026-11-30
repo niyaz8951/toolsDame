@@ -1010,7 +1010,11 @@ begin
 end $$;
 
 -- Changes a row. The standard columns are set here, never by the tool.
-create function public.dame_rows_update(p_space text, p_tool text, p_table text, p_id uuid, p_patch jsonb, p_preview boolean default false) returns jsonb
+-- p_seen: the row's updated_at as the person last saw it. When the row was
+-- changed since, the save is refused (code "changed") and nothing is written:
+-- two people on one record cannot silently overwrite each other (review step
+-- R6). The site's own page fills p_seen in for every tool; null skips the check.
+create function public.dame_rows_update(p_space text, p_tool text, p_table text, p_id uuid, p_patch jsonb, p_preview boolean default false, p_seen timestamptz default null) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
   g        record := core.rows_gate(p_space, p_tool, p_preview);
@@ -1039,6 +1043,13 @@ begin
     perform core.fail('not_allowed', 'Your level lets you change your own rows only. Changing another person''s row needs the level "edit".');
   end if;
 
+  if p_seen is not null and (v_old ->> 'updated_at')::timestamptz <> p_seen then
+    perform core.fail('changed', coalesce((select p.name from core.profiles p where p.id = (v_old ->> 'updated_by')::uuid), 'Someone')
+      || ' changed this record after you opened it. Nothing was saved. Look at the record as it is now, then make your change again.', 400);
+  end if;
+
+  -- updated_at is set from the clock at the moment of the change, not from the start of the
+  -- transaction: every change gives the record a new moment, which is what p_seen is compared with.
   v_patch := core.row_clean(v_def.columns, p_patch);
   if v_patch = '{}'::jsonb then
     return core.row_out(v_def.columns, v_old - v_gone);
@@ -1047,7 +1058,7 @@ begin
   select pg_catalog.string_agg(pg_catalog.format('%1$I = n.%1$I', k), ', ') into v_set
     from pg_catalog.jsonb_object_keys(v_patch) k;
   execute pg_catalog.format(
-    'update %1$I.%2$I t set %3$s, updated_at = pg_catalog.now(), updated_by = $3 '
+    'update %1$I.%2$I t set %3$s, updated_at = pg_catalog.clock_timestamp(), updated_by = $3 '
     || 'from pg_catalog.jsonb_populate_record(null::%1$I.%2$I, $1) n where t.id = $2 returning pg_catalog.to_jsonb(t)',
     v_schema, v_def.name, v_set)
     into v_row using v_old || v_patch, p_id, g.uid;
