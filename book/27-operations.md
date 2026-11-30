@@ -33,7 +33,7 @@ No vault is needed because the demo has no secret in use. The SQL console of the
 
 - **By a person, on the site:** the audit (IT admin page), the Approvals tab with its red count, a tool's script errors shown to its manager.
 - **By the provider:** the Supabase dashboard has its own logs of API calls, sign-ins and database errors, and the Security Advisor. Refused calls are visible there, not in our audit.
-- **Not built:** a health page (per space and for IT), alerts, a count of refused attempts, usage figures, the audit forwarded to IT's log system. The health page is the next thing the owner asked for.
+- **Not built:** alerts sent to someone (the Health part must be opened to be seen), a count of refused attempts, usage figures, the audit forwarded to IT's log system.
 
 ## When something goes wrong
 | Event | First action | Then |
