@@ -26,6 +26,12 @@ Then **Upload**, press **Open the preview** and try it, and press **Make live** 
 - **It stops half way**: write "continue". When it is done, use **Paste the code instead** and paste all parts one after the other; the site puts them together.
 - **It gives a description or a list of changes instead of a file**: answer "Give me the complete index.html in one code block."
 
+## Improving a tool that is built
+Press **Improve this tool** and say what you want to change.
+- **Keep new information**: name it, say what kind it is and whether it must be filled in. The site shows what it will do. If your tool draws its fields from the site, **Apply** is all: the field is there the next time people open the tool. Otherwise the site gives you the instructions for the AI, and you bring the new page back.
+- **Change a field that is there**: you land on **Data**, where Fields, rename and retire are.
+- **Change how the tool works or looks**: describe it, download the instructions for the AI (your tool's page is inside), and bring the new page back. Until you make it live, people use the tool as it is.
+
 ## The guide inside the page
 The AI writes the usage guide into the page itself. At the upload the site puts it under **Guide**, so people see it behind the information button (i). A guide you wrote yourself is never replaced without your press: **Use the page's guide**.
 

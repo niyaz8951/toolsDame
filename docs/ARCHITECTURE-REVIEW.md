@@ -135,7 +135,7 @@ Questions the site cannot honour (send a mail, start a workflow) are answered on
 | R2 (done 2026-11-30) | Field settings on the site, `Dame.fields`, required enforced by the data service, the tracker and the AI instructions drawing from it (F4, F7) | Yes |
 | R3 (done 2026-11-30, see the note under the table) | Retire instead of delete, schema changes at Make live, versions that carry their schema, schema-aware roll back (F1, F5, part of F6) | Yes |
 | R4 (done 2026-11-30) | Rename a column | Yes |
-| R5 | "Improve my tool": the questions, the decision "settings only or new page", the change plan | No (uses R2 to R4) |
+| R5 (done 2026-11-30) | "Improve my tool": the questions, the decision "settings only or new page", the change plan | No (uses R2 to R4) |
 | R6 | The save check for two people on one row (F8) | Yes |
 | R7 | The end-to-end journey test as a normal user, at desktop and 390 px: add, configure, use; add, retire, rename a field; upload, replace, roll back; missing column, retired table, level too low. Findings written up per scenario | No |
 

@@ -2,6 +2,23 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R5: "Improve this tool"
+New (review step R5; owner: "R5 go").
+- **A built tool offers "Improve this tool" first** on its Build part; bringing a whole new page stays below it ("Or replace its page").
+- **One question: what do you want to change?**
+  - *Keep new information.* What it is called, what kind it is, a help line, must it be filled in. Then **"What the site will do"**: the plan in three lines, and nothing happens before Apply.
+    - A tool that draws its fields from the site: **Apply adds the field and it shows in the tool at once. No AI, no upload, no new version.**
+    - A tool with its own list of fields: Apply adds the field, then the site writes the instructions for the AI (the change, the rules, the page as it runs today), and the new page comes back through the usual check.
+  - *Change a field that is there.* Goes straight to Data, where Fields, rename and retire are. No questions.
+  - *Change how the tool works or looks.* Describe it; the instructions for the AI carry the description and the page as it runs today; the new page comes back through the usual check, which shows what will be added to the database before anything is made.
+- A tool that keeps nothing is told that a new field has no place yet, and which answer to choose.
+- On the Data part, a field that a tool shows because it draws its fields from the site is marked "Shown by the tool".
+- New `kit/ai-improve.md`. The instructions hold no address, key or person (tested).
+- Not built from the review's list of questions: "should it be searchable / in reports" (a tool that draws from the site shows a field everywhere by itself) and "fill old records with one value" (old records stay empty; said on the page).
+- Files: `admin/tool.html`, `pages/admin-tool.js`, `pages/admin-tool-sheet.js`, `kit/ai-improve.md`, `help/admin-tool.md`, `book/`, `docs/`, `tests/browser/phase4.mjs`.
+- Tests: phase 4 walks all three answers; phase0, phase3, phase4, quotas, shares and company pass.
+- No SQL beyond the four upgrade files of R2 to R4.
+
 ## 2026-11-30 - R4: rename a field in the database
 New (review step R4; owner: "R4 go").
 - **Rename in the database**, on each field's line under Fields: type the new name ("Due Date" becomes `due_date`), press Rename. Every saved value stays.

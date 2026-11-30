@@ -12,6 +12,16 @@ One step is on screen at a time. "Next" does not move until the step is done. Ow
 
 Word and PDF are shown as choices that are not on the site yet: a library for them goes on the shelf only after IT has checked it in the sealed frame (no `eval`, no worker).
 
+## Improving a built tool
+"Improve this tool" asks one thing, what should change, and then the site decides how far the change goes:
+| Answer | What happens |
+|---|---|
+| Keep new information | The site adds the field. A tool that draws its fields from the site (`Dame.fields`) shows it at once: no AI, no upload, no new version. Any other tool gets instructions for the AI and a new page through the usual check |
+| Change a field that is there | Straight to Data: name on screen, order, required, hidden, rename, retire. Settings of the site; no AI |
+| Change how the tool works or looks | Instructions for the AI with the description and the page as it runs today (`kit/ai-improve.md`); the new page through the usual check |
+
+This is the boundary of `docs/ARCHITECTURE-REVIEW.md` part 3 on screen: what a field is called and whether it shows is a setting; what the tool does is a page.
+
 ## What goes OUT to the AI: the starter kit
 One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
 - the rules of the site a tool must follow;

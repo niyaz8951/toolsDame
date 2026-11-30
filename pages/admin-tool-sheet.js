@@ -41,8 +41,10 @@
   // Only the list is read; the page is not run. A page that cannot be read leaves every mark out.
   async function readUsed(live, preview) {
     var version = live !== null && live !== undefined ? live : preview;
-    used = null;
-    if (version === null || version === undefined) { drawTables(); return; }
+    // What was read before stays until the new reading is there: the page is reloaded after every change,
+    // and "does the tool draw its fields from the site" must not flicker to "no" meanwhile.
+    if (version === null || version === undefined) { used = null; drawTables(); return; }
+    if (used && used.version !== version) { used = null; }
     try {
       var bytes = await api.fileBytes(c.space + '/' + c.tool + '/' + version + '/index.html');
       var text = new TextDecoder().decode(bytes);
@@ -236,6 +238,8 @@
         mark: function (col) {
           if (!used) { return null; }
           var u = columnUsed(t.name, col.name, col.was);
+          // A page that draws its fields from the site shows a field also when its own list does not name it.
+          if (u === false && used.follows) { return ['Shown by the tool', true]; }
           return u === null ? null : [u ? 'Used' : 'Not used', u];
         },
         // Only a field the page people use does not need can be retired. The site checks it again.
@@ -497,6 +501,8 @@
     init: function (context) { c = context; },
     showTables: showTables,
     readUsed: readUsed,
+    // Does the page people use draw its fields from the site (Dame.fields)? Then a new field shows by itself.
+    follows: function () { return !!(used && used.follows); },
     dataForm: dataForm
   });
 })();

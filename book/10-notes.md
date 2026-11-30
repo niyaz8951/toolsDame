@@ -77,6 +77,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Rename a field (2026-11-30, review step R4): the real name changes, the values stay, and the old name keeps answering, so a rename never needs a new page at once.
 
+- "Improve this tool" (2026-11-30, review step R5): the review asked that a change starts from the business need, not from a database screen, and that the site, not the person, works out what must change. Three answers; only one of them needs the AI.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

@@ -121,6 +121,9 @@
     // Until the tool is live, the information button asks to be pressed: it explains everything about building a tool.
     ui.info(null, state.live === null);
     isLive = state.live !== null;
+    // The page people use (or, before the first go-live, the preview): "Improve this tool" works on it.
+    builtVersion = state.live !== null ? state.live : state.preview;
+    if (!way) { show(); }
     var body = ui.clear($('versions'));
     state.versions.forEach(function (v) { versionRow(body, v, state); });
     $('versions-empty').hidden = state.versions.length > 0;
@@ -152,6 +155,10 @@
   var starter = '';        // kit/starter/index.html, without its repo note
   var toolName = '';
   var isLive = false;
+  var builtVersion = null;  // the version "Improve this tool" works on, or null while nothing is built
+  var improveTemplate = ''; // kit/ai-improve.md
+  var builtPage = '';       // index.html of that version, as text
+  var imp = { kind: '', applied: false, sent: false };   // the answers of "Improve this tool"
   var toolText = '';
   var aiMode = 'prompt';
   var lastProblems = [];
@@ -408,14 +415,21 @@
   }
 
   // ------------------------------------------------------------------ the guide: one step on screen at a time
-  var STEPS = ['step-1', 'step-data', 'step-files', 'step-2', 'step-3', 'step-4', 'step-5'];
+  var STEPS = ['imp-1', 'imp-field', 'imp-plan', 'imp-how', 'imp-ai', 'step-1', 'step-data', 'step-files', 'step-2', 'step-3', 'step-4', 'step-5'];
   var way = null;          // 'ai' | 'own' | null (the two choices are shown)
   var at = 0;
   var kitDone = false;
   var uploaded = false;
 
   function steps() {
-    if (way === 'ai') { return aiMode === 'off' ? ['step-2', 'step-3', 'step-4', 'step-5'] : STEPS; }
+    if (way === 'ai') { return aiMode === 'off' ? ['step-2', 'step-3', 'step-4', 'step-5'] : ['step-1', 'step-data', 'step-files', 'step-2', 'step-3', 'step-4', 'step-5']; }
+    if (way === 'imp') {
+      // The site decides how far the change goes: a new field on a tool that draws its fields from
+      // the site ends at "Apply"; anything else goes on to the AI and back through the check.
+      if (imp.kind === 'new') { return sheet.follows() ? ['imp-1', 'imp-field', 'imp-plan'] : ['imp-1', 'imp-field', 'imp-plan', 'imp-ai', 'step-3', 'step-4', 'step-5']; }
+      if (imp.kind === 'how') { return ['imp-1', 'imp-how', 'imp-ai', 'step-3', 'step-4', 'step-5']; }
+      return ['imp-1'];
+    }
     return ['step-3', 'step-4', 'step-5'];
   }
 
@@ -445,13 +459,15 @@
   function show() {
     $('wz-start').hidden = !!way;
     $('wz').hidden = !way;
+    $('imp-start').hidden = !!way || builtVersion === null;
+    $('wz-start-title').textContent = builtVersion === null ? 'How do you want to start?' : 'Or replace its page';
     if (!way) { return; }
     var list = steps();
     var now = list[at];
     STEPS.forEach(function (id) { $(id).hidden = id !== now; });
     $('wz-where').textContent = 'Step ' + (at + 1) + ' of ' + list.length;
     $('wz-bar').setAttribute('data-at', String(Math.max(1, Math.round((at + 1) / list.length * 6))));
-    $('bring-title').textContent = way === 'ai' ? 'Bring the AI\'s page' : 'Bring your page';
+    $('bring-title').textContent = way === 'own' ? 'Bring your page' : 'Bring the AI\'s page';
     $('code-starter').hidden = way !== 'ai';
     $('paste-label').textContent = way === 'ai' ? 'The AI answers with one page, index.html. Copy all of its code and paste it here' : 'The code of your page';
     $('share-box').hidden = !$('need-data').checked;
@@ -462,12 +478,137 @@
       ? 'This page carries its own usage guide. The guide on the Guide tab stays; after the upload you can take the page\'s instead.'
       : 'This page carries its own usage guide. It goes to the Guide tab with the upload, so people see it behind the information button (i).';
     if (now === 'step-2' && aiMode !== 'off') { recap(); }
+    if (now === 'imp-field') { impForm(); }
+    if (now === 'imp-plan') { impPlan(); }
+    if (now === 'imp-ai') { $('imp-attach').hidden = builtPage.length > 0 && builtPage.length <= MAX_PASTE; }
     var ready = !!packed && !!plan && plan.create.length + plan.add.length + plan.back.length + plan.clash.length === 0;
     var next = $('wz-next');
-    next.hidden = now === 'step-3' || now === 'step-5' || (now === 'step-2' && !kitDone && aiMode !== 'off') || (now === 'step-4' && !ready);
-    next.textContent = now === 'step-2' ? 'I have the AI\'s page. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
+    next.hidden = now === 'step-3' || now === 'step-5' || (now === 'step-2' && !kitDone && aiMode !== 'off') || (now === 'step-4' && !ready) ||
+      (now === 'imp-plan' && (!imp.applied || at === list.length - 1)) || (now === 'imp-ai' && !imp.sent);
+    next.textContent = now === 'step-2' || now === 'imp-ai' ? 'I have the AI\'s page. Next' : now === 'step-4' ? 'Next: upload' : 'Next';
     $('wz-back').textContent = at === 0 ? 'Back to the two choices' : 'Back';
-    $('wz-back').hidden = uploaded;
+    $('wz-back').hidden = uploaded || (now === 'imp-plan' && imp.applied);
+  }
+
+  // ------------------------------------------------------------------ "Improve this tool"
+  // The questions are about the work, not about the database. The site then does what it can
+  // itself (a new field on a tool that draws its fields from the site: no AI, no upload) and
+  // hands only a change in what the tool does to the AI, with the page as it is now.
+
+  function plainName(text) {
+    return String(text).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+
+  function impForm() {
+    var list = liveTables();
+    var pick = $('imp-table');
+    if (pick.options.length !== list.length) {
+      ui.clear(pick);
+      list.forEach(function (t) { var o = ui.el('option', null, t.name); o.value = t.name; pick.appendChild(o); });
+    }
+    $('imp-table-wrap').hidden = list.length < 2;
+    var kinds = $('imp-type');
+    if (!kinds.options.length) {
+      Object.keys(TYPE_WORDS).filter(function (k) { return k !== 'json'; }).forEach(function (k) { var o = ui.el('option', null, TYPE_WORDS[k]); o.value = k; kinds.appendChild(o); });
+    }
+    $('imp-choices-wrap').hidden = kinds.value !== 'choice';
+  }
+
+  // The new field as asked for, or a sentence that says what is missing.
+  function impField() {
+    var table = liveTables().filter(function (t) { return t.name === $('imp-table').value; })[0];
+    var label = $('imp-label').value.trim();
+    var id = plainName(label);
+    var all = (tables.filter(function (t) { return table && t.name === table.name; })[0] || { columns: [] }).columns;
+    var choices = $('imp-type').value === 'choice' ? $('imp-choices').value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : null;
+    var problem = !table ? 'This tool keeps nothing yet, so there is no place for a new field. Go back and choose "Change how the tool works or looks": the AI then builds a tool that keeps records.'
+      : label.length < 2 ? 'Say what the new information is called, for example "Project category".'
+      : !/^[a-z][a-z0-9_]{1,40}$/.test(id) ? 'Start the name with a letter, for example "Project category".'
+      : ['id', 'owner', 'created_at', 'updated_at', 'updated_by'].indexOf(id) >= 0 ? 'The site keeps "' + label + '" by itself for every record. Choose another name.'
+      : all.some(function (c) { return c.name === id || c.was === id; }) ? 'This tool already has a field called ' + id + (all.some(function (c) { return c.name === id && c.retired; }) ? ', retired. Bring it back under Data instead.' : '. Choose another name, or change that field under Data.')
+      : (choices && choices.length < 2) ? 'Write at least two choices, with commas between them.' : '';
+    return { problem: problem, table: table && table.name, id: id, label: label, type: $('imp-type').value, choices: choices,
+      help: $('imp-help').value.trim(), required: $('imp-req-yes').checked };
+  }
+
+  function impPlan() {
+    var f = impField();
+    var list = ui.clear($('imp-plan-list'));
+    var self = sheet.follows();
+    list.appendChild(ui.el('li', imp.applied ? 'hub-ok' : '', (imp.applied ? 'Done: the' : 'A') + ' new field "' + f.label + '" (' + (TYPE_WORDS[f.type] || f.type).toLowerCase() +
+      (f.choices ? ': ' + f.choices.join(', ') : '') + ') ' + (imp.applied ? 'is' : 'is added') + ' in ' + f.table + (f.required ? '. It must be filled in.' : '. It may stay empty.')));
+    list.appendChild(ui.el('li', '', 'Records saved before keep everything they have; the new field is empty in them.'));
+    list.appendChild(ui.el('li', '', self ? 'The tool draws its fields from the site, so the new field shows in its form and list by itself.'
+      : 'The tool\'s page was built with its own list of fields, so the page must learn the new one: the AI changes the page, and you bring it back here.'));
+    $('imp-plan-how').textContent = imp.applied
+      ? (self ? 'People see the new field the next time they open the tool. Nothing to upload. To change it later: Data, then Fields.' : 'The field is in the database. Press Next to get the instructions for the AI.')
+      : (self ? 'No AI and no upload are needed. Nothing happens before you press Apply.' : 'Nothing happens before you press Apply. Until the new page is live, the tool works as before.');
+    $('imp-apply').hidden = imp.applied;
+    $('imp-open').hidden = !(imp.applied && self && isLive);
+    $('imp-open').href = toolUrl(false);
+  }
+
+  async function impApply() {
+    var f = impField();
+    if (f.problem) { ui.say($('msg'), f.problem, 'warn'); return; }
+    $('imp-apply').disabled = true;
+    ui.say($('msg'), '');
+    try {
+      await api.rpc('dame_table_add_column', { p_space: space, p_tool: tool, p_table: f.table, p_column: f.choices ? { name: f.id, type: 'choice', choices: f.choices } : { name: f.id, type: f.type } });
+      // Its name on screen, help line and "must be filled in" are settings of the site: set with the others, which stay as they are.
+      var fresh = (await api.rpc('dame_tables_list', { p_space: space, p_tool: tool }) || []).filter(function (t) { return t.name === f.table; })[0];
+      await api.rpc('dame_table_fields_set', { p_space: space, p_tool: tool, p_table: f.table, p_fields: fresh.columns.filter(function (c) { return !c.retired; }).map(function (c) {
+        return c.name === f.id ? { name: c.name, label: f.label, help: f.help, required: f.required, hidden: false }
+          : { name: c.name, label: c.label || '', help: c.help || '', required: !!c.required, hidden: !!c.hidden };
+      }) });
+      imp.applied = true;
+      await load();
+      show();
+      ui.say($('msg'), 'The field "' + f.label + '" is added.' + (sheet.follows() ? ' People see it the next time they open the tool.' : ' Press Next: the page must learn it.'), 'ok');
+    } catch (err) {
+      await load().catch(function () {});
+      ui.sayError($('msg'), err);
+    }
+    $('imp-apply').disabled = false;
+    $('msg').scrollIntoView({ block: 'nearest' });
+  }
+
+  // What the AI is asked to change, in words.
+  function impChange() {
+    if (imp.kind === 'how') { return $('imp-brief').value.trim(); }
+    var f = impField();
+    return 'Add the field `' + f.id + '` of the table `' + f.table + '` to the tool: in the form, in the list, in the search and in the download. ' +
+      'On screen it is called "' + f.label + '". It is ' + (TYPE_WORDS[f.type] || f.type).toLowerCase() + (f.choices ? ' (' + f.choices.join(', ') + ')' : '') +
+      (f.required ? ' and must be filled in.' : ' and may stay empty.') + ' The field already exists in the site\'s database: add it to the list of tables in the page (the `dame-tables` block) with the type `' +
+      (f.choices ? '{ "choice": [...] }' : f.type) + '`.\n\nWhile you are at it, make the tool draw ALL its fields from the site (`Dame.fields`, part 2), so that the next change of this kind needs no new page.';
+  }
+
+  function improveRequest() {
+    var seen = builtPage.toLowerCase();
+    var libs = shelf.filter(function (l) { return (l.hints || []).some(function (h) { return seen.indexOf(h) >= 0; }); });
+    var kit = starterKit({ brief: 'What it does today (part 3), with the change of part 1.', data: liveTables().length > 0 || /dame\s*\.\s*table\s*\(/.test(seen),
+      libs: libs, csv: /\.csv\b|text\/csv/.test(seen) });
+    var fits = builtPage.length > 0 && builtPage.length <= MAX_PASTE;
+    return improveTemplate
+      .split('{{CHANGE}}').join(impChange())
+      .split('{{KIT}}').join(kit.replace(/^(#{1,2}) /gm, '##$1 '))
+      .split('{{PAGE}}').join(fits ? 'My own page, as it runs today:\n```html\n' + builtPage.trim() + '\n```'
+        : 'The page is too long to paste here. I attach it to this message as a file. If you see no attached file, ask me for it and write nothing else.');
+  }
+
+  async function beginImprove() {
+    imp = { kind: '', applied: false, sent: false };
+    ['imp-new', 'imp-existing', 'imp-how-pick'].forEach(function (id) { $(id).checked = false; });
+    $('imp-label').value = '';
+    $('imp-help').value = '';
+    $('imp-choices').value = '';
+    $('imp-req-no').checked = true;
+    $('imp-pre').hidden = true;
+    begin('imp');
+    // The page as it runs today, for the AI. Read in the background; only its text is used.
+    builtPage = '';
+    try { builtPage = new TextDecoder().decode(await api.fileBytes(space + '/' + tool + '/' + builtVersion + '/index.html')); }
+    catch (e) { builtPage = ''; }
   }
 
   function go(id) {
@@ -513,6 +654,36 @@
   function next() {
     var now = steps()[at];
     ui.say($('msg'), '');
+    if (now === 'imp-1') {
+      var picked = document.querySelector('input[name=imp]:checked');
+      if (!picked) { ui.say($('msg'), 'Choose one of the three answers.', 'warn'); return; }
+      if (picked.value === 'existing') {
+        // Nothing to ask: these are settings of the site, under Data.
+        restart();
+        var tab = document.getElementById('part-data');
+        if (tab) { tab.click(); }
+        ui.say($('msg'), 'Fields are changed here, under each table: press "Fields" for the name on screen, the order, "must be filled in", hidden and renaming. The x next to a field that the tool no longer uses retires it.', 'ok');
+        return;
+      }
+      if (picked.value === 'new' && !liveTables().length) {
+        ui.say($('msg'), 'This tool keeps nothing yet, so there is no place for a new field. Choose "Change how the tool works or looks" and say what it should keep: the AI then builds a tool that keeps records.', 'warn');
+        return;
+      }
+      if (picked.value === 'how' && aiMode === 'off') {
+        ui.say($('msg'), 'IT has switched the AI off on this site. A change in how the tool works needs a new page: bring one with "I have an HTML page".', 'warn');
+        return;
+      }
+      imp.kind = picked.value;
+    }
+    if (now === 'imp-field') {
+      var f = impField();
+      if (f.problem) { ui.say($('msg'), f.problem, 'warn'); return; }
+    }
+    if (now === 'imp-how' && $('imp-brief').value.trim().length < 20) {
+      ui.say($('msg'), 'Say in a sentence or two what should change. The AI gets exactly those words.', 'warn');
+      $('imp-brief').focus();
+      return;
+    }
     if (now === 'step-1' && !described()) { return; }
     if (now === 'step-data' && !$('need-data').checked && !$('save-no').checked) {
       ui.say($('msg'), 'Choose one of the two answers: should the tool keep what people enter, or not?', 'warn');
@@ -880,8 +1051,9 @@
   // 'loading' is the page's own data, already on its way: the kit files are fetched at the same time.
   async function builder(me, loading) {
     aiMode = me.ai_mode;
-    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md')]);
+    var loaded = await Promise.all([text('kit/ai-prompt.md'), text('kit/starter/index.html'), text('kit/v1/lib/index.json'), loading, text('kit/ai-fix.md'), text('kit/ai-improve.md')]);
     fixTemplate = loaded[4];
+    improveTemplate = loaded[5];
     template = loaded[0];
     starter = loaded[1].replace(/<!--[\s\S]*?-->\s*/, '');
     shelf = JSON.parse(loaded[2]).libraries;
@@ -904,6 +1076,21 @@
     Array.prototype.forEach.call(document.querySelectorAll('input[name=share]'), function (r) { r.addEventListener('change', saveDraft); });
     loadDraft();
     $('brief').addEventListener('input', saveDraft);
+    $('go-imp').addEventListener('click', function () { beginImprove(); });
+    $('imp-type').addEventListener('change', function () { $('imp-choices-wrap').hidden = $('imp-type').value !== 'choice'; });
+    $('imp-apply').addEventListener('click', impApply);
+    $('imp-save').addEventListener('click', function () {
+      imp.sent = true;
+      show();
+      saveFile('dame-ai-instructions-' + tool + '.md', improveRequest());
+      ui.say($('msg'), 'The file dame-ai-instructions-' + tool + '.md is in your downloads. Drop it into the AI and send it.', 'ok');
+    });
+    $('imp-copy').addEventListener('click', function () { imp.sent = true; show(); copy(improveRequest(), $('imp-copy'), 'Copied. Paste it into the AI.', $('imp-pre')); });
+    $('imp-show').addEventListener('click', function () {
+      $('imp-pre').textContent = improveRequest();
+      $('imp-pre').hidden = !$('imp-pre').hidden;
+    });
+    $('imp-page').addEventListener('click', function () { saveFile(tool + '-index.html', builtPage); });
     $('go-ai').addEventListener('click', function () { begin('ai'); });
     $('go-own').addEventListener('click', function () { begin('own'); });
     $('wz-next').addEventListener('click', next);
