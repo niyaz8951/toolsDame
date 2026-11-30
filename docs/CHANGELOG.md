@@ -2,6 +2,9 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - Architecture review (a document; nothing on the site changes)
+`docs/ARCHITECTURE-REVIEW.md`: where the request's assumptions do not match the site, eleven flaws ranked, the boundary between a setting and a new page, the proposed design for database changes, readiness by subject, and a build list R1 to R7 that waits for the owner's go. No SQL.
+
 ## 2026-11-30 - The Build page for basic users; saved records come back; the guide inside the page
 Changed (owner: "this page is the most important page of the whole site"; "the apple way").
 - **Two ways in:** "Start from nothing" and "I have an HTML page".
