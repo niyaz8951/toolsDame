@@ -728,6 +728,13 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 .hub-grid tbody tr:last-child > * { border-bottom: 0; }
 .hub-grid-letters th { background: var(--dame-surface-2); color: var(--dame-muted); font-size: .72rem; font-weight: 600; text-align: center; padding: 3px 10px; }
 .hub-grid-names th { background: var(--dame-surface-2); min-width: 130px; max-width: 220px; }
+.hub-grid-head { display: block; width: 100%; min-height: 32px; padding: 4px 6px; margin: -4px -6px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--dame-text); font: inherit; font-weight: 700; text-align: left; cursor: pointer; white-space: normal; transition: background .15s var(--dame-ease), border-color .15s var(--dame-ease); }
+.hub-grid-head::after { content: ' \25BE'; color: var(--dame-muted); font-weight: 500; }
+.hub-grid-head:hover, .hub-grid-head:focus-visible { background: color-mix(in srgb, var(--dame-accent) 10%, transparent); border-color: color-mix(in srgb, var(--dame-accent) 35%, transparent); }
+.hub-grid-mark { margin-top: 4px; font-size: .74rem; font-weight: 600; color: var(--dame-muted); }
+.hub-grid .is-hidden { opacity: .55; }
+.hub-fieldplace { align-items: center; gap: 8px; margin: 10px 0; }
+.hub-field-delete { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--dame-line); }
 .hub-grid .hub-grid-corner { position: sticky; left: 0; z-index: 1; background: var(--dame-surface-2); color: var(--dame-muted); font-size: .75rem; font-weight: 600; text-align: center; min-width: 34px; width: 34px; padding: 7px 4px; }
 .hub-grid-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--dame-text); font-weight: 700; font-size: .92rem; }
 .hub-grid-type { color: var(--dame-muted); font-weight: 500; font-size: .78rem; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }

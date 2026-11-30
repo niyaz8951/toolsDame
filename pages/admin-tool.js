@@ -537,7 +537,7 @@
       : label.length < 2 ? 'Say what the new information is called, for example "Project category".'
       : !/^[a-z][a-z0-9_]{1,40}$/.test(id) ? 'Start the name with a letter, for example "Project category".'
       : ['id', 'owner', 'created_at', 'updated_at', 'updated_by'].indexOf(id) >= 0 ? 'The site keeps "' + label + '" by itself for every record. Choose another name.'
-      : all.some(function (c) { return c.name === id || c.was === id; }) ? 'This tool already has a field called ' + id + (all.some(function (c) { return c.name === id && c.retired; }) ? ', retired. Bring it back under Data instead.' : '. Choose another name, or change that field under Data.')
+      : all.some(function (c) { return c.name === id || c.was === id; }) ? 'This tool already has a field called "' + label + '"' + (all.some(function (c) { return c.name === id && c.retired; }) ? ', taken out earlier. Bring it back under Data instead.' : '. Choose another name, or change that field under Data.')
       : (choices && choices.length < 2) ? 'Write at least two choices, with commas between them.' : '';
     return { problem: problem, table: table && table.name, id: id, label: label, type: $('imp-type').value, choices: choices,
       help: $('imp-help').value.trim(), required: $('imp-req-yes').checked };
@@ -553,7 +553,7 @@
     list.appendChild(ui.el('li', '', self ? 'The tool draws its fields from the site, so the new field shows in its form and list by itself.'
       : 'The tool\'s page was built with its own list of fields, so the page must learn the new one: the AI changes the page, and you bring it back here.'));
     $('imp-plan-how').textContent = imp.applied
-      ? (self ? 'People see the new field the next time they open the tool. Nothing to upload. To change it later: Data, then Fields.' : 'The field is in the database. Press Next to get the instructions for the AI.')
+      ? (self ? 'People see the new field the next time they open the tool. Nothing to upload. To change it later: Data, then press its name.' : 'The field is in the database. Press Next to get the instructions for the AI.')
       : (self ? 'No AI and no upload are needed. Nothing happens before you press Apply.' : 'Nothing happens before you press Apply. Until the new page is live, the tool works as before.');
     $('imp-apply').hidden = imp.applied;
     $('imp-open').hidden = !(imp.applied && self && isLive);
@@ -674,7 +674,7 @@
         restart();
         var tab = document.getElementById('part-data');
         if (tab) { tab.click(); }
-        ui.say($('msg'), 'Fields are changed here, under each table: press "Fields" for the name on screen, the order, "must be filled in", hidden and renaming. The x next to a field that the tool no longer uses retires it.', 'ok');
+        ui.say($('msg'), 'Press a column\'s name to change what people see: its name, a help line, must be filled in, hidden or its place.', 'ok');
         return;
       }
       if (picked.value === 'new' && !liveTables().length) {

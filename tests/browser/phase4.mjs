@@ -183,7 +183,7 @@ async function run(width, height, label) {
     check(/shows the added columns by itself/.test(await ita.page.textContent('#msg')) && !(await ita.page.locator('.hub-focus').count()) && !(await ita.page.locator('#cols-copy').isVisible()), T + 'a page that draws its form from its table list draws its form from the list, so no request for the AI is needed');
     check((await mock.sql("select count(*)::int as n from information_schema.columns where table_name = 'bids' and column_name = 'unit_price' and table_schema in ('t_test_space__tracker', 'p_test_space__tracker')")).rows[0].n === 2, T + 'the added column exists in the live table and in the preview copy');
     check(!(await ita.page.locator('#tables-need').isVisible()) && !(await ita.page.locator('#up-send').isDisabled()), T + 'one press makes the table; nobody typed SQL');
-    check(/bids/.test(await ita.page.textContent('#data-tables')) && /0 records/.test(await ita.page.textContent('[data-table="bids"]')), T + 'the Data section lists the new table with its columns');
+    check((await ita.page.locator('#data-tables [data-table="bids"] .hub-grid-head').count()) > 0 && /0 records saved/.test(await ita.page.textContent('[data-table="bids"]')), T + 'the Data section lists the new table with its columns');
     const made = await mock.sql("select (to_regclass('t_test_space__tracker.bids') is not null and to_regclass('p_test_space__tracker.bids') is not null) as both, (select relforcerowsecurity from pg_class where oid = to_regclass('t_test_space__tracker.bids')) as locked");
     check(made.rows[0].both && made.rows[0].locked, T + 'in the database: a live table and a preview copy, both locked');
     await toUpload(ita.page); await ita.page.click('#up-send');
@@ -207,7 +207,7 @@ async function run(width, height, label) {
     await ita.page.click('#tables-go');
     check((await ita.page.locator('.hub-focus').count()) === 0 && await ita.page.locator('#wz-next').isVisible(), T + 'with nothing new to create, the window closes and the upload is next');
     await builder(ita.page, 'tracker');
-    check(/0 records/.test(await ita.page.textContent('[data-table="bids"]')) && /1 in the preview/.test(await ita.page.textContent('[data-table="bids"]')), T + 'the preview row is counted apart from the real rows');
+    check(/0 records saved/.test(await ita.page.textContent('[data-table="bids"]')) && (await mock.sql('select count(*)::int as n from p_test_space__tracker.bids')).rows[0].n === 1, T + 'the preview row is counted apart from the real rows');
     await twice(ita.page, '#versions', 'Make live');
     await said(ita.page, 'Version 1 is live');
 
@@ -295,69 +295,81 @@ async function run(width, height, label) {
 
     // --- the Data part is for looking: nothing is made there; only what the live page does not use can go
     await builder(ita.page, 'converter');
-    check(/This tool keeps nothing/.test(await ita.page.textContent('#data-empty')) && (await ita.page.locator('#data-empty[hidden]').count()) === 0 && (await ita.page.locator('#form-table, #tb-name').count()) === 0 && (await ita.page.locator('#data-how[hidden], #grid-site[hidden]').count()) === 2, T + 'a tool that saves nothing: Data says so and offers nothing to make');
+    check(/This tool keeps nothing/.test(await ita.page.textContent('#data-empty')) && (await ita.page.locator('#data-empty[hidden]').count()) === 0 && (await ita.page.locator('#form-table, #tb-name').count()) === 0 && (await ita.page.locator('#data-how[hidden]').count()) === 1, T + 'a tool that saves nothing: Data says so and offers nothing to make');
     await builder(ita.page, 'tracker');
     await ita.page.evaluate(() => window.DameApi.rpc('dame_table_add_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: { name: 'spare', type: 'text' } }));
     await builder(ita.page, 'tracker');
-    await ita.page.waitForSelector('[data-table="bids"] .hub-grid-used');
-    const heads = async (name) => (await ita.page.locator('[data-table="' + name + '"] .hub-grid-names th:not(.hub-grid-corner) .hub-grid-name span').allTextContents());
+    await ita.page.waitForSelector('[data-table="bids"] .hub-grid-head');
+    const heads = async (name) => (await ita.page.locator('[data-table="' + name + '"] .hub-grid-head').allTextContents());
+    const fieldWin = async (name, field) => { await ita.page.click('[data-table="' + name + '"] .hub-grid-head[data-field="' + field + '"]'); await ita.page.waitForSelector('#field-win'); };
+    const saveField = async (said_) => { await ita.page.click('#field-win button:text-is("Save")'); await said(ita.page, said_); };
     check((await ita.page.locator('#form-table, #tb-name, button:text-is("+ Column")').count()) === 0, T + 'no table and no column can be made on the Data part');
-    check(/Used by the live page/.test(await ita.page.textContent('[data-table="bids"] h3')) && (await ita.page.locator('[data-table="bids"] .hub-grid-used.is-used').count()) === 8 && /Shown by the tool/.test(await ita.page.textContent('[data-table="bids"] .hub-grid-names')), T + 'each column says whether the live page uses it (spare, added without the page, is shown by this tool because it draws its fields from the site)');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-x').count()) === 1 && await ita.page.locator('[data-table="bids"] button[aria-label="Retire the field spare"]').isVisible() && (await ita.page.locator('[data-table="bids"] [data-retire]').count()) === 0 && /cannot be retired now/.test(await ita.page.textContent('[data-table="bids"]')), T + 'a field the live page uses cannot be retired, nor its table; the unused field can');
-    check(/live page uses the field project/.test((await ita.page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'project' }).then(() => 'done', (e) => e.message)))), T + 'the database itself refuses to retire a field the live page uses');
+    const sheet = await ita.page.textContent('[data-table="bids"]');
+    check(!/capacity_kw|unit_price|Used by|in the preview|Text \(short\)/.test(sheet) && (await ita.page.locator('.hub-grid-letters, #grid-site').count()) === 0 && (await heads('bids')).includes('Capacity kw'), T + 'the sheet speaks the words people see: no field id, no kind, no letters, no preview count, no site columns');
     check(/Some text/.test(await ita.page.textContent('[data-table="bids"] .hub-grid tbody')) && (await ita.page.locator('[data-table="bids"] .hub-grid tbody tr').count()) === 2 && !(await ita.page.textContent('[data-table="bids"] .hub-grid')).includes('Trial in preview'), T + 'the sheet shows two made-up lines and never a saved row');
-    await ita.page.click('#grid-site');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-names th.is-site').count()) === 5, T + 'the five columns the site fills are shown on request');
-    await ita.page.click('#grid-site');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-names th.is-site').count()) === 0, T + 'and hidden again');
-    // Retire: hidden from the tool, the value kept; bring back; retire again; delete for good.
+    // A field the live page uses: Hidden is offered, Delete is not.
+    await fieldWin('bids', 'project');
+    check((await ita.page.locator('#field-win .hub-delete').count()) === 0 && /cannot be deleted\. Tick Hidden/.test(await ita.page.textContent('#field-win')), T + 'a field the live page uses offers Hidden, not Delete');
+    await ita.page.click('#field-win-close');
+    check(/live page uses the field project/.test((await ita.page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'project' }).then(() => 'done', (e) => e.message)))), T + 'the database itself refuses to retire a field the live page uses');
+    check((await ita.page.locator('[data-table="bids"] [data-retire]').count()) === 0, T + 'a table the live page uses cannot be taken out');
+    // A field the page no longer uses: delete for good from its window, after its name is typed.
     await mock.sql("update t_test_space__tracker.bids set spare = 'kept value' where true");
-    await ita.page.click('[data-table="bids"] button[aria-label="Retire the field spare"]');
-    check(/What was saved in it is kept/.test(await ita.page.textContent('[data-table="bids"] .hub-grid-panel')) && (await ita.page.locator('[data-table="bids"] .hub-grid-panel input').count()) === 0, T + 'retiring asks once and needs no typed name: nothing is lost');
-    await ita.page.click('[data-table="bids"] button:text-is("Retire the field")');
-    await said(ita.page, 'The field spare is retired');
-    check(!(await heads('bids')).includes('spare') && /spare/.test(await ita.page.textContent('[data-retired="bids"]')), T + 'the field leaves the sheet and is listed under Retired fields');
-    check((await mock.sql("select count(*)::int as n from t_test_space__tracker.bids where spare = 'kept value'")).rows[0].n >= 1, T + 'what was saved in it is still in the table');
+    await fieldWin('bids', 'spare');
+    check(await ita.page.locator('#field-win .hub-delete button').isDisabled(), T + 'deleting a field the page does not use is locked until its name is typed');
+    await ita.page.fill('#field-win .hub-delete input', 'spare');
+    check(await ita.page.locator('#field-win .hub-delete button').isDisabled(), T + 'a name typed wrongly does not unlock it (the name on screen is "Spare")');
+    await ita.page.fill('#field-win .hub-delete input', 'Spare');
+    await ita.page.click('#field-win .hub-delete button');
+    await said(ita.page, 'Spare is deleted');
+    check(!(await heads('bids')).includes('Spare') && (await mock.sql("select count(*)::int as n from information_schema.columns where table_name = 'bids' and column_name = 'spare' and table_schema in ('t_test_space__tracker', 'p_test_space__tracker')")).rows[0].n === 0, T + 'the field is gone from the sheet, the live table and the preview copy');
+    // A field taken out earlier (a roll back or an older delivery can leave one): listed, brought back with its values.
+    await ita.page.evaluate(() => window.DameApi.rpc('dame_table_add_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: { name: 'spare2', type: 'text' } }));
+    await mock.sql("update t_test_space__tracker.bids set spare2 = 'kept value' where true");
+    await ita.page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'spare2' }));
+    await builder(ita.page, 'tracker');
+    await ita.page.waitForSelector('[data-retired="bids"]');
+    await ita.page.click('[data-retired="bids"] summary');
+    check(/Spare2/.test(await ita.page.textContent('[data-retired="bids"]')) && !(await heads('bids')).includes('Spare2'), T + 'a field taken out earlier is listed apart, not on the sheet');
     await openTool(cat.page, 'tracker');
     f = await sealed(cat.page, '#form-card:not([hidden])');
-    check(!(await kit(f, "Dame.table('bids').list()")).some((r) => 'spare' in r) && !(await kit(f, "Dame.fields('bids')")).some((x) => x.name === 'spare'), T + 'the tool no longer gets the retired field');
+    check(!(await kit(f, "Dame.table('bids').list()")).some((r) => 'spare2' in r) && !(await kit(f, "Dame.fields('bids')")).some((x) => x.name === 'spare2'), T + 'the tool does not get a field taken out');
     await ita.page.click('[data-retired="bids"] button:text-is("Bring back")');
-    await said(ita.page, 'The field spare is back');
-    check((await heads('bids')).includes('spare') && (await kit(f, "Dame.table('bids').list()")).some((r) => r.spare === 'kept value'), T + 'brought back, it has its values again');
-    await ita.page.click('[data-table="bids"] button[aria-label="Retire the field spare"]');
-    await ita.page.click('[data-table="bids"] button:text-is("Retire the field")');
-    await said(ita.page, 'The field spare is retired');
-    check(await ita.page.locator('[data-retired="bids"] .hub-delete button').isDisabled(), T + 'deleting a retired field for good is locked until its name is typed');
-    await ita.page.fill('[data-retired="bids"] .hub-delete input', 'Spare');
-    check(await ita.page.locator('[data-retired="bids"] .hub-delete button').isDisabled(), T + 'a name typed wrongly does not unlock it');
-    await ita.page.fill('[data-retired="bids"] .hub-delete input', 'spare');
-    await ita.page.click('[data-retired="bids"] .hub-delete button');
-    await said(ita.page, 'The field spare and what was saved in it are deleted');
-    check((await mock.sql("select count(*)::int as n from information_schema.columns where table_name = 'bids' and column_name = 'spare' and table_schema in ('t_test_space__tracker', 'p_test_space__tracker')")).rows[0].n === 0, T + 'only then is it gone from the live table and the preview copy');
-    // A table no page uses (made here straight through the site's function, as an older delivery could): it is marked and can be deleted.
+    await said(ita.page, 'Spare2 is back');
+    check((await heads('bids')).includes('Spare2') && (await kit(f, "Dame.table('bids').list()")).some((r) => r.spare2 === 'kept value'), T + 'brought back, it has its values again');
+    await fieldWin('bids', 'spare2');
+    await ita.page.fill('#field-win .hub-delete input', 'Spare2');
+    await ita.page.click('#field-win .hub-delete button');
+    await said(ita.page, 'Spare2 is deleted');
+    // A table no page uses (made here straight through the site's function, as an older delivery could): it can be taken out, not deleted.
     await ita.page.evaluate(() => window.DameApi.rpc('dame_table_create', { p_space: 'test-space', p_tool: 'tracker', p_name: 'prices', p_sharing: 'reference', p_columns: [{ name: 'item', type: 'text' }, { name: 'unit', type: 'choice', choices: ['each', 'metre'] }] }));
     await builder(ita.page, 'tracker');
     await ita.page.waitForSelector('[data-table="prices"] [data-retire]');
-    check(/Not used by the live page/.test(await ita.page.textContent('[data-table="prices"] h3')) && /One of: each, metre/.test(await ita.page.textContent('[data-table="prices"] .hub-grid')) && (await ita.page.locator('[data-table="prices"] .hub-delete').count()) === 0, T + 'a table the live page does not use is marked so; it can be retired, not deleted');
+    check(/Prices/.test(await ita.page.textContent('[data-table="prices"] h3')) && /Bids/.test(await ita.page.textContent('[data-table="bids"] h3')) && (await ita.page.locator('[data-table="prices"] .hub-delete').count()) === 0, T + 'with two tables each has its name; a table the live page does not use can be taken out, not deleted');
     // --- field settings on the site: a name, the order, required, hidden; the tool follows without a new page
-    const fl = '[data-fields="bids"] ';
-    await ita.page.click(fl + 'summary');
-    check((await ita.page.locator(fl + '.hub-fieldline').count()) === 7 && (await ita.page.locator(fl + '.hub-warn').count()) === 0, T + 'Fields lists every column of the table; a page that follows the settings gets no warning');
-    await ita.page.fill(fl + '[data-field="project"] .hub-two input >> nth=0', 'Project name');
-    await ita.page.fill(fl + '[data-field="project"] .hub-two input >> nth=1', 'As written in the enquiry');
-    await ita.page.check(fl + '[data-field="capacity_kw"] input[type=checkbox] >> nth=0');
-    await ita.page.check(fl + '[data-field="notes"] input[type=checkbox] >> nth=1');
-    await ita.page.click(fl + '[data-field="status"] button:text-is("Up")');
-    await ita.page.click(fl + '[data-field="status"] button:text-is("Up")');
-    await ita.page.click(fl + '[data-field="status"] button:text-is("Up")');
-    await ita.page.fill(fl + '[data-field="status"] label:has-text("The choices") input', 'open, won, lost, on hold');
-    await ita.page.check(fl + '[data-field="lead"] input[type=checkbox] >> nth=0');
-    await ita.page.check(fl + '[data-field="lead"] input[type=checkbox] >> nth=1');
-    check(!(await ita.page.isChecked(fl + '[data-field="lead"] input[type=checkbox] >> nth=0')), T + 'hidden and required exclude each other on the page');
-    await ita.page.uncheck(fl + '[data-field="lead"] input[type=checkbox] >> nth=1');
-    await ita.page.click(fl + 'button:text-is("Save the fields of bids")');
-    await said(ita.page, 'The fields of bids are saved');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-names .hub-grid-name span').first().textContent()) === 'status', T + 'the sheet shows the new order');
+    check((await ita.page.locator('[data-table="bids"] .hub-warn').count()) === 0, T + 'a page that follows the settings gets no warning');
+    await fieldWin('bids', 'project');
+    await ita.page.fill('#field-win label:has-text("Name on screen") input', 'Project name');
+    await ita.page.fill('#field-win label:has-text("Line of help") input', 'As written in the enquiry');
+    await saveField('Saved: Project name');
+    await fieldWin('bids', 'capacity_kw');
+    await ita.page.check('#field-win label:has-text("Must be filled in") input');
+    await saveField('Saved: Capacity kw');
+    await fieldWin('bids', 'notes');
+    await ita.page.check('#field-win label:has-text("Hidden") input');
+    await saveField('Saved: Notes');
+    await fieldWin('bids', 'status');
+    check(/Column 4 of 7/.test(await ita.page.textContent('#field-win')), T + 'the window says where the field stands');
+    for (let i = 0; i < 3; i += 1) { await ita.page.click('#field-win button:text-is("Move left")'); }
+    check(/Column 1 of 7/.test(await ita.page.textContent('#field-win')) && await ita.page.locator('#field-win button:text-is("Move left")').isDisabled(), T + 'Move left goes to the first column and stops there');
+    await ita.page.fill('#field-win label:has-text("The choices") input', 'open, won, lost, on hold');
+    await saveField('Saved: Status');
+    await fieldWin('bids', 'lead');
+    await ita.page.check('#field-win label:has-text("Must be filled in") input');
+    await ita.page.check('#field-win label:has-text("Hidden") input');
+    check(!(await ita.page.isChecked('#field-win label:has-text("Must be filled in") input')), T + 'hidden and required exclude each other on the page');
+    await ita.page.click('#field-win-close');
+    check((await heads('bids'))[0] === 'Status' && /Must be filled in/.test(await ita.page.textContent('[data-table="bids"] th:has([data-field="capacity_kw"])')) && /Hidden/.test(await ita.page.textContent('[data-table="bids"] th:has([data-field="notes"])')), T + 'the sheet shows the new order and marks required and hidden fields');
     await openTool(cat.page, 'tracker');
     f = await sealed(cat.page, '#form-card:not([hidden])');
     const heads2 = (await f.locator('#head th').allTextContents()).join('|');
@@ -368,25 +380,22 @@ async function run(width, height, label) {
     const viaKit = await kit(f, "Dame.fields('bids')");
     check(viaKit[0].name === 'status' && viaKit[1].label === 'Project name' && viaKit.find((x) => x.name === 'notes').hidden === true && viaKit.find((x) => x.name === 'capacity_kw').required === true && viaKit.find((x) => x.name === 'due').label === 'Due', T + 'Dame.fields gives the tool the fields as the site holds them, every label filled in');
     check(/^REFUSED/.test(await kit(f, "Dame.fields('nope')")) && /^REFUSED/.test(await kit(f, "Dame.fields('core.profiles')")), T + 'Dame.fields names only a table of this tool');
-    // --- renaming a field in the database: values stay, the old name still answers, the live tool goes on
+    // --- renaming in the database is no longer on screen (the name on screen is), but stays in the
+    // database for older pages: values stay, the old name still answers, the live tool goes on.
     await builder(ita.page, 'tracker');
-    await ita.page.click(fl + 'summary');
-    await ita.page.click(fl + '[data-field="unit_price"] button:text-is("Rename in the database")');
-    check(/Every saved value stays/.test(await ita.page.textContent(fl + '[data-field="unit_price"] .hub-rename-form')), T + 'renaming says first what it does: the name in the database changes, the values stay');
-    await ita.page.fill(fl + '[data-field="unit_price"] .hub-rename-form input', 'Price Each!');
-    await ita.page.click(fl + '[data-field="unit_price"] .hub-rename-form button:text-is("Rename")');
-    await said(ita.page, 'The field unit_price is now price_each');
-    check((await heads('bids')).includes('price_each') && !(await heads('bids')).includes('unit_price') && /Was called unit_price/.test(await ita.page.textContent(fl + '[data-field="price_each"]')), T + '"Price Each!" becomes price_each; the sheet shows the new name and Fields says what it was called');
-    check((await ita.page.locator('[data-table="bids"] .hub-grid-x').count()) === 0 && (await ita.page.locator('[data-table="bids"] .hub-grid-used:not(.is-used)').count()) === 0, T + 'the renamed field still counts as used by the live page, which knows it by its old name');
+    check((await ita.page.locator('button:text-is("Rename in the database"), button:has-text("Give up the old name")').count()) === 0, T + 'the Data part offers no rename in the database');
+    await ita.page.evaluate(() => window.DameApi.rpc('dame_table_rename_column', { p_space: 'test-space', p_tool: 'tracker', p_table: 'bids', p_column: 'unit_price', p_new: 'price_each' }));
+    await builder(ita.page, 'tracker');
+    await ita.page.waitForSelector('[data-table="bids"] .hub-grid-head');
+    check((await heads('bids')).includes('Price each') && !/price_each|unit_price/.test(await ita.page.textContent('[data-table="bids"]')), T + 'after a rename the sheet shows the name on screen, never the ids');
+    await fieldWin('bids', 'price_each');
+    check((await ita.page.locator('#field-win .hub-delete').count()) === 0, T + 'the renamed field still counts as used by the live page, which knows it by its old name');
+    await ita.page.click('#field-win-close');
     await openTool(cat.page, 'tracker');
     f = await sealed(cat.page, '#form-card:not([hidden])');
     check(/Price each/.test((await f.locator('#head th').allTextContents()).join('|')), T + 'the live tool, which draws its fields from the site, shows the new name with no new page');
     const oldWay = await kit(f, "Dame.table('bids').add({ project: 'Old name page', capacity_kw: 2, unit_price: 7 })");
     check(oldWay.price_each === 7 && oldWay.unit_price === 7, T + 'a page that still says unit_price saves and reads as before');
-    await ita.page.click(fl + '[data-field="price_each"] button:text-is("Give up the old name unit_price")');
-    await ita.page.click(fl + '[data-field="price_each"] button:text-is("Press again to give up unit_price")');
-    await ita.page.waitForSelector('#msg.hub-warn');
-    check(/live page still calls this field unit_price/.test(await ita.page.textContent('#msg')), T + 'the old name cannot be given up while the live page uses it');
     // --- two people on one record: the second save on a stale view is refused, nothing is lost silently
     await openTool(edi.page, 'tracker');
     const sEdi = await sealed(edi.page, '#form-card:not([hidden])');
@@ -518,7 +527,7 @@ async function run(width, height, label) {
     await ita.page.click('#go-imp');
     await ita.page.check('#imp-existing');
     await ita.page.click('#wz-next');
-    check((await ita.page.getAttribute('#part-data', 'aria-selected')) === 'true' && /Fields are changed here/.test(await ita.page.textContent('#msg')), T + 'changing a field that is there leads straight to Data: no questions, no AI');
+    check((await ita.page.getAttribute('#part-data', 'aria-selected')) === 'true' && /Press a column.s name to change what people see/.test(await ita.page.textContent('#msg')), T + 'changing a field that is there leads straight to Data: no questions, no AI');
     await builder(ita.page, 'tracker');
     await ita.page.click('#go-imp');
     await ita.page.check('#imp-new');
@@ -527,7 +536,7 @@ async function run(width, height, label) {
     check(/Say what the new information is called/.test(await ita.page.textContent('#msg')), T + 'a new field needs a name');
     await ita.page.fill('#imp-label', 'Project');
     await ita.page.click('#wz-next');
-    check(/already has a field called project/.test(await ita.page.textContent('#msg')), T + 'a name the tool already has is refused before anything is made');
+    check(/already has a field called "Project"/.test(await ita.page.textContent('#msg')), T + 'a name the tool already has is refused before anything is made');
     await ita.page.fill('#imp-label', 'Site Visit Date');
     await ita.page.selectOption('#imp-type', 'date');
     await ita.page.fill('#imp-help', 'The day of the last visit');
@@ -578,16 +587,16 @@ async function run(width, height, label) {
     check(/id="dame-tables"/.test(kitText) && /Dame\.table\('bids'\)/.test(kitText) && /already has these tables.*bids \(team\).*prices \(reference\)/.test(kitText) && !/saves nothing/.test(kitText), T + 'the starter kit teaches the AI the tables, and names the ones this tool already has');
     await ita.page.click('[data-table="prices"] [data-retire]');
     await ita.page.click('[data-table="prices"] [data-retire]');
-    await said(ita.page, 'The table prices is retired');
-    check(/Retired/.test(await ita.page.textContent('[data-table="prices"] h3')) && await ita.page.locator('[data-table="prices"] .hub-delete button').isDisabled(), T + 'a retired table is kept and shown as retired; deleting it for good is locked until its name is typed');
+    await said(ita.page, 'Prices is taken out');
+    check(/Taken out/.test(await ita.page.textContent('[data-table="prices"] h3')) && await ita.page.locator('[data-table="prices"] .hub-delete button').isDisabled(), T + 'a table taken out is kept and shown so; deleting it for good is locked until its name is typed');
     await ita.page.click('[data-table="prices"] button:text-is("Bring back")');
-    await said(ita.page, 'The table prices is back');
+    await said(ita.page, 'Prices is back');
     await ita.page.click('[data-table="prices"] [data-retire]');
     await ita.page.click('[data-table="prices"] [data-retire]');
-    await said(ita.page, 'The table prices is retired');
-    await ita.page.fill('[data-table="prices"] .hub-delete input', 'prices');
+    await said(ita.page, 'Prices is taken out');
+    await ita.page.fill('[data-table="prices"] .hub-delete input', 'Prices');
     await ita.page.click('[data-table="prices"] .hub-delete button');
-    await said(ita.page, 'The table prices and its rows are deleted');
+    await said(ita.page, 'Prices and its records are deleted');
     check((await ita.page.locator('[data-table="prices"]').count()) === 0, T + 'a retired table is deleted for good after its name is typed');
 
     // --- a page that needs a retired field again: the build flow brings it back, with its values

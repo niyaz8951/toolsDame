@@ -2,6 +2,17 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The Data tab speaks the words people see (F-91W item 1)
+Owner, 2026-11-30: "yes" to item 1 of the F-91W list.
+- **The sheet**: each column is headed by the name people see. Gone from the screen: field ids, kinds, the A-E letters, row numbers, "Used / Not used", "in the preview", the five site columns and their button, the long explanation. One table: no table name; several: each its plain name. A line says how many records are saved and who sees them.
+- **Press a column's name**: a small window with Name on screen, Line of help, the choices of a list, Must be filled in, Hidden, Move left / right (with "Column 2 of 5"), Save. It replaces the Fields box (about 1,400 px of controls).
+- **Delete**: a field the page people use says "cannot be deleted. Tick Hidden"; one the page no longer uses has "Delete for good" in the same window, after its name on screen is typed (retire, then delete, in one press). Fields and tables taken out earlier are listed apart ("Fields taken out", "Taken out") with Bring back and Delete for good, typed by name.
+- **Not on screen any more**: "Rename in the database" and "Give up the old name". The name on screen is the rename. The database functions stay, for older pages and for IT; a field renamed before keeps answering to both names.
+- Saved records and CSV export: as before, in the words people see.
+- An older page that does not follow the settings: one warning above its table with "Copy the note for the AI".
+- Files: `pages/admin-tool-sheet.js` (rewritten sheet and field window), `admin/tool.html`, `pages/admin-tool.js` (three sentences), `kit/v1/shell.css`, `help/admin-tool.md`, `book/17-data.md`, `book/18-builder.md`. Tests: `phase4.mjs` (the sheet without ids, the field window, delete by name, a field taken out and brought back, rename still answering), `journey.mjs` (B2 rename = name on screen, B3 hide). All other tests unchanged and passing.
+- SQL to paste: none. Nothing changes for tools that exist.
+
 ## 2026-11-30 - Add a tool asks for the name only (F-91W item 3)
 Owner, 2026-11-30: go for the F-91W list; a new tool is for the whole space by default ("A").
 - **Add a tool**: one field, Name, and Create tool. Before: name, id, description, icon from 90 pictures, colour, open to the space, level (111 controls on screen; now 3).

@@ -1,10 +1,13 @@
 /*
  * pages/admin-tool-sheet.js - the Data part of a tool's admin page: each table
- * of the tool drawn like a sheet, to look at. Nothing is made here: tables and
- * columns come from the page a tool is built with (review 2026-11-30, R1).
- * Each column says whether the live page uses it; only what the live page
- * does not use can be retired here (kept, hidden from tools, brought back at
- * will); only what is retired can be deleted for good (review step R3).
+ * of the tool drawn like a sheet, in the words people see (F-91W review,
+ * 2026-11-30): no field ids, no kinds, no letters. Press a column's name for
+ * its window: name on screen, help line, must be filled in, hidden, place.
+ * Nothing is made here: tables and columns come from the page a tool is built
+ * with (review R1). A field the page people use cannot be deleted; one it does
+ * not use can, after its name is typed (retire, then delete for good, R3).
+ * Renaming in the database (R4) stays in the database for older pages; this
+ * page no longer offers it: the name on screen is what people read.
  * Serves: contract 5 (Data). Part of admin/tool.html, loaded before
  * pages/admin-tool.js, which calls init() once and then showTables() and
  * dataForm(). Must not change: saved rows are never read or shown here (the
@@ -21,19 +24,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  var TYPES = [['text', 'Text (short)'], ['longtext', 'Text (long)'], ['number', 'Number'], ['date', 'Date'],
-    ['bool', 'Yes or no'], ['choice', 'One of a list'], ['person', 'A person'], ['json', 'Structured data (json)']];
-
   // ---- each table drawn like a sheet: a column per field, two made-up example rows.
-  // Saved rows are never read here: the grid is built from the column list alone.
+  // The sheet is built from the column list alone; saved records open only on request.
 
   var SHARING_WORDS = { team: 'Team: everyone with the tool sees all rows', private: 'Private: each person sees only his own rows',
     reference: 'Reference: everyone reads, only managers change' };
   var SHARING_SHORT = { team: 'The whole team', 'private': 'Each person his own', reference: 'Everyone reads, managers change' };
-  var STANDARD = [['id', 'Number of the row'], ['owner', 'Who added it'], ['created_at', 'When it was added'],
-    ['updated_at', 'When it was last changed'], ['updated_by', 'Who changed it last']];
-  var showStandard = false;   // the five columns the site fills, hidden until asked for
-  var lastChange = null;      // { table, kind: 'removed', column } after a column was removed from the grid
   // What the page people use declares: { version, live: true|false, tables: { name: { column: true } } }, or null (no page yet, or it could not be read).
   var used = null;
 
@@ -77,12 +73,6 @@
     return used.tables[table] === null ? null : !!(used.tables[table][column] || (was && used.tables[table][was]));
   }
 
-  function letter(i) {
-    var s = '';
-    for (i += 1; i > 0; i = Math.floor((i - 1) / 26)) { s = String.fromCharCode(65 + (i - 1) % 26) + s; }
-    return s;
-  }
-
   function plainDay(addDays) {
     var d = new Date();
     d.setDate(d.getDate() + addDays);
@@ -103,64 +93,42 @@
     }
   }
 
-  // The grid itself. o.columns: the table's own columns; o.onRemove(c) and o.onAdd(): buttons in the head (optional).
+  function plainLabel(name) {
+    var text = String(name).replace(/_/g, ' ');
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+  function colLabel(col) { return col.label || plainLabel(col.name); }
+  function tableLabel(t) { return plainLabel(t.name); }
+
+  // The sheet: one column per field, headed by the name people see; two made-up example rows.
+  // Each head is a button that opens the field's window. o.onOpen(col).
   function grid(o) {
     var wrap = ui.el('div', 'hub-grid-wrap');
     var table = ui.el('table', 'hub-grid');
-    var cols = o.columns.map(function (c) { return { c: c, own: true }; });
-    if (o.standard) { STANDARD.forEach(function (s) { cols.push({ c: { name: s[0], type: s[1] }, own: false }); }); }
     table.setAttribute('aria-label', o.label);
-
     var head = ui.el('thead');
-    var letters = ui.el('tr', 'hub-grid-letters');
-    letters.appendChild(ui.el('th', 'hub-grid-corner'));
-    cols.forEach(function (x, i) { letters.appendChild(ui.el('th', x.own ? '' : 'is-site', letter(i))); });
-    head.appendChild(letters);
-
     var names = ui.el('tr', 'hub-grid-names');
-    names.appendChild(ui.el('th', 'hub-grid-corner'));
-    cols.forEach(function (x) {
-      var th = ui.el('th', x.own ? '' : 'is-site');
+    o.columns.forEach(function (col) {
+      var th = ui.el('th', col.hidden ? 'is-hidden' : '');
       th.scope = 'col';
-      var top = ui.el('div', 'hub-grid-name');
-      top.appendChild(ui.el('span', null, x.c.name));
-      if (x.own && o.onRemove && (!o.canRemove || o.canRemove(x.c))) {
-        var rm = ui.el('button', 'hub-grid-x', '×');
-        rm.type = 'button';
-        rm.title = 'Retire the field ' + x.c.name;
-        rm.setAttribute('aria-label', 'Retire the field ' + x.c.name);
-        if (o.removing === x.c.name) { rm.classList.add('is-on'); }
-        rm.addEventListener('click', function () { o.onRemove(x.c); });
-        top.appendChild(rm);
-      }
-      th.appendChild(top);
-      var kind = x.own ? (c.typeWords[x.c.type] || x.c.type) : 'Filled by the site';
-      var sub = ui.el('div', 'hub-grid-type', kind);
-      if (x.c.type === 'choice' && x.c.choices) {
-        sub.textContent = 'One of: ' + x.c.choices.join(', ');
-        sub.title = sub.textContent;
-      }
-      if (!x.own) { sub.title = x.c.type; }
-      th.appendChild(sub);
-      if (x.own && o.mark) {
-        var m = o.mark(x.c);
-        if (m) { th.appendChild(ui.el('div', 'hub-grid-used' + (m[1] ? ' is-used' : ''), m[0])); }
-      }
+      var b = ui.el('button', 'hub-grid-head', colLabel(col));
+      b.type = 'button';
+      b.setAttribute('data-field', col.name);
+      b.setAttribute('aria-label', 'Settings of the field ' + colLabel(col));
+      b.addEventListener('click', function () { o.onOpen(col); });
+      th.appendChild(b);
+      var marks = [];
+      if (col.required) { marks.push('Must be filled in'); }
+      if (col.hidden) { marks.push('Hidden'); }
+      if (marks.length) { th.appendChild(ui.el('div', 'hub-grid-mark', marks.join(' · '))); }
       names.appendChild(th);
     });
     head.appendChild(names);
     table.appendChild(head);
-
     var body = ui.el('tbody');
     [0, 1].forEach(function (row) {
       var tr = ui.el('tr');
-      tr.appendChild(ui.el('th', 'hub-grid-corner', String(row + 1)));
-      cols.forEach(function (x) {
-        var v = x.own ? example(x.c, row)
-          : x.c.name === 'id' ? (row ? 'e7d2...' : 'a41f...')
-          : /_at$/.test(x.c.name) ? plainDay(0) : 'You';
-        tr.appendChild(ui.el('td', x.own ? '' : 'is-site', v));
-      });
+      o.columns.forEach(function (col) { tr.appendChild(ui.el('td', col.hidden ? 'is-hidden' : '', example(col, row))); });
       body.appendChild(tr);
     });
     table.appendChild(body);
@@ -171,152 +139,202 @@
   function live(t) { return t.columns.filter(function (col) { return !col.retired; }); }
   function retired(t) { return t.columns.filter(function (col) { return !!col.retired; }); }
 
-  // One change from a grid; on success the page reloads and the table shows what to tell the AI.
-  async function gridChange(name, args, done, change) {
-    ui.say($('msg'), '');
-    try {
-      await api.rpc(name, args);
-    } catch (err) {
-      ui.sayError($('msg'), err);
-      $('msg').scrollIntoView({ block: 'nearest' });
-      return false;
+  // A field may be deleted only when the page people use does not need it, and never the last one.
+  function canDelete(t, col) { return !!used && columnUsed(t.name, col.name, col.was) === false && live(t).length > 1; }
+
+  // The window of one field: how it is called and shown, its place, and (when allowed) delete for good.
+  var fieldWin = null;
+  function openField(t, col) {
+    if (fieldWin) { fieldWin.drop(); fieldWin = null; }
+    var cols = live(t);
+    var rows = cols.map(function (x) {
+      return { name: x.name, label: x.label || '', help: x.help || '', hidden: !!x.hidden, required: !!x.required,
+        choices: x.choices ? x.choices.join(', ') : null };
+    });
+    var me = rows.filter(function (r) { return r.name === col.name; })[0];
+    fieldWin = ui.dialog({ id: 'field-win', small: true, label: 'The field ' + colLabel(col),
+      onClose: function () { if (fieldWin) { fieldWin.drop(); fieldWin = null; } } });
+    var b = fieldWin.body;
+    b.appendChild(ui.el('h2', null, colLabel(col)));
+    var label = ui.textField(b, 'Name on screen', { max: 60, value: me.label });
+    label.placeholder = plainLabel(col.name);
+    var help = ui.textField(b, 'Line of help under it (optional)', { max: 200, value: me.help });
+    var choices = null;
+    if (me.choices !== null) { choices = ui.textField(b, 'The choices, with commas', { max: 3000, value: me.choices }); }
+    var ticks = ui.el('div', 'dame-row');
+    var boxes = {};
+    [['required', 'Must be filled in'], ['hidden', 'Hidden']].forEach(function (k) {
+      var lab = ui.el('label', 'hub-check');
+      var box = ui.el('input');
+      box.type = 'checkbox';
+      box.checked = me[k[0]];
+      boxes[k[0]] = box;
+      // Hidden and required exclude each other: nobody could fill in a hidden field.
+      box.addEventListener('change', function () { if (box.checked) { boxes[k[0] === 'required' ? 'hidden' : 'required'].checked = false; } });
+      lab.appendChild(box);
+      lab.appendChild(document.createTextNode(' ' + k[1]));
+      ticks.appendChild(lab);
+    });
+    b.appendChild(ticks);
+    // Its place among the columns.
+    var at = rows.indexOf(me);
+    var place = ui.el('div', 'dame-row hub-fieldplace');
+    var where = ui.el('span', 'dame-muted');
+    var left = ui.el('button', 'dame-btn hub-small', 'Move left');
+    var right = ui.el('button', 'dame-btn hub-small', 'Move right');
+    left.type = 'button';
+    right.type = 'button';
+    function showPlace() {
+      where.textContent = 'Column ' + (at + 1) + ' of ' + rows.length;
+      left.disabled = at === 0;
+      right.disabled = at === rows.length - 1;
     }
-    lastChange = change;
-    await c.load().catch(function () {});
-    ui.say($('msg'), done, 'ok');
-    $('msg').scrollIntoView({ block: 'nearest' });
-    return true;
+    left.addEventListener('click', function () { rows.splice(at - 1, 0, rows.splice(at, 1)[0]); at -= 1; showPlace(); });
+    right.addEventListener('click', function () { rows.splice(at + 1, 0, rows.splice(at, 1)[0]); at += 1; showPlace(); });
+    showPlace();
+    place.appendChild(left);
+    place.appendChild(right);
+    place.appendChild(where);
+    b.appendChild(place);
+    if (used && tableUsed(t.name) && !used.follows) {
+      b.appendChild(ui.el('p', 'dame-hint', 'This tool\'s page shows its own names and order; "Must be filled in" works at once. See the note above the table to make the page follow these settings.'));
+    }
+    var save = ui.el('button', 'dame-btn dame-btn-primary', 'Save');
+    save.type = 'button';
+    save.addEventListener('click', function () {
+      me.label = label.value;
+      me.help = help.value;
+      me.required = boxes.required.checked;
+      me.hidden = boxes.hidden.checked;
+      if (choices) { me.choices = choices.value; }
+      var shown = me.label || plainLabel(me.name);
+      fieldWin.drop(); fieldWin = null;
+      c.act('dame_table_fields_set', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_fields: rows.map(function (r) {
+        var f = { name: r.name, label: r.label, help: r.help, hidden: r.hidden, required: r.required };
+        if (r.choices !== null) { f.choices = r.choices.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
+        return f;
+      }) }, 'Saved: ' + shown + '. People see it the next time they open the tool.');
+    });
+    fieldWin.foot.insertBefore(save, fieldWin.close);
+    // Delete for good: only what the page people use does not need, after its name is typed.
+    var del = ui.el('div', 'hub-field-delete');
+    if (canDelete(t, col)) {
+      del.appendChild(ui.el('p', 'hub-sub', 'Delete this field'));
+      del.appendChild(ui.el('p', 'dame-muted', 'The tool\'s page no longer uses it. Deleting takes it and everything saved in it away for good. To be sure, type its name.'));
+      del.appendChild(ui.typedDelete(colLabel(col), 'Delete for good', async function () {
+        var w = fieldWin;
+        try {
+          await api.rpc('dame_table_retire_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name });
+          await api.rpc('dame_table_drop_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name, p_confirm: col.name });
+        } catch (err) {
+          if (fieldWin === w && w) { ui.sayError(w.msg, err); }
+          await c.load().catch(function () {});
+          return;
+        }
+        if (fieldWin) { fieldWin.drop(); fieldWin = null; }
+        await c.load().catch(function () {});
+        ui.say($('msg'), colLabel(col) + ' is deleted, with what was saved in it.', 'ok');
+      }));
+    } else {
+      del.appendChild(ui.el('p', 'dame-muted', used && columnUsed(t.name, col.name, col.was) !== false
+        ? 'The tool\'s page uses this field, so it cannot be deleted. Tick Hidden to take it off people\'s screens.'
+        : 'To delete a field, first bring a page under Build that no longer uses it.'));
+    }
+    b.appendChild(del);
+    label.focus();
   }
 
-  // A retired table: its name, since when, and the two ways on: bring it back, or delete it for good.
+  // A table the page people use no longer needs was taken out: its records are kept until deleted for good.
   function retiredTable(t) {
     var box = ui.el('div', 'hub-block hub-retired');
     box.setAttribute('data-table', t.name);
-    var title = ui.el('h3', null, t.name + ' ');
-    title.appendChild(ui.el('span', 'hub-pill', 'Retired ' + ui.when(t.retired_at)));
-    title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' record kept' : ' records kept')));
+    var title = ui.el('h3', null, tableLabel(t) + ' ');
+    title.appendChild(ui.el('span', 'hub-pill', 'Taken out ' + ui.when(t.retired_at)));
     box.appendChild(title);
-    box.appendChild(ui.el('p', 'dame-muted', 'Tools cannot read or save in this table. Its records are kept until you delete it for good. A version that needs it brings it back by itself when it is made live.'));
+    box.appendChild(ui.el('p', 'dame-muted', 'The tool no longer uses this table. Its ' + t.rows + (t.rows === 1 ? ' record is' : ' records are') + ' kept until you delete it for good.'));
     box.appendChild(recordsBlock(t));
     var back = ui.el('button', 'dame-btn hub-small', 'Bring back');
     back.type = 'button';
     back.addEventListener('click', function () {
       back.disabled = true;
-      c.act('dame_table_restore', { p_space: c.space, p_tool: c.tool, p_table: t.name }, 'The table ' + t.name + ' is back, with its records.');
+      c.act('dame_table_restore', { p_space: c.space, p_tool: c.tool, p_table: t.name }, tableLabel(t) + ' is back, with its records.');
     });
     box.appendChild(back);
-    box.appendChild(ui.typedDelete(t.name, 'Delete for good, with its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function (typed) {
-      c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: typed }, 'The table ' + t.name + ' and its rows are deleted.');
+    box.appendChild(ui.typedDelete(tableLabel(t), 'Delete for good, with its ' + t.rows + (t.rows === 1 ? ' record' : ' records'), function () {
+      c.act('dame_table_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_confirm: t.name }, tableLabel(t) + ' and its records are deleted.');
     }));
     return box;
   }
 
-  function tableBlock(t) {
+  function tableBlock(t, many) {
     if (t.retired_at) { return retiredTable(t); }
     var box = ui.el('div', 'hub-block');
-    var mode = null;      // the name of the column about to be retired, or null
     box.setAttribute('data-table', t.name);
     var inUse = tableUsed(t.name);
-    var pageWord = used && used.live ? 'the live page' : 'the page in the preview';
     var cols = live(t);
-    var title = ui.el('h3', null, t.name + ' ');
+    if (many) { box.appendChild(ui.el('h3', null, tableLabel(t))); }
+    var line = ui.el('p', 'dame-muted hub-grid-note', (t.rows === 1 ? '1 record saved' : t.rows + ' records saved') + '. ');
     var share = ui.el('span', 'hub-pill', SHARING_SHORT[t.sharing] || t.sharing);
     share.title = SHARING_WORDS[t.sharing] || '';
-    title.appendChild(share);
-    title.appendChild(ui.el('span', 'hub-pill', t.rows + (t.rows === 1 ? ' record' : ' records')));
-    title.appendChild(ui.el('span', 'hub-pill', t.preview_rows + ' in the preview'));
-    if (used) { title.appendChild(ui.el('span', 'hub-pill' + (inUse ? ' hub-pill-ok' : ''), inUse ? 'Used by ' + pageWord : 'Not used by ' + pageWord)); }
-    box.appendChild(title);
-    box.appendChild(ui.el('p', 'dame-muted hub-grid-note', 'The fields: one column per thing that is saved. The two grey lines are made-up examples; the saved records are under "Saved records" below.'));
-    var place = ui.el('div');
-    var panel = ui.el('div', 'hub-grid-panel');
-    box.appendChild(place);
-    box.appendChild(panel);
-
-    function draw() {
-      ui.clear(place).appendChild(grid({
-        label: t.name, columns: cols, standard: showStandard, removing: mode,
-        mark: function (col) {
-          if (!used) { return null; }
-          var u = columnUsed(t.name, col.name, col.was);
-          // A page that draws its fields from the site shows a field also when its own list does not name it.
-          if (u === false && used.follows) { return ['Shown by the tool', true]; }
-          return u === null ? null : [u ? 'Used' : 'Not used', u];
-        },
-        // Only a field the page people use does not need can be retired. The site checks it again.
-        canRemove: function (col) { return !!used && columnUsed(t.name, col.name, col.was) === false && cols.length > 1; },
-        onRemove: function (col) { mode = mode === col.name ? null : col.name; draw(); }
-      }));
-      ui.clear(panel);
-      if (mode) {
-        var name = mode;
-        panel.appendChild(ui.el('p', 'hub-msg', 'Retire the field ' + name + '? Tools stop showing it. What was saved in it is kept, and you can bring it back at any time.'));
-        var confirm = ui.el('div', 'dame-row hub-colremove');
-        var go = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Retire the field');
-        go.type = 'button';
-        go.addEventListener('click', async function () {
-          go.disabled = true;
-          var ok = await gridChange('dame_table_retire_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: name },
-            'The field ' + name + ' is retired. Its values are kept.', null);
-          if (!ok) { go.disabled = false; }
-        });
-        var keep = ui.el('button', 'dame-btn hub-small', 'Keep it');
-        keep.type = 'button';
-        keep.addEventListener('click', function () { mode = null; draw(); });
-        confirm.appendChild(go);
-        confirm.appendChild(keep);
-        panel.appendChild(confirm);
-        go.focus();
-      }
+    line.appendChild(share);
+    box.appendChild(line);
+    // An older page shows its own names and order: say once how to make it follow the settings.
+    if (used && inUse && !used.follows) {
+      var older = ui.el('div', 'hub-msg hub-warn');
+      older.appendChild(ui.el('p', null, 'This tool\'s page was built before these settings: it shows its own names and order. "Must be filled in" is checked all the same.'));
+      var ask = ui.el('button', 'dame-btn hub-small', 'Copy the note for the AI');
+      ask.type = 'button';
+      ask.addEventListener('click', function () {
+        c.copy('Change the index.html of this DAME tool so that it draws its fields from the site. At the start, after Dame.ready(), call `const fields = await Dame.fields(\'' + t.name + '\')`. It gives `[{ name, type, choices, label, help, hidden, required }]` in the order to show. Build the form, the columns of the list, the search and the download from that list: use `label` as the name on screen, show `help` under the field, leave out fields with `hidden: true`, and mark and check `required` ones before saving. Keep everything else as it is. Give me the complete index.html again, in one code block, still following every rule of the starter kit.',
+          ask, 'Copied. Paste it into the AI, then upload its page under Build.');
+      });
+      older.appendChild(ask);
+      box.appendChild(older);
     }
-    draw();
+    box.appendChild(grid({ label: tableLabel(t), columns: cols, onOpen: function (col) { openField(t, col); } }));
+    box.appendChild(ui.el('p', 'dame-hint', 'Press a column\'s name to change what people see: its name, a help line, must be filled in, hidden, its place. The grey lines are examples.'));
 
-    // Retired fields: kept, hidden from tools, until brought back or deleted for good.
+    // Fields taken out earlier (kept, unseen by tools) until brought back or deleted for good.
     var gone = retired(t);
     if (gone.length) {
-      var list = ui.el('div', 'hub-retired');
-      list.setAttribute('data-retired', t.name);
-      list.appendChild(ui.el('p', 'hub-sub', 'Retired fields'));
-      list.appendChild(ui.el('p', 'dame-muted', 'Tools do not see these. What was saved in them is kept until you delete them for good. A version that needs one brings it back by itself when it is made live.'));
+      var fold = ui.el('details', 'hub-more hub-retired');
+      fold.setAttribute('data-retired', t.name);
+      fold.appendChild(ui.el('summary', 'dame-btn hub-small', 'Fields taken out (' + gone.length + ')'));
+      var list = ui.el('div', 'hub-more-body');
+      list.appendChild(ui.el('p', 'dame-muted', 'Tools do not see these. What was saved in them is kept until you delete them for good.'));
       gone.forEach(function (col) {
-        var line = ui.el('div', 'hub-retired-line');
-        line.setAttribute('data-column', col.name);
-        var text = ui.el('p', null, col.name + ' ');
-        text.appendChild(ui.el('span', 'dame-muted', (c.typeWords[col.type] || col.type) + ', retired ' + ui.when(col.retired)));
-        line.appendChild(text);
+        var item = ui.el('div', 'hub-retired-line');
+        item.setAttribute('data-column', col.name);
+        item.appendChild(ui.el('p', null, colLabel(col)));
         var back = ui.el('button', 'dame-btn hub-small', 'Bring back');
         back.type = 'button';
-        back.setAttribute('aria-label', 'Bring back the field ' + col.name);
         back.addEventListener('click', function () {
           back.disabled = true;
-          gridChange('dame_table_restore_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name },
-            'The field ' + col.name + ' is back, with its values.', null).then(function (ok) { if (!ok) { back.disabled = false; } });
+          c.act('dame_table_restore_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name }, colLabel(col) + ' is back, with its values.');
         });
-        line.appendChild(back);
-        line.appendChild(ui.typedDelete(col.name, 'Delete for good', function (typed) {
-          gridChange('dame_table_drop_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name, p_confirm: typed },
-            'The field ' + col.name + ' and what was saved in it are deleted.', null);
+        item.appendChild(back);
+        item.appendChild(ui.typedDelete(colLabel(col), 'Delete for good', function () {
+          c.act('dame_table_drop_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: col.name, p_confirm: col.name },
+            colLabel(col) + ' and what was saved in it are deleted.');
         }));
-        list.appendChild(line);
+        list.appendChild(item);
       });
-      box.appendChild(list);
+      fold.appendChild(list);
+      box.appendChild(fold);
     }
 
     box.appendChild(recordsBlock(t));
-    box.appendChild(fieldsBlock(t, inUse, pageWord));
-    // A whole table is retired only when the page people use does not name it.
+    // A whole table is taken out only when the page people use does not name it.
     if (used && !inUse) {
-      var rt = ui.el('button', 'dame-btn hub-small', 'Retire this table');
+      var rt = ui.el('button', 'dame-btn hub-small', 'Take this table out');
       rt.type = 'button';
       rt.setAttribute('data-retire', t.name);
       rt.addEventListener('click', function () {
-        if (rt.textContent === 'Retire this table') { rt.textContent = 'Press again to retire ' + t.name; return; }
+        if (rt.textContent === 'Take this table out') { rt.textContent = 'Press again: its records are kept'; return; }
         rt.disabled = true;
-        c.act('dame_table_retire', { p_space: c.space, p_tool: c.tool, p_table: t.name }, 'The table ' + t.name + ' is retired. Its records are kept.');
+        c.act('dame_table_retire', { p_space: c.space, p_tool: c.tool, p_table: t.name }, tableLabel(t) + ' is taken out. Its records are kept.');
       });
       box.appendChild(rt);
-    } else if (used) {
-      box.appendChild(ui.el('p', 'dame-muted', 'This table cannot be retired now: ' + pageWord + ' saves into it. Make a version live that no longer uses it; then it can be retired.'));
     }
     return box;
   }
@@ -391,7 +409,7 @@
           if (!/^Press again/.test(flip.textContent)) { flip.textContent = 'Press again: ' + (t.report ? 'close them' : 'managers will see every record'); return; }
           flip.disabled = true;
           c.act('dame_table_report_set', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_on: !t.report },
-            t.report ? 'The records of ' + t.name + ' are closed to managers again.' : 'The people who look after the tool can now see and export the records of ' + t.name + '. The tool tells people so.');
+            t.report ? 'The records of ' + tableLabel(t) + ' are closed to managers again.' : 'The people who look after the tool can now see and export the records of ' + tableLabel(t) + '. The tool tells people so.');
         });
         box.appendChild(flip);
       }
@@ -405,7 +423,7 @@
     var find = ui.el('input', 'dame-input');
     find.type = 'search';
     find.placeholder = 'Find in what is shown';
-    find.setAttribute('aria-label', 'Find in the records shown of ' + t.name);
+    find.setAttribute('aria-label', 'Find in the records shown of ' + tableLabel(t));
     find.hidden = true;
     var which = ui.el('button', 'dame-btn hub-small', 'Show the preview\'s test records');
     which.type = 'button';
@@ -443,8 +461,8 @@
     }
     function openWin() {
       if (win) { return; }
-      win = ui.dialog({ id: 'records-win', cls: 'hub-focus-full', label: 'Saved records of ' + t.name, onClose: closeWin, outside: false });
-      win.body.appendChild(ui.el('h2', null, 'Saved records of ' + t.name));
+      win = ui.dialog({ id: 'records-win', cls: 'hub-focus-full', label: 'Saved records of ' + tableLabel(t), onClose: closeWin, outside: false });
+      win.body.appendChild(ui.el('h2', null, 'Saved records of ' + tableLabel(t)));
       win.body.appendChild(panel);
     }
 
@@ -467,7 +485,7 @@
       more.hidden = state.rows.length >= state.total;
       if (!state.total) { return; }
       var table = ui.el('table', 'hub-grid hub-records-grid');
-      table.setAttribute('aria-label', 'Saved records of ' + t.name);
+      table.setAttribute('aria-label', 'Saved records of ' + tableLabel(t));
       var head = ui.el('tr', 'hub-grid-names');
       var cols = state.fields.map(function (f) { return [f.name, fieldLabel(f) + (f.hidden ? ' (hidden in the tool)' : '')]; })
         .concat([['owner', 'Added by'], ['created_at', 'Added'], ['updated_at', 'Last changed']]);
@@ -582,7 +600,7 @@
         a.click();
         a.remove();
         setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-        ui.say($('msg'), all.length + (all.length === 1 ? ' record of ' : ' records of ') + t.name + ' exported as CSV: ' + a.download + '. The export is in the audit under your name.', 'ok');
+        ui.say($('msg'), all.length + (all.length === 1 ? ' record of ' : ' records of ') + tableLabel(t) + ' exported as CSV: ' + a.download + '. The export is in the audit under your name.', 'ok');
         if (win) { ui.say(win.msg, $('msg').textContent, 'ok'); }
       } catch (err) {
         ui.sayError(win ? win.msg : $('msg'), err);
@@ -598,9 +616,9 @@
   var recordWin = null;
   function openRecord(t, state, r, who) {
     if (recordWin) { recordWin.drop(); recordWin = null; }
-    recordWin = ui.dialog({ id: 'record-win', label: 'A record of ' + t.name, onClose: function () { if (recordWin) { recordWin.drop(); recordWin = null; } } });
+    recordWin = ui.dialog({ id: 'record-win', label: 'A record of ' + tableLabel(t), onClose: function () { if (recordWin) { recordWin.drop(); recordWin = null; } } });
     var b = recordWin.body;
-    b.appendChild(ui.el('h2', null, 'A record of ' + t.name));
+    b.appendChild(ui.el('h2', null, 'A record of ' + tableLabel(t)));
     var list = ui.el('ul', 'hub-list hub-facts');
     state.fields.forEach(function (f) {
       if (f.type === 'json' && flat(r[f.name]) && Object.keys(r[f.name]).length) {
@@ -616,183 +634,24 @@
     recordWin.close.focus();
   }
 
-  // ---- Fields: how each column is called and shown. Settings on the site: no new page is needed
-  // for a tool that draws its fields from the site (Dame.fields). The database checks "required".
-  function plainLabel(name) {
-    var text = name.replace(/_/g, ' ');
-    return text.charAt(0).toUpperCase() + text.slice(1);
-  }
-
-  function fieldsBlock(t, inUse, pageWord) {
-    var fold = ui.el('details', 'hub-more hub-fields');
-    fold.setAttribute('data-fields', t.name);
-    if (openFields[t.name]) { fold.open = true; }
-    fold.addEventListener('toggle', function () { openFields[t.name] = fold.open; });
-    var sum = ui.el('summary', 'dame-btn hub-small', 'Fields: names, order, required, hidden');
-    fold.appendChild(sum);
-    var body = ui.el('div', 'hub-more-body');
-    body.appendChild(ui.el('p', 'dame-muted', 'Change how a field is called, its order, whether it must be filled in, or hide it. Nothing saved is touched, and no new page is needed. The kind of a field (text, number, date) cannot be changed: add a new field with "Improve this tool" and hide the old one.'));
-    if (used && inUse && !used.follows) {
-      body.appendChild(ui.el('p', 'hub-msg hub-warn', 'The page of this tool was built before field settings existed: it shows its own names and order. "Must be filled in" is checked by the site all the same. To make the page follow these settings, give the AI the note below with your page, and upload its answer under Build.'));
-      var ask = ui.el('button', 'dame-btn hub-small', 'Copy the note for the AI');
-      ask.type = 'button';
-      ask.addEventListener('click', function () {
-        c.copy('Change the index.html of this DAME tool so that it draws its fields from the site. At the start, after Dame.ready(), call `const fields = await Dame.fields(\'' + t.name + '\')`. It gives `[{ name, type, choices, label, help, hidden, required }]` in the order to show. Build the form, the columns of the list, the search and the download from that list: use `label` as the name on screen, show `help` under the field, leave out fields with `hidden: true`, and mark and check `required` ones before saving. Keep everything else as it is. Give me the complete index.html again, in one code block, still following every rule of the starter kit.',
-          ask, 'Copied. Paste it into the AI.');
-      });
-      body.appendChild(ask);
-    }
-    var rows = live(t).map(function (col) {
-      return { name: col.name, type: col.type, was: col.was || '', label: col.label || '', help: col.help || '', hidden: !!col.hidden, required: !!col.required,
-        choices: col.choices ? col.choices.join(', ') : null };
-    });
-    var list = ui.el('div', 'hub-fieldlist');
-    body.appendChild(list);
-
-    function draw() {
-      ui.clear(list);
-      rows.forEach(function (r, i) {
-        var line = ui.el('div', 'hub-fieldline');
-        line.setAttribute('data-field', r.name);
-        var move = ui.el('div', 'hub-fieldmove');
-        [['Up', -1], ['Down', 1]].forEach(function (m) {
-          var b = ui.el('button', 'dame-btn hub-small', m[0]);
-          b.type = 'button';
-          b.disabled = i + m[1] < 0 || i + m[1] >= rows.length;
-          b.setAttribute('aria-label', 'Move ' + r.name + ' ' + m[0].toLowerCase());
-          b.addEventListener('click', function () {
-            rows.splice(i + m[1], 0, rows.splice(i, 1)[0]);
-            draw();
-          });
-          move.appendChild(b);
-        });
-        line.appendChild(move);
-        var main = ui.el('div', 'hub-grow');
-        var head = ui.el('p', 'hub-sub', r.name + ' ');
-        head.appendChild(ui.el('span', 'dame-muted', c.typeWords[r.type] || r.type));
-        main.appendChild(head);
-        main.appendChild(renameBox(t, r));
-        var two = ui.el('div', 'hub-two');
-        var label = ui.textField(two, 'Name on screen', { max: 60, value: r.label });
-        label.placeholder = plainLabel(r.name);
-        label.addEventListener('input', function () { r.label = label.value; });
-        var help = ui.textField(two, 'Line of help under it (optional)', { max: 200, value: r.help });
-        help.addEventListener('input', function () { r.help = help.value; });
-        main.appendChild(two);
-        if (r.choices !== null) {
-          var ch = ui.textField(main, 'The choices, with commas', { max: 3000, value: r.choices });
-          ch.addEventListener('input', function () { r.choices = ch.value; });
-        }
-        var ticks = ui.el('div', 'dame-row');
-        [['required', 'Must be filled in'], ['hidden', 'Hidden']].forEach(function (k) {
-          var lab = ui.el('label', 'hub-check');
-          var box = ui.el('input');
-          box.type = 'checkbox';
-          box.checked = r[k[0]];
-          box.addEventListener('change', function () {
-            r[k[0]] = box.checked;
-            // Hidden and required exclude each other: nobody could fill in a hidden field.
-            if (box.checked) { r[k[0] === 'required' ? 'hidden' : 'required'] = false; draw(); }
-          });
-          lab.appendChild(box);
-          lab.appendChild(document.createTextNode(' ' + k[1]));
-          ticks.appendChild(lab);
-        });
-        main.appendChild(ticks);
-        line.appendChild(main);
-        list.appendChild(line);
-      });
-    }
-    draw();
-    var save = ui.el('button', 'dame-btn dame-btn-primary', 'Save the fields of ' + t.name);
-    save.type = 'button';
-    save.addEventListener('click', function () {
-      openFields[t.name] = true;
-      c.act('dame_table_fields_set', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_fields: rows.map(function (r) {
-        var f = { name: r.name, label: r.label, help: r.help, hidden: r.hidden, required: r.required };
-        if (r.choices !== null) { f.choices = r.choices.split(',').map(function (x) { return x.trim(); }).filter(Boolean); }
-        return f;
-      }) }, 'The fields of ' + t.name + ' are saved.' + (used && inUse && !used.follows ? ' "Must be filled in" works at once; names and order show once the page follows the settings.' : ' People see the change the next time they open the tool.'));
-    });
-    body.appendChild(save);
-    fold.appendChild(body);
-    return fold;
-  }
-  var openFields = {};   // which Fields folds are open, kept across a reload of the list
-
-  // Renaming a field in the database (R4): its values stay, and it keeps answering to the old name,
-  // so the page people use goes on working. The old name is given up once no live page uses it.
-  function renameBox(t, r) {
-    var box = ui.el('div', 'hub-rename');
-    var row = ui.el('div', 'dame-row');
-    var open = ui.el('button', 'dame-btn hub-small', 'Rename in the database');
-    open.type = 'button';
-    open.setAttribute('aria-label', 'Rename the field ' + r.name + ' in the database');
-    row.appendChild(open);
-    box.appendChild(row);
-    if (r.was) {
-      var old = ui.el('p', 'dame-muted', 'Was called ' + r.was + ' and still answers to that name, so a page written before the change keeps working.');
-      box.appendChild(old);
-      var drop = ui.el('button', 'dame-btn hub-small', 'Give up the old name ' + r.was);
-      drop.type = 'button';
-      drop.addEventListener('click', function () {
-        if (!/^Press again/.test(drop.textContent)) { drop.textContent = 'Press again to give up ' + r.was; return; }
-        drop.disabled = true;
-        openFields[t.name] = true;
-        c.act('dame_table_old_name_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: r.name }, 'The field answers only to ' + r.name + ' now.');
-      });
-      row.appendChild(drop);
-    }
-    var form = ui.el('div', 'hub-rename-form');
-    form.hidden = true;
-    form.appendChild(ui.el('p', 'dame-muted', 'This changes the field\'s name in the database, not only on screen. Every saved value stays. The field keeps answering to ' + (r.was || r.name) + ' as well, so the tool goes on working. To change only what people read, use "Name on screen" below.'));
-    var input = ui.textField(form, 'New name (small letters, digits, underscore)', { max: 41 });
-    var go = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Rename');
-    go.type = 'button';
-    go.addEventListener('click', function () {
-      // "Due Date" becomes due_date.
-      var id = input.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-      if (!/^[a-z][a-z0-9_]{1,40}$/.test(id)) {
-        ui.say($('msg'), 'A field name starts with a letter and has 2 to 41 small letters, digits or underscores, for example due_date.', 'warn');
-        input.focus();
-        return;
-      }
-      go.disabled = true;
-      openFields[t.name] = true;
-      c.act('dame_table_rename_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: r.name, p_new: id },
-        'The field ' + r.name + ' is now ' + id + '. Every value is kept, and it still answers to ' + (r.was || r.name) + '.').then(function () { go.disabled = false; });
-    });
-    form.appendChild(go);
-    box.appendChild(form);
-    open.addEventListener('click', function () { form.hidden = !form.hidden; if (!form.hidden) { input.focus(); } });
-    return box;
-  }
-
   async function showTables() {
     c.setTables(await api.rpc('dame_tables_list', { p_space: c.space, p_tool: c.tool }) || []);
     drawTables();
   }
 
-  // Draws the tables from the list already loaded (also when the five site columns are shown or hidden).
+  // Draws the tables from the list already loaded.
   function drawTables() {
     if (!c) { return; }
     var box = ui.clear($('data-tables'));
     var list = c.tables();
-    list.forEach(function (t) { box.appendChild(tableBlock(t)); });
+    var many = list.filter(function (t) { return !t.retired_at; }).length > 1;
+    list.forEach(function (t) { box.appendChild(tableBlock(t, many)); });
     $('data-empty').hidden = list.length > 0;
     $('data-text').hidden = !list.length;
     $('data-how').hidden = !list.length;
-    $('grid-site').hidden = !list.length;
-    $('grid-site').textContent = showStandard ? 'Hide the five columns the site fills' : 'Show the five columns the site fills';
   }
 
-  function dataForm() {
-    $('grid-site').addEventListener('click', function () {
-      showStandard = !showStandard;
-      lastChange = null;
-      drawTables();
-    });
-  }
+  function dataForm() { /* nothing to wire: every button is made with its table */ }
 
   window.DameToolSheet = Object.freeze({
     init: function (context) { c = context; },

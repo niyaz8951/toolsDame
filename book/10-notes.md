@@ -2,6 +2,9 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-11-30 (Data: the words people see)
+- **The Data tab without database words** (F-91W review, item 1). Each column is headed by its name on screen; pressing it opens a small window: name, help line, must be filled in, hidden, its place, and delete for good only for a field the page no longer uses, after its name is typed. Ids, kinds, letters, preview counts, the site's own columns and renaming in the database are off the screen. Chapters touched: Tables, fields and records; Building.
+
 ## 2026-11-30 (Add a tool: the name only)
 - **Add a tool asks for the name only** (F-91W review, item 3). Owner: everyone in the space gets a new tool by default ("A. The whole space"). The id is made from the name (a taken or used one gets -2, -3 ...), the tile shows the first letter in a colour picked from the name, and the tool is open to the space at "contribute". The window had 111 controls; now 3. Look and access are changed later, on the tile and under Access. The tile's window no longer shows the id.
 

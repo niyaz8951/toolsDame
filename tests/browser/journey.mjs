@@ -229,18 +229,18 @@ async function run(width, height, label) {
     await page.check('#imp-existing');
     await page.click('#wz-next');
     note('B2 rename a field', 'where the site sends her', (await page.textContent('#msg')) + ' || tab: ' + (await page.getAttribute('#part-data', 'aria-selected')));
-    await page.waitForSelector('[data-table="selections"] .hub-grid-used');
+    await page.waitForSelector('[data-table="selections"] .hub-grid-head');
     note('B2 rename a field', 'the Data part', await page.textContent('[data-table="selections"]'));
     await shot(page, 'B2-data');
-    await page.click('[data-fields="selections"] summary');
-    note('B2 rename a field', 'one field under Fields', await page.textContent('[data-fields="selections"] [data-field="model"]'));
-    await page.click('[data-fields="selections"] [data-field="model"] button:text-is("Rename in the database")');
-    note('B2 rename a field', 'the rename box', await page.textContent('[data-fields="selections"] [data-field="model"] .hub-rename-form'));
-    await page.fill('[data-fields="selections"] [data-field="model"] .hub-rename-form input', 'Unit model');
-    await page.click('[data-fields="selections"] [data-field="model"] .hub-rename-form button:text-is("Rename")');
+    // Renaming is the name people see: press the column's name, type the new one, Save.
+    await page.click('[data-table="selections"] .hub-grid-head[data-field="model"]');
+    note('B2 rename a field', 'the field window', await page.textContent('#field-win'));
+    await shot(page, 'B2-fields');
+    await page.fill('#field-win label:has-text("Name on screen") input', 'Unit model');
+    await page.click('#field-win button:text-is("Save")');
     await page.waitForSelector('#msg.hub-ok');
     note('B2 rename a field', 'renamed', await page.textContent('#msg'));
-    await shot(page, 'B2-fields');
+    check(/Unit model/.test(await page.textContent('[data-table="selections"] .hub-grid-names')) && !/\bmodel\b/.test(await page.textContent('[data-table="selections"]')), T + 'B2 the Data part shows the new name, and no field id');
     await uma.page.reload();
     f = await sealed(uma.page, '#body tr:has-text("EWAD-390")');
     check(/Unit model/.test((await f.locator('#head th').allTextContents()).join('|')), T + 'B2 after the rename the member still sees the value, under the new name');
@@ -248,32 +248,29 @@ async function run(width, height, label) {
     // B3 remove a field: she wants to stop keeping "selected_on"
     await builder(page, 'selection-log');
     await page.click('#part-data');
-    await page.waitForSelector('[data-table="selections"] .hub-grid-used');
-    const xs = await page.locator('[data-table="selections"] .hub-grid-x').count();
-    note('B3 remove a field', 'what Data offers for a field the page uses', 'retire buttons on used fields: ' + xs + ' || ' + (await page.textContent('#data-how')) + ' || ' + (await page.textContent('[data-table="selections"] .hub-grid-names')));
+    await page.waitForSelector('[data-table="selections"] .hub-grid-head');
+    await page.click('[data-table="selections"] .hub-grid-head[data-field="selected_on"]');
+    const win = await page.textContent('#field-win');
+    note('B3 remove a field', 'what the field window offers for a field the page uses', win);
+    check((await page.locator('#field-win .hub-delete').count()) === 0 && /cannot be deleted\. Tick Hidden/.test(win), T + 'B3 a field the live page uses offers Hidden, not Delete');
     const tryRetire = await page.evaluate(() => window.DameApi.rpc('dame_table_retire_column', { p_space: 'applied', p_tool: 'selection-log', p_table: 'selections', p_column: 'selected_on' }).then(() => 'done', (e) => e.message));
     note('B3 remove a field', 'the database, asked directly', tryRetire);
     check(/live page uses the field/.test(tryRetire), T + 'B3 a field the live page uses cannot be retired');
     // The way that works at once: hide it.
-    await page.click('[data-fields="selections"] summary');
-    await page.check('[data-fields="selections"] [data-field="selected_on"] input[type=checkbox] >> nth=1');
-    await page.click('[data-fields="selections"] button:text-is("Save the fields of selections")');
+    await page.check('#field-win label:has-text("Hidden") input');
+    await page.click('#field-win button:text-is("Save")');
     await page.waitForSelector('#msg.hub-ok');
     note('B3 remove a field', 'hidden instead', await page.textContent('#msg'));
     await uma.page.reload();
     f = await sealed(uma.page, '#form-card:not([hidden])');
     check(!/Selected on/.test((await f.locator('#head th').allTextContents()).join('|')), T + 'B3 hiding takes the field off the member\'s screen at once');
-
-    // B4 change a field's type: capacity_kw from number to text
-    note('B4 change a type', 'what Fields says about the kind', await page.textContent('[data-fields="selections"] [data-field="capacity_kw"]'));
-    note('B4 change a type', 'the whole Fields box, first lines', (await page.textContent('[data-fields="selections"] .hub-more-body')).slice(0, 400));
-    check(/kind of a field .* cannot be changed/.test(await page.textContent('[data-fields="selections"] .hub-more-body')) && /tick Hidden/.test(await page.textContent('#data-how')), T + 'B3/B4 the Data part says what to do with a field that is in use, and that a kind cannot be changed');
+    check(/Hidden/.test(await page.textContent('[data-table="selections"] .hub-grid-names')), T + 'B3 the Data part marks the field Hidden');
 
     // ================================================================ C. Application updates
     // C1 upload an updated page (one more field, declared by the page)
     await builder(page, 'selection-log');
     await page.click('#go-own');
-    await paste(withTables({ project: 'text', unit_model: 'text', capacity_kw: 'number', selected_on: 'date', refrigerant: { choice: ['R32', 'R410A', 'R134a'] }, remarks: 'longtext' }));
+    await paste(withTables({ project: 'text', model: 'text', capacity_kw: 'number', selected_on: 'date', refrigerant: { choice: ['R32', 'R410A', 'R134a'] }, remarks: 'longtext' }));
     note('C1 upload an updated page', 'the check', (await page.textContent('#verdict')) + ' || ' + (await page.textContent('#tables-need')) + ' || window: ' + (await page.locator('.hub-focus').count() ? (await page.textContent('.hub-focus')).slice(0, 500) : '(none)'));
     await shot(page, 'C1-change-plan');
     await page.click('#tables-go');

@@ -29,7 +29,7 @@ Then **Upload**, press **Open the preview** and try it, and press **Make live** 
 ## Improving a tool that is built
 Press **Improve this tool** and say what you want to change.
 - **Keep new information**: name it, say what kind it is and whether it must be filled in. The site shows what it will do. If your tool draws its fields from the site, **Apply** is all: the field is there the next time people open the tool. Otherwise the site gives you the instructions for the AI, and you bring the new page back.
-- **Change a field that is there**: you land on **Data**, where Fields, rename and retire are.
+- **Change a field that is there**: you land on **Data**; press the field's name.
 - **Change how the tool works or looks**: describe it, download the instructions for the AI (your tool's page is inside), and bring the new page back. Until you make it live, people use the tool as it is.
 
 ## The guide inside the page
@@ -55,14 +55,11 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 - Every table has a sharing rule: **team** (everyone with the tool sees all rows), **private** (each person sees only his own), **reference** (everyone reads, only managers change).
 - The preview has its own empty copy of each table, so trying things never touches real rows.
 - **Saved records** (under each table): press **Show the saved records**: they open in a window of their own, as large as the screen. There you see what people saved, sort by a column, open a record, or **Export as CSV**. Each look and export is recorded under your name. Records are changed in the tool itself. A table where each person sees only his own records shows you nothing, unless it was made with "and the managers for reports".
-- **Data** is for looking. Each table is drawn like a sheet: one column per thing that is saved, its kind under its name, and two made-up lines in grey. The saved records are under **Saved records** below it.
-- Nothing is made under Data. Tables and columns come from the tool's page: to keep something new, bring a page that uses it under **Build**.
-- Each column says **Used** or **Not used** by the live page. A field or table the live page does not use can be **retired**: tools stop showing it, what was saved is kept, and **Bring back** restores it. What the live page uses cannot be retired: first make a version live that no longer uses it.
-- **Rename in the database** (on a field's line under Fields) changes the field's real name. Every value stays, and the field keeps answering to its old name, so the tool goes on working. To change only what people read, use **Name on screen** instead. **Give up the old name** once the live page uses the new one.
-- Only what is retired can be **deleted for good**, after typing its name. Then it cannot come back, and an older version that needs it can no longer be made live.
-- Rolling back to an older version brings back by itself the retired fields that version needs.
+- **Data** shows each table like a sheet: one column per thing that is saved, under the name people see, and two made-up lines in grey. The saved records are under **Saved records** below it.
+- **Press a column's name** to change what people see: the name on screen, a line of help, **Must be filled in**, **Hidden**, and its place (**Move left / right**). Press **Save**. People see it the next time they open the tool; no new page is needed. "Must be filled in" is checked by the site itself; a record saved before must be completed when it is next changed.
+- **To stop keeping a field**: tick **Hidden** and it leaves people's screens at once; what was saved is kept. A field the tool's page no longer uses can also be **deleted for good** from the same window, after typing its name.
+- Nothing new is made under Data. To save something new, use **Improve this tool** under Build: the site shows what will be added before it makes anything.
 - A tool that keeps nothing shows no tables and nothing to set up.
-- **Fields** (under each table): change a field's name on screen, add a line of help, move it up or down, tick **Must be filled in** or **Hidden**, change the choices of a list. Press **Save the fields**. People see it the next time they open the tool; no new page is needed. "Must be filled in" is checked by the site itself. A record saved before stays; it must be completed when it is next changed.
 
 ## After it is live
 - **Usage guide**: write the steps people get behind the information button in the tool.
