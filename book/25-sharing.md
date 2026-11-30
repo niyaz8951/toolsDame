@@ -19,7 +19,9 @@ Member | Uses what he was given. Gives nothing on
 | "Open to everyone in the space", and at which level | An admin of that space, on the tool | The same | All members of the space | `tool.changed` |
 | Manager of a tool | An admin of the tool's space | The same | Any approved person | `tool.manager_added`, `tool.manager_removed` |
 | A tool, by name, at a level | A manager of the tool, or an admin of its space | The same | Any approved person | `tool.access_set` with the old and the new level, `tool.access_removed` |
-| A tool, shared with a whole other space, at read or contribute | An admin of the tool's own space, or IT | The same; and an admin of the other space can take the tile out of his space | Everyone in the other space: its admins and members | `tool.shared`, `tool.share_ended` in the tool's space; `tool.shared_in`, `tool.share_ended_in` in the other space |
+| A tool, shared with another space, at read or contribute, for everyone there or for picked people only | A manager of the tool, an admin of its space, or IT | The same; and an admin of the other space can take the tile out of his space | Everyone in the other space, or (picked) its admins and keepers | `tool.shared`, `tool.share_ended` in the tool's space; `tool.shared_in`, `tool.share_ended_in` in the other space |
+| Keeper of a share for picked people | A manager of the tool, an admin of its space, or IT | The same | A member or admin of the other space, at most 10 | `tool.keeper_added`, `tool.keeper_removed`; `..._in` in the other space |
+| A shared tool, to one person of the other space, at most at the level of the share | A keeper: an admin of the other space, or a person named keeper there. Also whoever looks after the tool | The same | A member or admin of that same other space | `tool.share_person_set`, `tool.share_person_removed`; `..._in` in the other space |
 
 Nobody gives a right to himself. An IT admin needs none: he acts as admin of every space (see Access).
 
@@ -49,9 +51,11 @@ For every single request the database takes the highest of: manager or space adm
 
 **One person from Marketing needs one Finance tool.** The tool's manager adds him by name at "read". He sees the Finance tile on his hub with that one tool in it. He is not a member of Finance and gets nothing else. Finance's admin did not have to agree; it is in Finance's audit.
 
-**The Factory needs the planner that Sales built.** The Sales admin opens the planner's tile on his admin page, "Share with another space", picks Factory and "read" or "contribute". The planner's tile now also shows in the Factory space, marked "Shared by Sales". Everyone in the Factory works on the same rows as Sales: one tool, one database, nothing copied. The Factory cannot upload a version, change a table or give the tool to others. Either admin can end it; nothing is deleted. The rows count in Sales's quota.
+**The Factory needs the planner that Sales built.** The Sales admin (on the planner's tile, "Share with another space") or the planner's manager (on the tool's page, Access > Spaces) picks Factory and "read" or "contribute". The planner's tile now also shows in the Factory space, marked "Shared by Sales". Everyone in the Factory works on the same rows as Sales: one tool, one database, nothing copied. The Factory cannot upload a version, change a table or give the tool to others. Either admin can end it; nothing is deleted. The rows count in Sales's quota.
 
-**Can a department take another department's tool?** No. Only the tool's own space (or IT) shares it. The other side can only remove the tile from its own space. A share never goes above "contribute": changing other people's rows and deleting stay with the people the owning department named.
+**Only part of the Factory should get it, and the Factory should say who.** Sales shares it "only for people picked by their side". Nobody in the Factory has it by being a member. The Factory's admins press "Who has it" on the tile and give it to their people, each at read or contribute, never above what Sales set. Sales can name more Factory people as **keepers** to do the same. A keeper hands the tool out in his own space and nothing else: he cannot open the tool's admin page, change it, or see more of its records than his level gives. If Sales lowers the share to "read", everyone in the Factory is at "read" at once, whatever a keeper gave.
+
+**Can a department take another department's tool?** No. Only the people who look after the tool (its managers, its space's admins, IT) share it. The other side can only remove the tile from its own space. A share never goes above "contribute": changing other people's rows and deleting stay with the people the owning department named.
 
 **A person moves from Finance to Marketing.** Two steps, both needed: Finance's admin removes him as member (the "open to the space" tools go at once), **and** the managers of tools he was given by name take those away. Removing a member does not remove named access. IT's person window lists everything he can still open.
 
@@ -86,7 +90,7 @@ For every single request the database takes the highest of: manager or space adm
 - **No regular review**: nothing asks an admin every quarter to confirm his list.
 - **Removing a member leaves his named access**, as said above.
 - **A manager may share outside his department** without the space admin. Every grant is audited; a rule that forbids it is one check.
-- **A share is for the whole other space**, not for a group inside it. A few people of another department are given the tool by name instead.
+- **A keeper is trusted with his own department's list**: he sees the names and emails of its active members to pick from. He is named by the tool's side, not by his own admin; his admin sees it in the space's audit and can take the tile out.
 - **No request button**: a person who lacks a tool asks its manager outside the site. *(Ideas with votes are planned for the next phase.)*
 
 ## Why this way

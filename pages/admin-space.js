@@ -54,7 +54,7 @@
 
   var tools = [];
   var others = [];        // the other spaces, to share a tool with
-  var SHARE = { read: 'can read', contribute: 'can read and add rows' };
+  var SHARE = { read: 'can read', contribute: 'can read and add records' };
   var newIcon = null;     // the icon chooser of "Add a tool"
   var spaceIcon = null;   // the icon chooser of the space's own tile
   var win = null;   // the open tool window, or null
@@ -183,77 +183,21 @@
   }
 
   // Sharing: the tool's tile also shows in another space. One tool, one database.
+  // The same part is on the tool's own admin page, under Access (pages/shares.js).
   function drawShares(body, t) {
-    var shares = t.shares || [];
     body.appendChild(ui.el('p', 'hub-sub', 'Share with another space'));
-    body.appendChild(ui.el('p', 'dame-hint', 'The tile of ' + t.name + ' also shows in the other space. Everyone in that space uses the same tool and the same rows as here. They cannot change the tool, its tables or who has it. Rows they add count in this space\'s quota.'));
-    var list = ui.el('ul', 'hub-list');
-    list.id = 'share-list';
-    if (!shares.length) { list.appendChild(ui.el('li', 'dame-muted', 'Not shared. Only this space has it.')); }
-    shares.forEach(function (h) {
-      var li = ui.el('li', 'hub-person');
-      li.setAttribute('data-share', h.space);
-      var who = ui.el('span', 'hub-grow', h.name + (h.active === false ? ' (switched off)' : ''));
-      who.appendChild(ui.el('span', null, 'Everyone there ' + (SHARE[h.level] || h.level)));
-      li.appendChild(who);
-      var other = h.level === 'read' ? 'contribute' : 'read';
-      var change = ui.el('button', 'dame-btn hub-small', other === 'read' ? 'Make it read only' : 'Let them add rows');
-      change.type = 'button';
-      change.addEventListener('click', function () {
-        inTool('dame_tool_share_set', { p_space: space, p_tool: t.id, p_with: h.space, p_level: other },
-          'Everyone in ' + h.name + ' now ' + SHARE[other] + ' in ' + t.name + '.');
-      });
-      li.appendChild(change);
-      li.appendChild(ui.confirmButton('End share', '', function () {
-        inTool('dame_tool_share_end', { p_space: space, p_tool: t.id, p_with: h.space },
-          t.name + ' is no longer shown in ' + h.name + '. Nothing was deleted.');
-      }));
-      list.appendChild(li);
+    var box = ui.el('div');
+    box.id = 'spaces-box';
+    body.appendChild(box);
+    window.DameShares.owner({
+      box: box, space: space, tool: t, others: others, run: inTool,
+      msg: function () { return win.msg; },
+      reload: async function (said) {
+        var w = win;
+        await load();
+        if (said && win === w) { ui.say(w.msg, said, 'ok'); w.msg.scrollIntoView({ block: 'nearest' }); }
+      }
     });
-    body.appendChild(list);
-
-    var taken = {};
-    shares.forEach(function (h) { taken[h.space] = true; });
-    var free = others.filter(function (o) { return !taken[o.id]; });
-    if (!free.length) {
-      body.appendChild(ui.el('p', 'dame-hint', others.length ? 'It is shared with every other space.' : 'There is no other space yet. IT creates spaces.'));
-      return;
-    }
-    var form = ui.el('form', 'hub-edit');
-    form.method = 'post';
-    form.noValidate = true;
-    form.id = 'share-form';
-    var pickSpace = ui.el('select', 'dame-input');
-    pickSpace.id = 'share-space';
-    var first = ui.el('option', null, 'Choose a space');
-    first.value = '';
-    pickSpace.appendChild(first);
-    free.forEach(function (o) {
-      var op = ui.el('option', null, o.name);
-      op.value = o.id;
-      pickSpace.appendChild(op);
-    });
-    var pickLevel = ui.el('select', 'dame-input');
-    pickLevel.id = 'share-level';
-    [['read', 'Read: they see the rows'], ['contribute', 'Contribute: they also add rows and change their own']].forEach(function (l) {
-      var op = ui.el('option', null, l[1]);
-      op.value = l[0];
-      pickLevel.appendChild(op);
-    });
-    form.appendChild(field('Show this tool in', pickSpace));
-    form.appendChild(field('What everyone in that space may do', pickLevel));
-    var go = ui.el('button', 'dame-btn hub-small', 'Share');
-    go.type = 'submit';
-    go.id = 'share-go';
-    form.appendChild(go);
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      if (!pickSpace.value) { ui.say(win.msg, 'Choose the space to share with first.', 'warn'); return; }
-      var name = pickSpace.options[pickSpace.selectedIndex].textContent;
-      inTool('dame_tool_share_set', { p_space: space, p_tool: t.id, p_with: pickSpace.value, p_level: pickLevel.value },
-        t.name + ' now also shows in ' + name + '. Everyone there ' + SHARE[pickLevel.value] + '.');
-    });
-    body.appendChild(form);
   }
 
   // Tools of other spaces shown in this one: the admin here can only take the tile out.
@@ -263,8 +207,20 @@
       var li = ui.el('li', 'hub-person');
       li.setAttribute('data-shared-in', t.space + '/' + t.id);
       var who = ui.el('span', 'hub-grow', t.name + (t.active === false ? ' (switched off)' : ''));
-      who.appendChild(ui.el('span', null, 'From ' + t.space_name + '. Everyone here ' + (SHARE[t.level] || t.level) + '.'));
+      var picked = t.mode === 'picked';
+      who.appendChild(ui.el('span', null, 'From ' + t.space_name + '. ' + (picked
+        ? 'Only the people you pick have it; each ' + (SHARE[t.level] || t.level) + ' at most.'
+        : 'Everyone here ' + (SHARE[t.level] || t.level) + '.')));
       li.appendChild(who);
+      if (picked) {
+        var pick = ui.el('button', 'dame-btn hub-small', 'Who has it');
+        pick.type = 'button';
+        pick.setAttribute('data-keep', t.space + '/' + t.id);
+        pick.addEventListener('click', function () {
+          window.DameShares.keeper({ space: t.space, tool: t.id, 'with': space, back: pick });
+        });
+        li.appendChild(pick);
+      }
       li.appendChild(ui.confirmButton('Take out of this space', '', function () {
         act('dame_tool_share_end', { p_space: t.space, p_tool: t.id, p_with: space },
           t.name + ' is no longer shown in this space. The tool itself is untouched.');

@@ -56,13 +56,17 @@ Known limits, said plainly:
 - Gaps ranked for the demo: `IT-REVIEW.md`.
 
 ## A tool shared with a second space
-- The one way a tool crosses spaces. The tool stays in its own space: one address, one schema, one set of versions. A share is one row in `core.tool_shares` (tool, other space, level).
+- The one way a tool crosses spaces. The tool stays in its own space: one address, one schema, one set of versions. A share is one row in `core.tool_shares` (tool, other space, level, and who of that space gets it: everyone, or picked people only).
 - Who gets in through a share: the admins and members of the other space, at the level of the share, **read or contribute only**. The level is taken for every request by the same function as every other right (`core.named_tool_level`, through `core.share_rank`); there is no second path to the data.
-- Only whoever may act as admin of the tool's own space (its admins, IT) starts a share or changes its level. Nobody can pull another space's tool into his own. An admin of the other space can only end the share for his space.
+- Only whoever looks after the tool (its managers, the admins of its space, IT) starts a share, changes it or names its keepers (2026-11-30; before, a manager could not). A manager could already give the tool to any person by name, so this adds no reach he did not have. Nobody can pull another space's tool into his own. An admin of the other space can end the share for his space.
+- **A share for picked people only** (2026-11-30). Nobody in the other space gets the tool by being a member. Its **keepers** pick the people: the admins of that space always, and the people of that space the tool's side names (`core.share_keepers`, at most 10). A keeper can do one thing: give the tool to a person **of his own space**, at read or contribute, **never above the level of the share**, and take it away (`dame_share_person_set`, rows in `core.share_people`). The ceiling is applied twice: when he picks, and again on every request (`core.share_rank` takes the lower of the two levels), so lowering the share lowers everyone at once.
+- A keeper is not a manager. He cannot open the tool's admin page, upload, see the preview, change fields or settings, see or export other people's private records, give access on the tool itself, name keepers or change the share. Tested call by call (`tests/sql/shares_test.sql`, part 9b).
+- What a keeper sees that a plain member does not: the names and emails of the active members of **his own** space, to pick from (`dame_share_get`). The tool's side gets the keepers and the picked people of its share, never the member list of the other space.
+- A person taken out of the other space loses his pick and his keeper role with it. Opening a share to everyone clears its keepers and picks; ending it removes them. No record is deleted by any of this.
 - A share never gives: managing the tool, uploading, the preview, tables, the access list, the audit of the tool's space, changing or deleting other people's rows, private rows of others, reference tables.
 - It stops at once when the share is ended, the person leaves the other space, or the tool, its space or the other space is switched off.
 - Deleting the tool or the other space removes the share. Ending a share deletes no row.
-- Each start, change and end is in the audit of both spaces.
+- Each start, change and end, each keeper named or taken away and each person picked or taken out is in the audit of both spaces.
 - Relay (work passed between teams) was taken out on 2026-11-29 and is not part of what IT reviews now; its old lines stay in the audit.
 
 ## The saved records for managers (2026-11-30)

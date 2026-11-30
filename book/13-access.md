@@ -19,7 +19,7 @@ This is `core.tool_level(person, space, tool)`, in this order:
 1. The person is not approved, or the tool does not exist: **no level**.
 2. He is admin of the space, or manager of the tool: **approve**. This holds even when the space or the tool is switched off, so they can repair it.
 3. The space or the tool is switched off: **no level** for everyone else.
-4. Otherwise the highest of: his own entry in `core.tool_access`; if the tool is "open to the space" and he is a member, the tool's open level; and, if the tool is shared with another space where he is admin or member, the level of that share (`core.tool_shares`, read or contribute; that other space must be switched on).
+4. Otherwise the highest of: his own entry in `core.tool_access`; if the tool is "open to the space" and he is a member, the tool's open level; and, if the tool is shared with another space where he is admin or member, what that share gives him (`core.tool_shares`, read or contribute; that other space must be switched on). A share for everyone gives its level to all of them. A share for picked people gives its level to that space's admins and keepers, and to a picked person the level he was picked at, cut to the level of the share (`core.share_people`).
 
 `core.has_tool(person, space, tool, level)` answers yes when that result is at least the level asked.
 

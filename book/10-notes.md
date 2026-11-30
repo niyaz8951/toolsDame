@@ -2,6 +2,9 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-11-30 (sharing with picked people)
+- **A share for picked people, with keepers.** Owner: the tool's admin should decide who in the other space hands the tool out there, "but can never change the tool itself". A share is now for everyone in the other space or for picked people only. With the second, that space's admins (and up to 10 keepers named by the tool's side) press "Who has it" and give the tool to their own people, up to the level of the share. A tool's manager may share. Chapters touched: Structure, Access, Who can give what to whom, Status. Database: `db/upgrade-8-keepers.sql`.
+
 ## 2026-11-29
 - **Back to the basics: Relay is parked, a tool can be shared.** Owner: planning Relay before the site is approved was too much; keep the site basic until IT approves, more comes later. Spaces and tiles are enough for now, as any team can already make its own tool live. Taken out: the Relay page, My work and the chain on the hub, tools on the chain. Kept whole on the branch `relay-parked`. New instead: **one tile in two spaces with the same data**. The admin of the tool's space (or IT) shares it with another space at "read" or "contribute"; the other space's admin can only take the tile out. See "How the site is organised" and "Who can give what to whom".
 

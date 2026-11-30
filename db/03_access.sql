@@ -244,16 +244,53 @@ end $$;
 -- 4. Tools: the level of a person on a tool
 -- ---------------------------------------------------------------------------
 
--- The level a person has on a tool through the spaces it is shared with: he is
--- admin or member of such a space and that space is on. 0 = none.
+-- ACCESS-SHARES-BEGIN
+-- Does this person belong to this space, as member or as named admin?
+create function core.in_space(p_uid uuid, p_space text) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (select 1 from core.space_members m where m.space = p_space and m.user_id = p_uid)
+      or exists (select 1 from core.space_admins a where a.space = p_space and a.user_id = p_uid);
+$$;
+
+-- Is this person a keeper of this share? Only a share of the kind "picked"
+-- has keepers: whoever may act as admin of the other space, and the people of
+-- that space named as keeper by the tool's own side.
+create function core.is_share_keeper(p_uid uuid, p_space text, p_tool text, p_with text) returns boolean
+language sql stable set search_path = '' as $$
+  select exists (
+    select 1 from core.tool_shares h
+     where h.space = p_space and h.tool = p_tool and h.with_space = p_with and h.mode = 'picked'
+       and (core.can_admin_space(p_uid, p_with)
+            or (core.in_space(p_uid, p_with)
+                and exists (select 1 from core.share_keepers k
+                             where k.space = h.space and k.tool = h.tool and k.with_space = h.with_space
+                               and k.user_id = p_uid))));
+$$;
+
+-- The level a person has on a tool through the spaces it is shared with. He
+-- must belong to such a space and that space must be on. A share for
+-- everyone gives its level to all of them. A share of the kind "picked" gives
+-- its level to the admins and keepers of that space, and to a picked person
+-- the level he was picked at, never more than the level of the share. 0 = none.
 create function core.share_rank(p_uid uuid, p_space text, p_tool text) returns integer
 language sql stable set search_path = '' as $$
-  select coalesce(max(core.level_rank(h.level)), 0)
+  select coalesce(max(case
+           when h.mode = 'all'
+                or core.is_space_admin(p_uid, h.with_space)
+                or exists (select 1 from core.share_keepers k
+                            where k.space = h.space and k.tool = h.tool and k.with_space = h.with_space
+                              and k.user_id = p_uid)
+             then core.level_rank(h.level)
+           else coalesce((select case when core.level_rank(x.level) < core.level_rank(h.level)
+                                      then core.level_rank(x.level) else core.level_rank(h.level) end
+                            from core.share_people x
+                           where x.space = h.space and x.tool = h.tool and x.with_space = h.with_space
+                             and x.user_id = p_uid), 0)
+         end), 0)
     from core.tool_shares h join core.spaces w on w.id = h.with_space and w.active
-   where h.space = p_space and h.tool = p_tool
-     and (exists (select 1 from core.space_members m where m.space = h.with_space and m.user_id = p_uid)
-       or exists (select 1 from core.space_admins a where a.space = h.with_space and a.user_id = p_uid));
+   where h.space = p_space and h.tool = p_tool and core.in_space(p_uid, h.with_space);
 $$;
+-- ACCESS-SHARES-END
 
 -- The highest level a user has on a tool by being named, or null: as named
 -- admin of the space, as the tool's manager, by access, as a member of a
@@ -360,3 +397,21 @@ begin
   end if;
   return v_uid;
 end $$;
+
+-- ACCESS-KEEPER-BEGIN
+-- Signed in, approved, and allowed to say who of the other space gets a
+-- shared tool: a keeper of this share, or whoever looks after the tool.
+create function core.require_share_keeper(p_space text, p_tool text, p_with text) returns uuid
+language plpgsql volatile set search_path = '' as $$
+declare
+  v_uid uuid := core.require_user();
+begin
+  if not exists (select 1 from core.tool_shares h
+                  where h.space = p_space and h.tool = p_tool and h.with_space = p_with)
+     or not (core.is_share_keeper(v_uid, p_space, p_tool, p_with)
+             or core.is_tool_manager(v_uid, p_space, p_tool)) then
+    perform core.fail('not_allowed', 'You do not hand out this tool in this space. Ask the space admin.');
+  end if;
+  return v_uid;
+end $$;
+-- ACCESS-KEEPER-END

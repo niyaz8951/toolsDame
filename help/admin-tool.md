@@ -67,5 +67,6 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 ## After it is live
 - **Usage guide**: write the steps people get behind the information button in the tool.
 - **Access**: give or take a level per person: read, contribute (add rows), edit (change anyone's rows), approve (also delete).
+- **Access > Spaces**: give the tool to another space as well. Pick the space, the most its people may do (read or contribute) and who gets it: everyone there, or only people picked by their side. With "picked", the admins of that space choose the people; under **Keepers and people** you can name more people of that space to do it, and **See who was picked** shows the list. A keeper hands the tool out in his own space and nothing else: he cannot open this page. **End share** takes the tile away there; no record is deleted.
 - **Versions**: every upload is kept. Roll back brings an older one back at once.
 - **Audit**: who did what on this tool.

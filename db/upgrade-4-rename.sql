@@ -582,8 +582,8 @@ commit;
 select * from core.security_check();
 
 -- Says yes only after db/upgrade-5-savecheck.sql has run as well.
-select case when t.fingerprint = 'f1386e32203667e0f467aaf828156571' then 'yes' else 'no' end as final_version,
-       t.fingerprint, 'f1386e32203667e0f467aaf828156571' as expected, t.parts
+select case when t.fingerprint = '02ef8fdd3164c6c35fb4ae8514515dec' then 'yes' else 'no' end as final_version,
+       t.fingerprint, '02ef8fdd3164c6c35fb4ae8514515dec' as expected, t.parts
   from (select pg_catalog.md5(pg_catalog.string_agg(x, '|' order by x)) as fingerprint, pg_catalog.count(*) as parts
           from (select 'f ' || n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as x
                   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

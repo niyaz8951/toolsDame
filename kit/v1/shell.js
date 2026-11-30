@@ -746,7 +746,9 @@
     'data.viewed': 'looked at the saved records', 'data.exported': 'exported the saved records', 'table.managers_see_set': 'set whether managers see private records',
     'tool.help_set': 'wrote the usage guide', 'user.created': 'made an account', 'user.password_chosen': 'chose his own password', 'user.password_changed': 'changed his password', 'user.password_reset': 'reset the password of',
     'user.details_changed': 'changed his work details', 'user.details_set': 'corrected the account of', 'user.status_changed': 'let in', 'user.added': 'added a person', 'user.add_removed': 'took an added person back', 'version.uploaded': 'uploaded a version', 'version.made_live': 'made a version live', 'version.rolled_back': 'rolled back',
-    'tool.shared': 'shared the tool with', 'tool.shared_in': 'a tool was shared with this space:', 'tool.share_ended': 'ended the share with', 'tool.share_ended_in': 'a shared tool left this space:', 'site.upgraded': 'upgraded the database',
+    'tool.shared': 'shared the tool with', 'tool.shared_in': 'a tool was shared with this space:', 'tool.share_ended': 'ended the share with', 'tool.share_ended_in': 'a shared tool left this space:',
+    'tool.keeper_added': 'named a keeper in another space', 'tool.keeper_removed': 'took a keeper away', 'tool.keeper_added_in': 'a keeper was named here for', 'tool.keeper_removed_in': 'a keeper was taken away here for',
+    'tool.share_person_set': 'a keeper gave the shared tool to', 'tool.share_person_removed': 'a keeper took the shared tool from', 'tool.share_person_set_in': 'gave a shared tool to a person here:', 'tool.share_person_removed_in': 'took a shared tool from a person here:', 'site.upgraded': 'upgraded the database',
     // Relay was taken out on 2026-11-29; its old lines stay in the audit and keep their wording.
     'relay.started': 'started in Relay', 'relay.picked': 'picked up in Relay', 'relay.released': 'put back in Relay',
     'relay.taken_over': 'took over in Relay', 'relay.passed': 'passed on in Relay', 'relay.answered': 'answered back in Relay',

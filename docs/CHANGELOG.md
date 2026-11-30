@@ -2,6 +2,20 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - A share for picked people, with keepers in the other space
+New (owner: "ability to share a tool across spaces ... the tool admin decides who would be tool admin in that space and then he can give access to users in his space"; settled as: he hands the tool out and sets levels, and can never change the tool).
+- **Access > Spaces on the tool's page.** The spaces the tool is shared with, and "Share with a space": the space, the most its people may do (read or contribute), and who gets it: everyone there, or only people picked by their side. The same part stays on the tool's tile of the space admin page.
+- **A tool's manager may share** his tool, change a share and end it. Before: only the space admin and IT.
+- **Picked people only.** Nobody in the other space gets the tool by being a member. Its admins pick; the tool's side can name up to 10 more people of that space as keepers ("Keepers and people"). "See who was picked" shows the list and lets the tool's side take a person out.
+- **"Who has it"**: a button under the shared tile in the other space, for its admins and keepers (also on that space's admin page, under "Tools of other spaces shown here"). Give the tool to a colleague at read or contribute, change the level, take it away. Only people of that space; never above the level of the share.
+- **What a keeper cannot do:** open the tool's admin page, upload, change fields or settings, see or export all records, give access on the tool itself, name keepers, change the share. Lowering the share lowers every picked person at once.
+- Clean ends: a person taken out of the space loses pick and keeper role; "Open to everyone there" clears keepers and picks; "End share" removes them. No record is deleted.
+- Every step is in the audit of both spaces.
+- Database: `core.tool_shares.mode`, new tables `core.share_keepers` and `core.share_people`; new `dame_share_keeper_set`, `dame_share_get`, `dame_share_person_set`, `core.in_space`, `core.is_share_keeper`, `core.require_share_keeper`; changed `dame_tool_share_set` (a fifth value), `dame_tool_share_end`, `dame_space_get`, `dame_space_admin_get`, `dame_tool_admin_get`, `dame_space_member_remove`, `core.share_rank`. 20 tables, 156 functions. New fingerprint.
+- New page script `pages/shares.js` (the share part of both admin pages and the "Who has it" window).
+- Tests: `tests/sql/shares_test.sql` now 208 cases (1,859 in twenty-one files, twice); `tests/browser/shares.mjs` walks the whole path at desktop and 390 px. The upgrade was run twice on a database built from the delivery before, with a share in it: the share stays "everyone", functions, rights and tables are the same as a new install, every test passes.
+- **Owner:** paste `db/upgrade-8-keepers.sql` (after the seven before it; security check no rows, last result `yes`), then `tests/sql/shares_test.sql` ("208 passed, 0 failed"). Until then sharing for everyone works as before and choosing "picked" says that the file is missing.
+
 ## 2026-11-30 - Health at a glance, for IT and per space
 New (owner, 2026-11-27 and 2026-11-30: "yes make it live").
 - **IT admin page, first part "Health"**: one verdict ("All is well" / "n things need a look" / "Something stops people from working"), six numbers (people and how many signed in this week, spaces, tools live, records saved, the security check, changes this week with go-lives and exports), then "To look at" and "Good to know", each line in words with an Open button to the place, then every space in one table with its state.

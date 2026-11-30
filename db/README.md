@@ -12,7 +12,7 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `02_tables.sql` | All 18 tables of `core` in their final form, indexes, triggers, the six default settings; row security on and forced on every table, no policies, no rights |
 | `03_access.sql` | The audit and the `core.require_*` checks (who is calling; space and tool roles; a person's level on a tool). `core.can_admin_space` is the one place that says an IT admin acts as admin of every space; `core.share_rank` is the one place a shared tool gives a level |
 | `04_people.sql` | Sign-in, access requests, accounts, temporary passwords, the IT admin's People, site settings, the whole audit |
-| `05_spaces_tools.sql` | Spaces and tools: create, change, on/off, delete with cleanup; admins, members, managers, access; a tool shared with a second space; usage guide; finding people; audit of a space or tool; shortcuts |
+| `05_spaces_tools.sql` | Spaces and tools: create, change, on/off, delete with cleanup; admins, members, managers, access; a tool shared with a second space, for everyone there or for people its keepers pick; usage guide; finding people; audit of a space or tool; shortcuts |
 | `06_releases.sql` | Versions of a tool (upload with what the page uses, seal, preview, make live, roll back: each brings back retired fields the version needs), the private file bucket `tools` and its two policies, opening a tool |
 | `07_data.sql` | The table maker, renaming a column (the old name still answers), retiring and bringing back fields and tables, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
 | `08_health.sql` | Health at a glance: the whole site for IT, a space for its admins. Counts and states only; reads, never writes |
@@ -24,9 +24,10 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `upgrade-4-rename.sql` | For the live database only, delivery of 2026-11-30 (R4): renaming a column, old names answered. Run after the third; can be run twice |
 | `upgrade-5-savecheck.sql` | For the live database only, delivery of 2026-11-30 (R6): a save on a record someone changed meanwhile is refused. Run after the fourth; can be run twice |
 | `upgrade-6-records.sql` | For the live database only, delivery of 2026-11-30: the saved records for a tool's managers (`dame_data_rows`), their export, and "managers see" for a private table. Run after the fifth; can be run twice |
-| `upgrade-7-health.sql` | For the live database only, delivery of 2026-11-30: health at a glance (`dame_health_site`, `dame_health_space`) and two reworded refusals. Run after the sixth; can be run twice; only after it `check.sql` says yes |
+| `upgrade-7-health.sql` | For the live database only, delivery of 2026-11-30: health at a glance (`dame_health_site`, `dame_health_space`) and two reworded refusals. Run after the sixth; can be run twice |
+| `upgrade-8-keepers.sql` | For the live database only, delivery of 2026-11-30: a share for picked people only, keepers in the other space, a tool's manager may share. Run after the seventh; can be run twice; only after it `check.sql` says yes |
 
-In numbers: 18 tables, 150 functions (88 `dame_*` functions, the API; 62 `core.*` helpers), 2 storage policies, 6 settings.
+In numbers: 20 tables, 156 functions (91 `dame_*` functions, the API; 65 `core.*` helpers), 2 storage policies, 6 settings.
 
 ## How to run
 

@@ -284,3 +284,15 @@
 - **Numbers from the database, words from the page.** `dame_health_site` (IT only) and `dame_health_space` (admins of that space, and IT) give counts and states; no saved record, no email. They read only and write nothing, also not to the audit.
 - **Not in health, on purpose:** uptime, response times and errors of the servers (the demo has no server of its own; on IT's platform its monitoring does that); how often a tool is opened (not recorded: it would be a log of what each person does); script errors of tools (shown to the tool's manager at the moment, not stored).
 - With this delivery two refusals of the database were reworded ("field" for "column"; "a table comes from the tool's page" for "tables are made under Data"), and the line about roll backs and field settings was added under Versions (open points of `docs/JOURNEY.md`).
+
+## Owner, 2026-11-30 (a share for picked people; keepers)
+- Owner: wants "Spaces" under the people on a tool's Access page; the tool admin, the space admin and IT give the tool to other spaces; "the tool admin decides who would be tool admin in that space and then he can use it like his tool to give access to users in his space". Clarified by the owner: "he can give access to others and can set their permission level but can never change the tool itself".
+- **The person in the other space is a keeper, not a manager.** A manager uploads pages, changes fields and exports all records; two departments with that on one tool breaks it and opens one department's private records to another. A keeper does one thing: hand the tool out in his own space.
+- **Three limits on a keeper, all in the database:** only people of his own space; never above the level the tool's side set (read or contribute; edit and approve stay with the owning department); no call that touches the tool itself. The ceiling is checked when he picks and again on every request.
+- **A share has one of two kinds:** everyone in the other space (as before, and every existing share stays so), or picked people only. Keepers and picks exist only for the second kind; opening a share to everyone clears them, so nothing hidden comes back later.
+- **The other space's admins are keepers without being named** (owner: yes). The share keeps working when a named keeper leaves. Named keepers are optional, at most 10, named by the tool's side only.
+- **A tool's manager may share** (reverses 2026-11-29 "a tool's manager cannot share"). He can already give the tool to any person by name; a share is audited in both spaces and counted in Health.
+- **The tool's side can take a picked person out** and sees keepers and picks; it does not get the member list of the other space. A keeper gets the names and emails of the active members of his own space, to pick from.
+- **One window, "Who has it"**, for the keeper under the tile, for the other space's admin on his admin page, and for the tool's side ("See who was picked"): nobody learns two screens.
+- Not built, on purpose: the other space's admin naming keepers himself; a keeper for a share that is for everyone; levels above contribute through a share; a pick that ends by itself.
+

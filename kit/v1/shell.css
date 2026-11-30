@@ -765,6 +765,11 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 .hub-tile-wrap { position: relative; display: flex; }
 .hub-tile-wrap > .hub-tile { flex: 1; padding-bottom: 62px; }
 .hub-pin { position: absolute; left: 22px; bottom: 16px; min-height: 36px; }
+.hub-keep { position: absolute; right: 22px; bottom: 16px; min-height: 36px; }
+.hub-list > .hub-share-more { padding: 10px 0 14px 14px; border-left: 3px solid var(--dame-accent); margin: 2px 0 10px; }
+.hub-share-more > .hub-sub:first-child { margin-top: 0; }
+.hub-share-more > .dame-btn { margin-top: 10px; }
+.hub-person select.dame-input { padding-right: 30px; }
 .hub-pin[aria-pressed="true"] { border-color: var(--dame-accent); color: var(--dame-accent); font-weight: 600; }
 
 /* The Build page (2026-11-30): one verdict, numbered steps with their button inside, a recap of the answers. */

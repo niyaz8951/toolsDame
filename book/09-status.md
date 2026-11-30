@@ -22,7 +22,8 @@
 | Email domains, sign-ins in the audit | Yes | When `db/check.sql` says yes there |
 | Usage guide, add by email, space colour, new user | Yes | When `db/check.sql` says yes there |
 | My account, password change, reset by IT | Yes | When `db/check.sql` says yes there |
-| A tool shared with a second space | Yes | After `db/upgrade.sql` ran there |
+| A tool shared with a second space | Yes | After `db/upgrade-1-shares.sql` ran there |
+| A share for picked people, with keepers in the other space | Yes | After `db/upgrade-8-keepers.sql` ran there |
 
 ## Parked until IT approves the basics
 - Relay (work passed from team to team along the value chain), My work and the chain on the hub. Built and tested on 2026-11-27, taken out on 2026-11-29 to keep the first version simple. Kept whole in the repository on the branch `relay-parked`.

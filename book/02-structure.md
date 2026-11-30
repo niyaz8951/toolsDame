@@ -24,14 +24,15 @@ A department can share one of its tools with another department. The tile then s
 
 :::chain
 Sales makes the planner | It belongs to Sales: one address, one set of tables
-Sales shares it with the Factory | Its admin picks the space and what its people may do: read, or also add rows
-The Factory sees the tile | Marked "Shared by Sales". Everyone in the Factory uses it
+Sales shares it with the Factory | Whoever looks after the tool picks the space, the most its people may do (read, or also add rows) and who gets it
+The Factory sees the tile | Marked "Shared by Sales". Everyone in the Factory uses it, or only the people the Factory's keepers picked
 Both work on the same rows | One tool, one database. Nothing is copied
 :::
 
 - It is still **one tool in one space**. Three levels stay three levels; the second tile is only a way in.
-- Who shares: an admin of the tool's own space, or IT. Nobody can pull a tool of another space into his own.
-- The other space never manages the tool: no upload, no tables, no access list. Its admin can only take the tile out of his space.
+- Who shares: whoever looks after the tool (its managers, the admins of its space, IT). Nobody can pull a tool of another space into his own.
+- Two kinds of share: for **everyone** in the other space, or for **picked people only**. With the second, the other space's admins (and keepers the tool's side names there) choose who gets it, never above the level of the share.
+- The other space never manages the tool: no upload, no tables, no settings. Its admin can take the tile out of his space; a keeper only hands the tool out to people of his own space.
 - Ending the share deletes nothing. The other space loses the tile at once; the rows it added stay.
 
 ## Four roles

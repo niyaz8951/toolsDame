@@ -171,6 +171,9 @@ create table core.tool_shares (
   tool        text not null,
   with_space  text not null references core.spaces (id),
   level       text not null check (level in ('read', 'contribute')),
+  -- who of the other space gets it: 'all' = everyone in it; 'picked' = only
+  -- the people its keepers pick, each at most at the level above
+  mode        text not null default 'all' check (mode in ('all', 'picked')),
   added_at    timestamptz not null default pg_catalog.now(),
   added_by    uuid not null references core.profiles (id),
   primary key (space, tool, with_space),
@@ -178,6 +181,36 @@ create table core.tool_shares (
   check (with_space <> space)
 );
 create index tool_shares_with on core.tool_shares (with_space);
+
+-- The keepers of a share: people of the other space named by the tool's own
+-- side. A keeper picks who in his space gets the tool. He never changes the
+-- tool. The admins of the other space are keepers without being listed here.
+create table core.share_keepers (
+  space       text not null,
+  tool        text not null,
+  with_space  text not null,
+  user_id     uuid not null references core.profiles (id),
+  added_at    timestamptz not null default pg_catalog.now(),
+  added_by    uuid not null references core.profiles (id),
+  primary key (space, tool, with_space, user_id),
+  foreign key (space, tool, with_space) references core.tool_shares (space, tool, with_space) on delete cascade
+);
+create index share_keepers_user on core.share_keepers (user_id);
+
+-- The people a keeper picked, with their level: never above the level of the
+-- share. Ending the share takes them with it.
+create table core.share_people (
+  space       text not null,
+  tool        text not null,
+  with_space  text not null,
+  user_id     uuid not null references core.profiles (id),
+  level       text not null check (level in ('read', 'contribute')),
+  added_at    timestamptz not null default pg_catalog.now(),
+  added_by    uuid not null references core.profiles (id),
+  primary key (space, tool, with_space, user_id),
+  foreign key (space, tool, with_space) references core.tool_shares (space, tool, with_space) on delete cascade
+);
+create index share_people_user on core.share_people (user_id);
 
 -- ---------------------------------------------------------------------------
 -- 4. Releases and tables of a tool

@@ -15,6 +15,7 @@
   var LEVEL = { read: 'You can read', contribute: 'You can add', edit: 'You can edit', approve: 'You can approve' };
 
   var pinned = {};   // '<space>/<tool>' -> true: the person's shortcuts
+  var here = '';     // the space this page shows
 
   function $(id) { return document.getElementById(id); }
 
@@ -55,6 +56,17 @@
     show();
     wrap.appendChild(a);
     wrap.appendChild(pin);
+    // A keeper of a shared tool picks who in this space gets it. Nothing else: the tool is not his.
+    if (shared && t.keeper && here) {
+      var keep = ui.el('button', 'dame-btn hub-small hub-keep', 'Who has it');
+      keep.type = 'button';
+      keep.setAttribute('data-keep', key);
+      keep.title = 'Choose who in this space gets this tool';
+      keep.addEventListener('click', function () {
+        window.DameShares.keeper({ space: space, tool: t.id, 'with': here, back: keep });
+      });
+      wrap.appendChild(keep);
+    }
     return wrap;
   }
 
@@ -72,6 +84,7 @@
       return;
     }
     var space = await asked;
+    here = space.id;
     document.title = space.name + ' - DAME';
     $('title').textContent = space.name;
     $('text').textContent = space.description;

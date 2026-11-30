@@ -118,7 +118,7 @@ async function run(width, height, label) {
     check(await bea.locator('#shared-in-block').isHidden(), T + 'nothing is shown in Sales from other spaces yet');
     await bea.click('#tools [data-tool="planner"]');
     await bea.waitForSelector('#share-form');
-    check(/Not shared/.test(await bea.textContent('#share-list')) && /same rows/.test(await bea.textContent('#tool-win')), T + 'the tool window has "Share with another space" and says what sharing means');
+    check(/Not shared/.test(await bea.textContent('#share-list')) && /same records/.test(await bea.textContent('#tool-win')), T + 'the tool window has "Share with another space" and says what sharing means');
     const options = await bea.locator('#share-space option').allTextContents();
     check(options.join('|') === 'Choose a space|Factory|Finance', T + 'the list offers the other spaces, not Sales itself (' + options.join('|') + ')');
     await bea.click('#share-go');
@@ -158,17 +158,18 @@ async function run(width, height, label) {
     await open(bea, 'admin/space.html?space=sales', '#tools [data-tool="planner"]');
     await bea.click('#tools [data-tool="planner"]');
     await bea.waitForSelector('#share-list [data-share="factory"]');
-    await bea.click('#share-list [data-share="factory"] button:has-text("Let them add rows")');
+    await bea.click('#share-list [data-share="factory"] button:has-text("Let them add records")');
     await bea.waitForSelector('#share-list [data-share="factory"] button:has-text("Make it read only")');
-    check(/can read and add rows/.test(await bea.textContent('#share-list')), T + 'the admin lets Factory add rows');
+    check(/can read and add records/.test(await bea.textContent('#share-list')), T + 'the admin lets Factory add rows');
     await bea.click('#tool-win-close');
     check((await add(eve, 'from Factory')) === 'ALLOWED' && (await rows(cal)) === 'from Factory,from Sales' && (await rows(eve)) === 'from Factory,from Sales', T + 'a row added in Factory is seen in Sales: one tool, one database');
 
     // ------------------------------------------------ what the other admin can and cannot do
     const dan = await person('dan@work.test');
     check((await call(dan, 'dame_tool_admin_get', { p_space: 'sales', p_tool: 'planner' })) === 'not_allowed' && (await call(dan, 'dame_tool_share_set', { p_space: 'sales', p_tool: 'planner', p_with: 'finance', p_level: 'read' })) === 'not_allowed' && (await call(dan, 'dame_tool_share_set', { p_space: 'sales', p_tool: 'private-tool', p_with: 'factory', p_level: 'read' })) === 'not_allowed', T + 'the Factory admin cannot manage the tool, share it on, or pull another Sales tool in');
-    await open(bea, 'admin/tool.html?space=sales&tool=planner', '#shared-text:not([hidden])');
-    check(/Also shown in: Factory \(everyone there can read and add rows\)/.test(await bea.textContent('#shared-text')), T + 'the tool\'s admin page says who else works on the same rows');
+    await open(bea, 'admin/tool.html?space=sales&tool=planner', '#spaces-box');
+    await bea.waitForSelector('#share-list [data-share="factory"]');
+    check(/Factory/.test(await text(bea, '#share-list')) && /Everyone there can read and add records/.test(await bea.textContent('#share-list')), T + 'the tool\'s admin page lists the spaces it is shared with, under Access');
     await open(dan, 'admin/space.html?space=factory', '#shared-in [data-shared-in="sales/planner"]');
     check(/From Sales/.test(await dan.textContent('#shared-in')) && (await dan.locator('#shared-in img').count()) === 0, T + 'the Factory admin sees which tools of other spaces show in his space');
     check(await fits(dan), T + 'the admin page with a shared-in tool fits the screen');
@@ -202,6 +203,90 @@ async function run(width, height, label) {
     await bea.click('#tool-win-close');
     const audit = (await mock.sql("select string_agg(distinct action, ',' order by action) as a from core.audit where action like 'tool.share%'")).rows[0].a;
     check(audit === 'tool.share_ended,tool.share_ended_in,tool.shared,tool.shared_in', T + 'every step is in the audit of both spaces (' + audit + ')');
+
+    // ------------------------------------------------ picked people only, and keepers
+    const halId = await mock.addUser('hal@work.test', 'Hal Planner Manager', PW);
+    const gilId = await mock.addUser('gil@work.test', 'Gil Factory', PW);
+    await mock.sql("insert into core.tool_managers (space, tool, user_id, added_by) values ('sales', 'planner', '" + halId + "', '" + adaId + "')");
+    await mock.sql("insert into core.space_members (space, user_id, added_by) values ('factory', '" + gilId + "', '" + adaId + "')");
+    const hal = await person('hal@work.test');
+    await open(hal, 'admin/tool.html?space=sales&tool=planner', '#spaces-box');
+    await hal.waitForSelector('#share-form');
+    check(/Not shared/.test(await text(hal, '#share-list')) && (await hal.locator('#share-space option').allTextContents()).join('|') === 'Choose a space|Factory|Finance', T + 'a manager who is not space admin finds "Spaces" under Access, with the other spaces to pick');
+    await hal.selectOption('#share-space', 'factory');
+    await hal.selectOption('#share-level', 'contribute');
+    await hal.selectOption('#share-who', 'picked');
+    await hal.click('#share-go');
+    await hal.waitForSelector('#share-list [data-share-more="factory"]');
+    check(/Only people picked by their side/.test(await hal.textContent('#share-list [data-share="factory"]')) && /0 picked/.test(await hal.textContent('#share-list [data-share="factory"]')) && /No keeper named/.test(await hal.textContent('[data-share-more="factory"]')), T + 'the manager shares it for picked people only; the keepers part opens');
+    const gil = await person('gil@work.test');
+    check((await rows(eve)) === 'not_allowed' && (await rows(gil)) === 'not_allowed' && (await rows(dan)) === 'from Factory,from Finance,from Sales', T + 'nobody picked: Factory members have nothing, the Factory admin has the tool');
+    // a person of another space cannot be keeper; a Factory member can
+    await hal.fill('[data-share-more="factory"] input[type=search]', 'Fin Finance');
+    await hal.click('[data-share-more="factory"] .hub-picker button:has-text("Find")');
+    await hal.click('[data-share-more="factory"] .hub-picker button:has-text("Name as keeper")');
+    await hal.waitForSelector('#msg.hub-warn, #msg.hub-bad, #msg.hub-err, #msg:not([hidden]):has-text("not in that space")');
+    check(/not in that space/.test(await hal.textContent('#msg')), T + 'a person of another space cannot be named keeper, in words');
+    await hal.fill('[data-share-more="factory"] input[type=search]', 'Eve Factory');
+    await hal.click('[data-share-more="factory"] .hub-picker button:has-text("Find")');
+    await hal.click('[data-share-more="factory"] .hub-picker button:has-text("Name as keeper")');
+    await hal.waitForSelector('[data-share-more="factory"] .hub-person:has-text("Eve Factory")');
+    check(/hands out/.test(await hal.textContent('#msg')), T + 'the manager names a Factory member as keeper');
+    check(await fits(hal), T + 'the Access part with Spaces fits the screen');
+    await shot(hal, '5-access-spaces');
+
+    // the keeper, in her own space
+    await space(eve, 'factory');
+    await eve.waitForSelector('#tools [data-keep="sales/planner"]');
+    check(/You can add/.test(await eve.textContent('#tools')), T + 'the keeper sees the tile with a "Who has it" button');
+    await space(gil, 'factory');
+    check((await gil.locator('#tools [data-pin="sales/planner"]').count()) === 0, T + 'a member who is not picked sees no tile');
+    await eve.click('#tools [data-keep="sales/planner"]');
+    await eve.waitForSelector('#keep-members .hub-person');
+    check(/belongs to the space Sales/.test(await eve.textContent('#keep-win')) && /cannot change the tool/.test(await eve.textContent('#keep-win')) && /Nobody is picked yet/.test(await eve.textContent('#keep-people')), T + 'the window says whose tool it is and what a keeper cannot do');
+    check((await eve.locator('#keep-win img').count()) === 0 && (await eve.textContent('#keep-win')).includes('<img'), T + 'the tool name with markup stays text in the window');
+    const offered = await eve.locator('#keep-members .hub-person').allTextContents();
+    check(offered.length === 1 && /Gil Factory/.test(offered[0]), T + 'she is offered the people of her own space only (' + offered.length + ')');
+    await eve.click('#keep-members .hub-person button');
+    await eve.waitForSelector('#keep-people .hub-person:has-text("Gil Factory")');
+    check((await rows(gil)) === 'from Factory,from Finance,from Sales' && (await add(gil, 'x')) === 'not_allowed', T + 'she gives it to a colleague at read: he reads and cannot add');
+    await eve.selectOption('#keep-people .hub-person select', 'contribute');
+    await eve.waitForSelector('#keep-win-msg.hub-ok:has-text("can read and add records")');
+    check((await add(gil, 'from Gil')) === 'ALLOWED', T + 'she raises him to contribute: he adds a record');
+    check(await fits(eve), T + 'the "Who has it" window fits the screen');
+    await shot(eve, '6-who-has-it');
+    await eve.click('#keep-win-close');
+    await space(gil, 'factory');
+    await gil.waitForSelector('#tools [data-pin="sales/planner"]');
+    check((await gil.locator('#tools [data-keep]').count()) === 0, T + 'the picked person sees the tile, without the keeper button');
+    check((await call(eve, 'dame_tool_admin_get', { p_space: 'sales', p_tool: 'planner' })) === 'not_allowed' && (await call(eve, 'dame_data_rows', { p_space: 'sales', p_tool: 'planner', p_table: 'tasks' })) === 'not_allowed' && (await call(eve, 'dame_tool_share_set', { p_space: 'sales', p_tool: 'planner', p_with: 'factory', p_level: 'contribute', p_mode: 'all' })) === 'not_allowed' && (await call(eve, 'dame_share_person_set', { p_space: 'sales', p_tool: 'planner', p_with: 'factory', p_user: finId, p_level: 'read' })) === 'bad_request' && (await call(gil, 'dame_share_person_set', { p_space: 'sales', p_tool: 'planner', p_with: 'factory', p_user: gilId, p_level: 'contribute' })) === 'not_allowed', T + 'the keeper cannot open the tool\'s admin page, export, change the share or pick outside her space; a picked person cannot pick');
+    await eve.goto(SITE + 'admin/tool.html?space=sales&tool=planner');
+    await eve.waitForSelector('#msg:not([hidden])');
+    check(await eve.locator('#body').isHidden(), T + 'the tool\'s admin page stays closed to the keeper');
+
+    // the lower ceiling, the Factory admin, and the end
+    await open(hal, 'admin/tool.html?space=sales&tool=planner', '#spaces-box');
+    await hal.waitForSelector('#share-list [data-share="factory"]');
+    check(/1 picked/.test(await text(hal, '#share-list [data-share="factory"]')), T + 'the manager sees how many were picked');
+    await hal.click('#share-list [data-share="factory"] button:has-text("Make it read only")');
+    await hal.waitForSelector('#share-list [data-share="factory"] button:has-text("Let them add records")');
+    check((await add(gil, 'y')) === 'not_allowed' && (await add(eve, 'y')) === 'not_allowed' && (await rows(gil)) === 'from Factory,from Finance,from Gil,from Sales', T + 'the manager lowers the share to read: nobody in Factory adds any more, whatever the keeper gave');
+    await open(dan, 'admin/space.html?space=factory', '#shared-in [data-keep="sales/planner"]');
+    await dan.click('#shared-in [data-keep="sales/planner"]');
+    await dan.waitForSelector('#keep-people .hub-person:has-text("Gil Factory")');
+    check((await dan.locator('#keep-level option').count()) === 1 && (await dan.locator('#keep-people select').count()) === 0, T + 'the Factory admin opens the same window from his admin page; only "read" can be given now');
+    await twice(dan, '#keep-people .hub-person:has-text("Gil Factory") button');
+    await dan.waitForSelector('#keep-people:has-text("Nobody is picked yet")');
+    check((await rows(gil)) === 'not_allowed', T + 'he takes the person out: the tool is gone for him');
+    await dan.click('#keep-win-close');
+    await open(hal, 'admin/tool.html?space=sales&tool=planner', '#spaces-box');
+    await hal.waitForSelector('#share-list [data-share="factory"]');
+    await twice(hal, '#share-list [data-open-all="factory"]');
+    await hal.waitForSelector('#share-list [data-share="factory"] [data-pick-only]');
+    check((await rows(gil)) === 'from Factory,from Finance,from Gil,from Sales' && (await mock.sql('select count(*)::int as n from core.share_keepers')).rows[0].n === 0, T + 'opened to everyone in Factory: every member reads, the keepers are cleared');
+    await twice(hal, '#share-list [data-share="factory"] button:last-child');
+    await hal.waitForSelector('#share-list:has-text("Not shared")');
+    check((await rows(gil)) === 'not_allowed' && (await rows(cal)) === 'from Factory,from Finance,from Gil,from Sales', T + 'the manager ends the share: Factory is out, every record stays');
 
     check(problems.length === 0, T + 'no script error, no dialog' + (problems.length ? ' -> ' + problems.join(' | ') : ''));
   } catch (err) {
