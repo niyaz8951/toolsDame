@@ -75,6 +75,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Short AI instructions (2026-11-30): an AI refused the long request as "reproducing a large document". The texts were cut to less than half, lead with whose work the page is, and ask for a new file with the old page as reference. Tests keep them short.
 
+- Rename a field (2026-11-30, review step R4): the real name changes, the values stay, and the old name keeps answering, so a rename never needs a new page at once.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

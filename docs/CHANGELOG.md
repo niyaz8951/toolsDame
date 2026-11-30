@@ -2,6 +2,19 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R4: rename a field in the database
+New (review step R4; owner: "R4 go").
+- **Rename in the database**, on each field's line under Fields: type the new name ("Due Date" becomes `due_date`), press Rename. Every saved value stays.
+- **The old name still answers.** A page written before the change keeps saving, reading, sorting and filtering by the old name; each row carries the value under both names. So renaming never stops a live tool and needs no new page at once. A tool that draws its fields from the site shows the new name the next time it opens.
+- **Give up the old name** when no page needs it any more: refused by the database while the live version still uses the old name. After that, an older version that knows only the old name can no longer be made live (said in words).
+- One old name per field: renamed twice, it answers to the name the live page knows. The old name cannot be taken by another field meanwhile. A retired field is not renamed.
+- "Name on screen" (R2) stays the way to change only what people read; the page says which is which.
+- Changing a field's type is still not offered (decided in the review).
+- Database: new `dame_table_rename_column`, `dame_table_old_name_drop`, `core.column_real`, `core.row_out`; the data service, field settings, adding a column, retiring and the version check know old names. 145 functions. New fingerprint in `db/check.sql`.
+- For the live project: `db/upgrade-4-rename.sql`, after the three before. Tried on a database built from the delivery before: security check empty, `check.sql` yes, twice.
+- Tests: new `tests/sql/rename_test.sql` (51 cases; 1,665 in eighteen files, twice); phase 4 renames on the page and sees the live tool follow and an old-name page keep working; phase0, phase3, phase4, quotas, shares and company pass.
+- SQL to paste: the upgrade files not yet run, in number order, ending with `db/upgrade-4-rename.sql`.
+
 ## 2026-11-30 - Shorter AI instructions
 Owner: "can't we make the prompt a little better and crisp to avoid this?" (an AI refused the long request).
 - Both texts rewritten: the ask and whose work it is in the first lines; the rules as short lines; the fix request framed as "write the tool again" with the old page as reference, not "reproduce this page".

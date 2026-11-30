@@ -174,6 +174,12 @@ begin
   if p_column is null or pg_catalog.jsonb_typeof(v_tables -> p_table) <> 'array' or (v_tables -> p_table) ? p_column then
     return 'yes';
   end if;
+  -- A page that names the column by the name it had before it was renamed uses it too.
+  if exists (select 1 from core.tool_tables t, pg_catalog.jsonb_array_elements(t.columns) c
+              where t.space = p_space and t.tool = p_tool and t.name = p_table
+                and c ->> 'name' = p_column and (v_tables -> p_table) ? (c ->> 'was')) then
+    return 'yes';
+  end if;
   return 'no';
 end $$;
 
@@ -208,7 +214,14 @@ begin
       for v_col in select pg_catalog.jsonb_array_elements_text(v_tables -> v_name) loop
         select c into v_entry from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = v_col;
         if v_entry is null then
-          perform core.fail('bad_request', 'Version ' || p_version || ' uses the field ' || v_col || ' of ' || v_name || ', which is no longer there: it was deleted for good. '
+          -- Renamed since: the column still answers to the name this version uses.
+          select c into v_entry from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'was' = v_col;
+          if v_entry is not null then
+            v_col := v_entry ->> 'name';
+          end if;
+        end if;
+        if v_entry is null then
+          perform core.fail('bad_request', 'Version ' || p_version || ' uses the field ' || v_col || ' of ' || v_name || ', which is no longer there: it was deleted for good, or renamed and its old name given up. '
             || 'This version cannot be used as it is. Upload its page again under Build: the site then adds the field, empty.', 400);
         end if;
         if v_entry ? 'retired' then
@@ -224,6 +237,24 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Renaming (review step R4). A renamed column keeps its values and, in its
+-- entry, the name it had before ("was"). The data service answers to both
+-- names, so a page written with the old name keeps working until it is
+-- replaced. A column has one old name at most.
+
+-- The real name behind a name a tool sent: the name itself, or the column that was called so.
+create function core.column_real(p_columns jsonb, p_name text) returns text
+language sql immutable set search_path = '' as $$
+  select coalesce((select c ->> 'name' from pg_catalog.jsonb_array_elements(p_columns) c where c ->> 'was' = p_name limit 1), p_name);
+$$;
+
+-- A row as a tool gets it: each renamed column also under its old name.
+create function core.row_out(p_columns jsonb, p_row jsonb) returns jsonb
+language sql immutable set search_path = '' as $$
+  select p_row || coalesce((select pg_catalog.jsonb_object_agg(c ->> 'was', p_row -> (c ->> 'name'))
+                              from pg_catalog.jsonb_array_elements(p_columns) c where c ? 'was' and p_row ? (c ->> 'name')), '{}'::jsonb);
+$$;
 
 -- Checks the values a tool sent for one row against the table's columns.
 -- Returns only known columns, in a form the database can store. The five
@@ -250,6 +281,16 @@ begin
       continue;
     end if;
     select c into v_col from pg_catalog.jsonb_array_elements(p_columns) c where c ->> 'name' = v_key;
+    if v_col is null then
+      -- The name the column had before it was renamed: taken as the column, unless the new name was sent too.
+      select c into v_col from pg_catalog.jsonb_array_elements(p_columns) c where c ->> 'was' = v_key;
+      if v_col is not null then
+        if p_in ? (v_col ->> 'name') then
+          continue;
+        end if;
+        v_key := v_col ->> 'name';
+      end if;
+    end if;
     if v_col is null then
       perform core.fail('bad_request', 'This table has no column named ' || pg_catalog.left(v_key, 50) || '. Its columns: '
         || (select pg_catalog.string_agg(c ->> 'name', ', ') from pg_catalog.jsonb_array_elements(p_columns) c) || '.', 400);
@@ -434,6 +475,9 @@ begin
   v_col := core.column_clean(p_column);
   if exists (select 1 from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = v_col ->> 'name' and c ? 'retired') then
     perform core.fail('bad_request', 'This table has a retired field named ' || (v_col ->> 'name') || '. Bring it back under Data (its values are kept), or delete it for good first.', 400);
+  end if;
+  if exists (select 1 from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'was' = v_col ->> 'name') then
+    perform core.fail('bad_request', 'A field of this table was called ' || (v_col ->> 'name') || ' before it was renamed, and still answers to that name. Use another name, or give up the old name under Data first.', 400);
   end if;
   if core.column_sql(v_def.columns, v_col ->> 'name') is not null then
     perform core.fail('bad_request', 'This table already has a column named ' || (v_col ->> 'name') || '.', 400);
@@ -627,6 +671,89 @@ begin
   perform core.audit_add(v_uid, 'table.restored', null, pg_catalog.jsonb_build_object('table', v_def.name), p_space, p_tool);
 end $$;
 
+-- Renames one column (live and preview copy). Every value stays. The column
+-- keeps answering to its old name, so the page people use goes on working;
+-- dame_table_old_name_drop ends that once no page needs it.
+create function public.dame_table_rename_column(p_space text, p_tool text, p_table text, p_column text, p_new text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid uuid := core.require_tool_manager(p_space, p_tool);
+  v_def core.tool_tables;
+  v_col jsonb;
+  v_was text;
+  s     text;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  if v_def.retired_at is not null then
+    perform core.fail('bad_request', 'The table ' || v_def.name || ' is retired. Bring it back first.', 400);
+  end if;
+  select c into v_col from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = p_column;
+  if v_col is null or v_col ? 'retired' then
+    perform core.fail('bad_request', 'The table ' || v_def.name || ' has no field named ' || coalesce(pg_catalog.left(p_column, 50), '(none)') || ' that could be renamed.', 400);
+  end if;
+  if not core.name_ok(p_new) then
+    perform core.fail('bad_request', 'A field name starts with a small letter and uses small letters, digits and underscore (2 to 41 characters), like unit_price.', 400);
+  end if;
+  if core.is_standard_column(p_new) then
+    perform core.fail('bad_request', 'Every table already has the columns id, owner, created_at, updated_at and updated_by. Choose another name than ' || p_new || '.', 400);
+  end if;
+  if p_new = p_column then
+    return;
+  end if;
+  if exists (select 1 from pg_catalog.jsonb_array_elements(v_def.columns) c
+              where c ->> 'name' <> p_column and (c ->> 'name' = p_new or c ->> 'was' = p_new)) then
+    perform core.fail('bad_request', 'This table already has a field named ' || p_new || ' (it may be retired, or the old name of a renamed field). Choose another name.', 400);
+  end if;
+  -- One old name at most: the name the page people use knows. Renamed back to it, nothing is left to answer to.
+  v_was := coalesce(v_col ->> 'was', p_column);
+  foreach s in array array[core.tool_schema(p_space, p_tool, false), core.tool_schema(p_space, p_tool, true)] loop
+    execute pg_catalog.format('alter table %I.%I rename column %I to %I', s, v_def.name, p_column, p_new);
+  end loop;
+  update core.tool_tables t
+     set columns = (select pg_catalog.jsonb_agg(case when x.c ->> 'name' = p_column
+                             then (x.c - 'was') || pg_catalog.jsonb_build_object('name', p_new)
+                                  || case when v_was <> p_new then pg_catalog.jsonb_build_object('was', v_was) else '{}'::jsonb end
+                             else x.c end order by x.o)
+                      from pg_catalog.jsonb_array_elements(t.columns) with ordinality x (c, o))
+   where t.space = p_space and t.tool = p_tool and t.name = v_def.name;
+  perform core.audit_add(v_uid, 'table.column_renamed', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'from', p_column, 'to', p_new), p_space, p_tool);
+end $$;
+
+-- Ends answering to a renamed column's old name. Refused while the page
+-- people use still names the column so.
+create function public.dame_table_old_name_drop(p_space text, p_tool text, p_table text, p_column text) returns void
+language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_uid  uuid := core.require_tool_manager(p_space, p_tool);
+  v_def  core.tool_tables;
+  v_was  text;
+  v_uses text;
+begin
+  perform 1 from core.tools t where t.space = p_space and t.id = p_tool for update;
+  v_def := core.table_def(p_space, p_tool, p_table);
+  select c ->> 'was' into v_was from pg_catalog.jsonb_array_elements(v_def.columns) c where c ->> 'name' = p_column;
+  if v_was is null then
+    perform core.fail('bad_request', 'The field ' || coalesce(pg_catalog.left(p_column, 50), '(none)') || ' of ' || v_def.name || ' has no old name.', 400);
+  end if;
+  v_uses := core.live_uses(p_space, p_tool, v_def.name, v_was);
+  if v_uses = 'yes' then
+    perform core.fail('bad_request', 'The live page still calls this field ' || v_was || '. Giving up the old name now would stop people from saving. '
+      || 'First make a version live that uses the name ' || p_column || '.', 400);
+  end if;
+  if v_uses = 'unknown' then
+    perform core.fail('bad_request', 'The live version was uploaded before the site recorded which fields a page uses. '
+      || 'Upload the page once more under Build and make it live; then the old name can be given up safely.', 400);
+  end if;
+  update core.tool_tables t
+     set columns = (select pg_catalog.jsonb_agg(case when x.c ->> 'name' = p_column then x.c - 'was' else x.c end order by x.o)
+                      from pg_catalog.jsonb_array_elements(t.columns) with ordinality x (c, o))
+   where t.space = p_space and t.tool = p_tool and t.name = v_def.name;
+  perform core.audit_add(v_uid, 'table.old_name_dropped', null,
+    pg_catalog.jsonb_build_object('table', v_def.name, 'column', p_column, 'old_name', v_was), p_space, p_tool);
+end $$;
+
 -- The tool's tables with their columns and how many rows each holds.
 create function public.dame_tables_list(p_space text, p_tool text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
@@ -709,6 +836,7 @@ begin
     if coalesce((f ->> 'hidden')::boolean, false) and coalesce((f ->> 'required')::boolean, false) then
       perform core.fail('bad_request', 'The field ' || (f ->> 'name') || ' cannot be hidden and required at once: nobody could fill it in.', 400);
     end if;
+    if v_old ? 'was' then v_col := v_col || pg_catalog.jsonb_build_object('was', v_old -> 'was'); end if;
     if v_label <> '' then v_col := v_col || pg_catalog.jsonb_build_object('label', v_label); end if;
     if v_help <> '' then v_col := v_col || pg_catalog.jsonb_build_object('help', v_help); end if;
     if coalesce((f ->> 'hidden')::boolean, false) then
@@ -782,12 +910,12 @@ begin
       perform core.fail('bad_request', 'A filter is given as { "column": value }.', 400);
     end if;
     for v_key in select pg_catalog.jsonb_object_keys(v_opts -> 'where') loop
-      v_type := core.column_sql(v_def.columns, v_key);
+      v_type := core.column_sql(v_def.columns, core.column_real(v_def.columns, v_key));
       if v_type is null or v_type = 'jsonb' or pg_catalog.jsonb_typeof(v_opts -> 'where' -> v_key) in ('object', 'array') then
         perform core.fail('bad_request', 'The list cannot be filtered on ' || pg_catalog.left(v_key, 50) || '. Filter on a column of the table, with one plain value.', 400);
       end if;
       -- The column name was just found in the table's definition; the value stays a parameter ($1).
-      v_where := v_where || pg_catalog.format(' and t.%I is not distinct from ($1 ->> %L)::%s', v_key, v_key, v_type);
+      v_where := v_where || pg_catalog.format(' and t.%I is not distinct from ($1 ->> %L)::%s', core.column_real(v_def.columns, v_key), v_key, v_type);
     end loop;
   end if;
 
@@ -796,6 +924,7 @@ begin
     v_dir := 'desc';
     v_sort := pg_catalog.substr(v_sort, 2);
   end if;
+  v_sort := core.column_real(v_def.columns, v_sort);
   if core.column_sql(v_def.columns, v_sort) is null or core.column_sql(v_def.columns, v_sort) = 'jsonb' then
     perform core.fail('bad_request', 'The list cannot be sorted on ' || pg_catalog.left(v_sort, 50) || '. Sort on a column of the table.', 400);
   end if;
@@ -812,10 +941,10 @@ begin
   begin
     execute pg_catalog.format(
       'select coalesce(pg_catalog.jsonb_agg(q.j order by q.n), ''[]''::jsonb) from ('
-      || 'select pg_catalog.to_jsonb(t) - $5 as j, pg_catalog.row_number() over (order by t.%I %s nulls last, t.id) as n '
+      || 'select core.row_out($6, pg_catalog.to_jsonb(t) - $5) as j, pg_catalog.row_number() over (order by t.%I %s nulls last, t.id) as n '
       || 'from %I.%I t where true%s order by t.%I %s nulls last, t.id limit $3 offset $4) q',
       v_sort, v_dir, core.tool_schema(p_space, p_tool, coalesce(p_preview, false)), v_def.name, v_where, v_sort, v_dir)
-      into v_out using v_opts -> 'where', g.uid, v_limit, v_offset, v_gone;
+      into v_out using v_opts -> 'where', g.uid, v_limit, v_offset, v_gone, v_def.columns;
   exception when invalid_text_representation or invalid_datetime_format or datetime_field_overflow or numeric_value_out_of_range then
     perform core.fail('bad_request', 'A filter value does not fit its column (for example text where a number is expected).', 400);
   end;
@@ -837,7 +966,7 @@ begin
   if v_row is null or (v_def.sharing = 'private' and (v_row ->> 'owner')::uuid <> g.uid) then
     perform core.fail('bad_request', 'This row was not found. It may have been deleted: reload the list.', 400);
   end if;
-  return v_row - v_gone;
+  return core.row_out(v_def.columns, v_row - v_gone);
 end $$;
 
 -- Adds a row. It is counted first, and refused when the space has used its rows.
@@ -877,7 +1006,7 @@ begin
     'insert into %1$I.%2$I as t select * from pg_catalog.jsonb_populate_record(null::%1$I.%2$I, $1) returning pg_catalog.to_jsonb(t)',
     core.tool_schema(p_space, p_tool, coalesce(p_preview, false)), v_def.name)
     into v_row using v_new;
-  return v_row - v_gone;
+  return core.row_out(v_def.columns, v_row - v_gone);
 end $$;
 
 -- Changes a row. The standard columns are set here, never by the tool.
@@ -912,7 +1041,7 @@ begin
 
   v_patch := core.row_clean(v_def.columns, p_patch);
   if v_patch = '{}'::jsonb then
-    return v_old - v_gone;
+    return core.row_out(v_def.columns, v_old - v_gone);
   end if;
   perform core.row_required(v_def.columns, v_old || v_patch);
   select pg_catalog.string_agg(pg_catalog.format('%1$I = n.%1$I', k), ', ') into v_set
@@ -922,7 +1051,7 @@ begin
     || 'from pg_catalog.jsonb_populate_record(null::%1$I.%2$I, $1) n where t.id = $2 returning pg_catalog.to_jsonb(t)',
     v_schema, v_def.name, v_set)
     into v_row using v_old || v_patch, p_id, g.uid;
-  return v_row - v_gone;
+  return core.row_out(v_def.columns, v_row - v_gone);
 end $$;
 
 -- Deletes a row; the space's row count goes down by one.

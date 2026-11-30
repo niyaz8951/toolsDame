@@ -51,6 +51,7 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 - **Data** is for looking. Each table is drawn like a sheet: one column per thing that is saved, its kind under its name, and two made-up lines in grey. Saved records are never shown there.
 - Nothing is made under Data. Tables and columns come from the tool's page: to keep something new, bring a page that uses it under **Build**.
 - Each column says **Used** or **Not used** by the live page. A field or table the live page does not use can be **retired**: tools stop showing it, what was saved is kept, and **Bring back** restores it. What the live page uses cannot be retired: first make a version live that no longer uses it.
+- **Rename in the database** (on a field's line under Fields) changes the field's real name. Every value stays, and the field keeps answering to its old name, so the tool goes on working. To change only what people read, use **Name on screen** instead. **Give up the old name** once the live page uses the new one.
 - Only what is retired can be **deleted for good**, after typing its name. Then it cannot come back, and an older version that needs it can no longer be made live.
 - Rolling back to an older version brings back by itself the retired fields that version needs.
 - A tool that keeps nothing shows no tables and nothing to set up.

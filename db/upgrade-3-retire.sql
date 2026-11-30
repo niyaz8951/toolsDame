@@ -18,7 +18,7 @@
 -- have run. This file says so if they have not.
 -- How to run: paste the whole file into the SQL editor and press Run. It
 -- finishes completely or changes nothing. The security check must show no
--- rows, and the last result (the question of db/check.sql) must say yes.
+-- rows. The last result says no until db/upgrade-4-rename.sql has run too.
 
 begin;
 
@@ -810,9 +810,9 @@ commit;
 -- Must show no rows.
 select * from core.security_check();
 
--- Must say yes (the question of db/check.sql).
-select case when t.fingerprint = '1d7e82ef7c3527494bf31052278deb8d' then 'yes' else 'no' end as final_version,
-       t.fingerprint, '1d7e82ef7c3527494bf31052278deb8d' as expected, t.parts
+-- Says yes only after db/upgrade-4-rename.sql has run as well.
+select case when t.fingerprint = '2119563947423069f2c6bfd2bd00adbf' then 'yes' else 'no' end as final_version,
+       t.fingerprint, '2119563947423069f2c6bfd2bd00adbf' as expected, t.parts
   from (select pg_catalog.md5(pg_catalog.string_agg(x, '|' order by x)) as fingerprint, pg_catalog.count(*) as parts
           from (select 'f ' || n.nspname || '.' || p.proname || '(' || pg_catalog.pg_get_function_identity_arguments(p.oid) || ')' as x
                   from pg_catalog.pg_proc p join pg_catalog.pg_namespace n on n.oid = p.pronamespace

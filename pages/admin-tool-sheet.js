@@ -69,9 +69,10 @@
 
   function tableUsed(name) { return !!used && Object.prototype.hasOwnProperty.call(used.tables, name); }
   // true, false, or null when the page does not say (it names the table but lists no columns).
-  function columnUsed(table, column) {
+  // was: the name the column had before it was renamed; a page that still says so uses it too.
+  function columnUsed(table, column, was) {
     if (!tableUsed(table)) { return false; }
-    return used.tables[table] === null ? null : !!used.tables[table][column];
+    return used.tables[table] === null ? null : !!(used.tables[table][column] || (was && used.tables[table][was]));
   }
 
   function letter(i) {
@@ -234,11 +235,11 @@
         label: t.name, columns: cols, standard: showStandard, removing: mode,
         mark: function (col) {
           if (!used) { return null; }
-          var u = columnUsed(t.name, col.name);
+          var u = columnUsed(t.name, col.name, col.was);
           return u === null ? null : [u ? 'Used' : 'Not used', u];
         },
         // Only a field the page people use does not need can be retired. The site checks it again.
-        canRemove: function (col) { return !!used && columnUsed(t.name, col.name) === false && cols.length > 1; },
+        canRemove: function (col) { return !!used && columnUsed(t.name, col.name, col.was) === false && cols.length > 1; },
         onRemove: function (col) { mode = mode === col.name ? null : col.name; draw(); }
       }));
       ui.clear(panel);
@@ -341,7 +342,7 @@
       body.appendChild(ask);
     }
     var rows = live(t).map(function (col) {
-      return { name: col.name, type: col.type, label: col.label || '', help: col.help || '', hidden: !!col.hidden, required: !!col.required,
+      return { name: col.name, type: col.type, was: col.was || '', label: col.label || '', help: col.help || '', hidden: !!col.hidden, required: !!col.required,
         choices: col.choices ? col.choices.join(', ') : null };
     });
     var list = ui.el('div', 'hub-fieldlist');
@@ -369,6 +370,7 @@
         var head = ui.el('p', 'hub-sub', r.name + ' ');
         head.appendChild(ui.el('span', 'dame-muted', c.typeWords[r.type] || r.type));
         main.appendChild(head);
+        main.appendChild(renameBox(t, r));
         var two = ui.el('div', 'hub-two');
         var label = ui.textField(two, 'Name on screen', { max: 60, value: r.label });
         label.placeholder = plainLabel(r.name);
@@ -416,6 +418,54 @@
     return fold;
   }
   var openFields = {};   // which Fields folds are open, kept across a reload of the list
+
+  // Renaming a field in the database (R4): its values stay, and it keeps answering to the old name,
+  // so the page people use goes on working. The old name is given up once no live page uses it.
+  function renameBox(t, r) {
+    var box = ui.el('div', 'hub-rename');
+    var row = ui.el('div', 'dame-row');
+    var open = ui.el('button', 'dame-btn hub-small', 'Rename in the database');
+    open.type = 'button';
+    open.setAttribute('aria-label', 'Rename the field ' + r.name + ' in the database');
+    row.appendChild(open);
+    box.appendChild(row);
+    if (r.was) {
+      var old = ui.el('p', 'dame-muted', 'Was called ' + r.was + ' and still answers to that name, so a page written before the change keeps working.');
+      box.appendChild(old);
+      var drop = ui.el('button', 'dame-btn hub-small', 'Give up the old name ' + r.was);
+      drop.type = 'button';
+      drop.addEventListener('click', function () {
+        if (!/^Press again/.test(drop.textContent)) { drop.textContent = 'Press again to give up ' + r.was; return; }
+        drop.disabled = true;
+        openFields[t.name] = true;
+        c.act('dame_table_old_name_drop', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: r.name }, 'The field answers only to ' + r.name + ' now.');
+      });
+      row.appendChild(drop);
+    }
+    var form = ui.el('div', 'hub-rename-form');
+    form.hidden = true;
+    form.appendChild(ui.el('p', 'dame-muted', 'This changes the field\'s name in the database, not only on screen. Every saved value stays. The field keeps answering to ' + (r.was || r.name) + ' as well, so the tool goes on working. To change only what people read, use "Name on screen" below.'));
+    var input = ui.textField(form, 'New name (small letters, digits, underscore)', { max: 41 });
+    var go = ui.el('button', 'dame-btn dame-btn-primary hub-small', 'Rename');
+    go.type = 'button';
+    go.addEventListener('click', function () {
+      // "Due Date" becomes due_date.
+      var id = input.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+      if (!/^[a-z][a-z0-9_]{1,40}$/.test(id)) {
+        ui.say($('msg'), 'A field name starts with a letter and has 2 to 41 small letters, digits or underscores, for example due_date.', 'warn');
+        input.focus();
+        return;
+      }
+      go.disabled = true;
+      openFields[t.name] = true;
+      c.act('dame_table_rename_column', { p_space: c.space, p_tool: c.tool, p_table: t.name, p_column: r.name, p_new: id },
+        'The field ' + r.name + ' is now ' + id + '. Every value is kept, and it still answers to ' + (r.was || r.name) + '.').then(function () { go.disabled = false; });
+    });
+    form.appendChild(go);
+    box.appendChild(form);
+    open.addEventListener('click', function () { form.hidden = !form.hidden; if (!form.hidden) { input.focus(); } });
+    return box;
+  }
 
   async function showTables() {
     c.setTables(await api.rpc('dame_tables_list', { p_space: c.space, p_tool: c.tool }) || []);

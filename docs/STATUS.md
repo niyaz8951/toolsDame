@@ -36,7 +36,7 @@
 - **A tool shared with a second space (2026-11-29): built and tested locally. Needs `db/upgrade.sql` on the live project.** One tool, one database, a tile in both spaces. The admin of the tool's space (or IT) shares it from the tool's window at "read" or "contribute"; the other space's admin can take the tile out; ending a share deletes nothing.
 - **The Build page for basic users (2026-11-30): built and tested locally. No SQL.** "Start from nothing" (four questions, answers in one look, Download the AI instructions) or "I have an HTML page"; a page that does not fit gets one red line and three steps, the new page dropped right there; a tool that keeps records must list, open and change them (the check refuses one that does not); the usage guide comes inside the page and goes to Guide at the upload. Word and PDF: shown as not on the site yet; libraries wait for IT's check in the sealed frame.
 - **Clean-up (2026-11-27): tested locally; nothing on screen changes, no SQL.** Windows, tiles, text fields, fact lines and ids from names come from the shared parts of `kit/v1/shell.js`; the Data part of the tool admin page is `pages/admin-tool-sheet.js`; the database address is written only in `kit/v1/config.js` and `node tools/stamp.mjs` puts it into the pages' policies.
-- Tests, all passing locally: seventeen SQL test files by subject (1,604 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
+- Tests, all passing locally: eighteen SQL test files by subject (1,665 cases) on the database built from `db/`, nine browser tests, the hostile-tool test (33 attempts).
 
 **What is most likely to need a fix on the real project:** the first real upload to Supabase Storage (step 6 below). Locally the file store is a stand-in. If "Upload as a new version" fails, send the exact message on screen.
 
@@ -46,7 +46,7 @@
 Clean-up (2026-11-27): nothing to paste. On the site, open IT admin > Spaces and press a tile, open a tool's admin page > Data: each should look and work as before.
 
 Back to the basics and shared tools (new, 2026-11-29):
-- N0. **SQL editor, three files in this order.** First `db/upgrade-1-shares.sql` (the former `db/upgrade.sql`; if you ran it already it stops with "This upgrade was already run" and changes nothing: go on). Then `db/upgrade-2-fields.sql`, then `db/upgrade-3-retire.sql` (each: the security check must show no rows; after the third the last result must say `yes`; the second and third can be pasted again without harm). Then paste `tests/sql/fields_test.sql` ("54 passed, 0 failed") and `tests/sql/retire_test.sql` ("62 passed, 0 failed").
+- N0. **SQL editor, four files in this order.** First `db/upgrade-1-shares.sql` (the former `db/upgrade.sql`; if you ran it already it stops with "This upgrade was already run" and changes nothing: go on). Then `db/upgrade-2-fields.sql`, then `db/upgrade-3-retire.sql`, then `db/upgrade-4-rename.sql` (each: the security check must show no rows; after the fourth the last result must say `yes`; the second, third and fourth can be pasted again without harm). Then paste `tests/sql/fields_test.sql` ("54 passed, 0 failed") `tests/sql/retire_test.sql` ("62 passed, 0 failed") and `tests/sql/rename_test.sql` ("51 passed, 0 failed").
 - N1. About the first file (`db/upgrade-1-shares.sql`): It removes Relay (its sample flows and items are deleted; nothing else) and adds shared tools. The security check must show no rows and the last result must say `yes`. If it stops with a message instead, send the message.
 - N2. **SQL editor:** paste `tests/sql/shares_test.sql`, Run: first row "109 passed, 0 failed". The test undoes everything it does.
 - N3. **On the site:** the hub shows My shortcuts and Spaces; My work, the chain and Relay are gone.
@@ -80,7 +80,7 @@ Besides this file and the changelog: update the chapter of the site book the cha
 - A "go" for health (per space and for IT), which the owner put before phase 5, or for phase 5.
 
 ## Next
-**R1, R2 and R3 done (2026-11-30), tested locally.** R1: Data is for looking. R2: field settings on the site (name on screen, help line, order, must be filled in, hidden, the choices of a list), `Dame.fields` in the kit, required enforced by the database; needs `db/upgrade-2-fields.sql` on the live project (N0 above). R3: retire instead of delete (fields and tables), only what the live page does not use, only the retired deleted for good, versions record what their page uses, preview / Make live / roll back bring back what a version needs; needs `db/upgrade-3-retire.sql`. Next on the owner's go: R4 (rename a column).
+**R1 to R4 done (2026-11-30), tested locally.** R1: Data is for looking. R2: field settings on the site (name on screen, help line, order, must be filled in, hidden, the choices of a list), `Dame.fields` in the kit, required enforced by the database; needs `db/upgrade-2-fields.sql` on the live project (N0 above). R3: retire instead of delete (fields and tables), only what the live page does not use, only the retired deleted for good, versions record what their page uses, preview / Make live / roll back bring back what a version needs; needs `db/upgrade-3-retire.sql`. R4: rename a field in the database from Fields (values stay; the old name still answers until given up); needs `db/upgrade-4-rename.sql`. Next on the owner's go: R5 ("Improve my tool").
 
 **Architecture review (2026-11-30): `docs/ARCHITECTURE-REVIEW.md`.** Written before any further building. Its build list R1 to R7 (Data tab view-only, field settings on the site, retire instead of delete, rename, "Improve my tool", the two-people save check, the journey test) waits for the owner's go, step by step.
 
@@ -93,6 +93,8 @@ After approval: Relay (parked on the branch `relay-parked`), with the ideas note
 Later, noted (ranked in `docs/IT-REVIEW.md`): a second person approving before Make live; a quota by size and for stored files; a version check when two people save the same row; export; charts as a built-in block of the kit (no library); file columns and `Dame.files`; old `.xls` files; renaming or retyping a column; two pasted code blocks merged.
 
 ## Changes tools must know
+**From R4 (2026-11-30):** a renamed field comes in each row under its new name and, as long as the old name is kept, under the old one too; saving, sorting and filtering accept both. A tool needs no change.
+
 **From R3 (2026-11-30):** a retired field no longer comes with a row and cannot be saved, sorted or filtered on; a retired table refuses every call with a sentence. Neither happens to a live tool by accident: the site refuses to retire what the live version uses.
 
 **From R2 (2026-11-30), additions only:** `await Dame.fields('table')` gives a table's fields as the site holds them. Saving can fail with "Fill in ..." when the manager made a field required; a tool that shows `error.message` needs no change. Tools built before keep working; they show their own names and order until rebuilt.

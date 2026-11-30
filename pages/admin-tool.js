@@ -556,7 +556,8 @@
         if (have.retired_at) { plan.back.push({ table: want.name }); }
         if (have.sharing !== want.sharing) { plan.clash.push('The table ' + want.name + ' exists as "' + have.sharing + '", the page asks for "' + want.sharing + '".'); }
         want.columns.forEach(function (c) {
-          var old = have.columns.filter(function (x) { return x.name === c.name; })[0];
+          // A page that names a field by the name it had before it was renamed means that field.
+          var old = have.columns.filter(function (x) { return x.name === c.name; })[0] || have.columns.filter(function (x) { return x.was === c.name; })[0];
           if (!old) { plan.add.push({ table: want.name, column: { name: c.name, type: c.type, choices: c.choices } }); }
           else if (old.retired && old.type === c.type) { plan.back.push({ table: want.name, column: c.name }); }
           else if (old.type !== c.type) { plan.clash.push('The column ' + want.name + '.' + c.name + ' exists as ' + old.type + ', the page asks for ' + c.type + '.'); }
@@ -619,7 +620,7 @@
       card.appendChild(ui.el('p', 'dame-muted', (SHARE_WORDS[want.sharing] || want.sharing) + '.'));
       var list = ui.el('ul', 'hub-list hub-cols');
       want.columns.forEach(function (c) {
-        var old = have && have.columns.some(function (x) { return x.name === c.name; });
+        var old = have && have.columns.some(function (x) { return x.name === c.name || x.was === c.name; });
         var li = ui.el('li', 'hub-person');
         var text = ui.el('div', 'hub-grow');
         text.appendChild(ui.el('strong', null, c.name));
