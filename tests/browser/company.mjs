@@ -232,7 +232,7 @@ try {
   await ap.user.page.click('.hub-info');
   await ap.user.page.waitForSelector('.hub-rich');
   let guideText = await ap.user.page.textContent('.hub-sheet');
-  check(/How to use selection-log/.test(guideText) && /saves what you enter in the site's database/.test(guideText) && /entries: everyone who has this tool sees all rows/.test(guideText) && /Contribute: you add rows/.test(guideText) && /a list kept in this site's database/.test(guideText) && /Press Change on a record/.test(guideText),
+  check(/How to use selection-log/.test(guideText) && /saves what you enter in the site's database/.test(guideText) && /entries: everyone who has this tool sees all records/.test(guideText) && /Contribute: you add records/.test(guideText) && /a list kept in this site's database/.test(guideText) && /Press Change on a record/.test(guideText),
     'Applied: the information button of a tool shows the guide its page brought, and under it what is saved, who sees the rows and what this person may do');
   await ap.user.page.keyboard.press('Escape');
   check((await ap.user.page.locator('.hub-sheet').count()) === 0, 'the panel closes with Esc');

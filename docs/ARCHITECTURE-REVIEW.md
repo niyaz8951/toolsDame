@@ -137,7 +137,7 @@ Questions the site cannot honour (send a mail, start a workflow) are answered on
 | R4 (done 2026-11-30) | Rename a column | Yes |
 | R5 (done 2026-11-30) | "Improve my tool": the questions, the decision "settings only or new page", the change plan | No (uses R2 to R4) |
 | R6 (done 2026-11-30) | The save check for two people on one row (F8) | Yes |
-| R7 | The end-to-end journey test as a normal user, at desktop and 390 px: add, configure, use; add, retire, rename a field; upload, replace, roll back; missing column, retired table, level too low. Findings written up per scenario | No |
+| R7 (done 2026-11-30: `docs/JOURNEY.md`) | The end-to-end journey test as a normal user, at desktop and 390 px: add, configure, use; add, retire, rename a field; upload, replace, roll back; missing column, retired table, level too low. Findings written up per scenario | No |
 
 **R3 as built differs from 4.4 in two points, both towards keeping data.** (1) There is no "wanted" state: a field or table is retired by an explicit press, and the database refuses the press while the live version uses it. (2) Nothing is purged after 30 days by itself: the site has no background job. What is retired is kept until a manager deletes it for good by typed name; the page shows since when it is retired.
 

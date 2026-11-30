@@ -37,14 +37,14 @@ Ask the tool's manager if something looks wrong.
 <main class="dame-page">
   <div class="dame-head">
     <h1>{{TOOL}}</h1>
-    <p id="lede">A shared list. Everyone who has this tool sees the same rows.</p>
+    <p id="lede">A shared list. Everyone who has this tool sees the same records.</p>
   </div>
 
   <p class="dame-note dame-note-warn" id="trouble" hidden></p>
 
   <section class="dame-card" id="form-card" hidden>
     <div class="dame-card-head">
-      <h2 id="form-title">Add a row</h2>
+      <h2 id="form-title">Add a record</h2>
       <button class="dame-btn dame-btn-quiet dame-btn-small" type="button" id="form-cancel" hidden>Cancel the change</button>
     </div>
     <form id="form" novalidate>
@@ -58,7 +58,7 @@ Ask the tool's manager if something looks wrong.
 
   <section class="dame-card">
     <div class="dame-card-head">
-      <h2 id="list-title">Rows</h2>
+      <h2 id="list-title">Records</h2>
       <div class="dame-row">
         <label class="dame-sr" for="find">Find in the list</label>
         <input class="dame-input" id="find" type="search" placeholder="Find in the list">
@@ -66,8 +66,8 @@ Ask the tool's manager if something looks wrong.
       </div>
     </div>
     <div class="dame-stats" id="stats"></div>
-    <p class="dame-note" id="cut" hidden>Showing the newest 1,000 rows. Older rows are kept and are not shown here.</p>
-    <p class="dame-empty" id="empty" hidden>No rows yet. Add the first one above.</p>
+    <p class="dame-note" id="cut" hidden>Showing the newest 1,000 records. Older ones are kept and are not shown here.</p>
+    <p class="dame-empty" id="empty" hidden>No records yet. Add the first one above.</p>
     <div class="dame-scroll">
       <table class="dame-table" id="table" hidden>
         <thead><tr id="head"></tr></thead>
@@ -209,7 +209,7 @@ Ask the tool's manager if something looks wrong.
   function startEdit(row) {
     editing = row;
     fill(row);
-    $('form-title').textContent = row ? 'Change this row' : 'Add a row';
+    $('form-title').textContent = row ? 'Change this record' : 'Add a record';
     $('form-save').textContent = row ? 'Save the change' : 'Add';
     $('form-cancel').hidden = !row;
     $('form-note').textContent = '';
@@ -235,7 +235,7 @@ Ask the tool's manager if something looks wrong.
     });
     $('stats').textContent = '';
     var stat = el('div', 'dame-stat');
-    stat.append(el('b', null, found.length), el('span', null, find ? 'rows found of ' + rows.length : (rows.length === 1 ? 'row' : 'rows')));
+    stat.append(el('b', null, found.length), el('span', null, find ? 'found of ' + rows.length : (rows.length === 1 ? 'record' : 'records')));
     $('stats').appendChild(stat);
     $('empty').hidden = rows.length > 0;
     $('table').hidden = rows.length === 0;
@@ -297,9 +297,9 @@ Ask the tool's manager if something looks wrong.
     return Dame.fields(tableName).then(function (fields) { if (fields.length) columns = fields; }, function () {});
   }).then(function () {
     shown = columns.filter(function (c) { return !c.hidden; });
-    $('lede').textContent = sharing === 'private' ? 'Your own list. Only you see your rows.'
+    $('lede').textContent = sharing === 'private' ? 'Your own list. Only you see your records.'
       : sharing === 'reference' ? 'A reference list. Everyone who has this tool reads it; its managers keep it up to date.'
-      : 'A shared list. Everyone who has this tool sees the same rows.';
+      : 'A shared list. Everyone who has this tool sees the same records.';
     $('list-title').textContent = label(tableName);
     shown.forEach(function (col) { $('head').appendChild(el('th', col.type === 'number' ? 'dame-num' : null, label(col.name))); });
     $('head').appendChild(el('th', null, 'Added by'));

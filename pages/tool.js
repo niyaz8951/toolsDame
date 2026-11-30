@@ -146,7 +146,7 @@
     lastProblem = String(args.message || 'unknown problem').slice(0, 500);
     var builderSees = info.is_manager;
     $('oops-text').textContent = builderSees
-      ? 'The tool\'s own code stopped with this problem: ' + lastProblem
+      ? 'The tool\'s own code stopped with this problem: ' + lastProblem + '. To get people working again at once, roll back to the version before on the tool\'s admin page (Build, Versions). Then give the AI this problem.'
       : 'Something in this tool did not work. If it does not do what you expect, tell its manager.';
     $('oops-copy').hidden = !builderSees;
     $('oops').hidden = false;

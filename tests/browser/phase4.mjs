@@ -167,7 +167,7 @@ async function run(width, height, label) {
     // The review window: the columns read from the page, and one more added before anything is made.
     await ita.page.waitForSelector('.hub-focus');
     const win = await ita.page.textContent('.hub-focus');
-    check(/bids/.test(win) && /New table/.test(win) && /capacity_kw/.test(win) && /From your page/.test(win) && /Team: everyone with the tool sees all rows/.test(win), T + 'after the check a window shows the table and the columns read from the page');
+    check(/bids/.test(win) && /New table/.test(win) && /capacity_kw/.test(win) && /From your page/.test(win) && /The whole team: everyone with the tool sees all records/.test(win), T + 'after the check a window shows the table and the columns read from the page');
     await ita.page.fill('.hub-focus-add input >> nth=0', 'id');
     await ita.page.click('.hub-focus-add button');
     check(/already has id by itself/.test(await ita.page.textContent('.hub-focus .hub-warn')), T + 'a column name the site keeps for itself is refused in words');
@@ -256,7 +256,7 @@ async function run(width, height, label) {
     check(!(await f.locator('#form-card').isVisible()) && (await f.locator('#body button').count()) === 0 && (await f.locator('#body tr').count()) === 2, T + 'a reader sees both rows and has no form and no buttons');
     check(/lets you read, not add/.test(await kit(f, `Dame.table('bids').add({ project: 'Sneak' })`)), T + 'adding is refused for a reader by the database');
     await f.fill('#find', 'beta');
-    check((await f.locator('#body tr').count()) === 1 && /rows found of 2/.test(await f.textContent('#stats')), T + 'the list can be searched');
+    check((await f.locator('#body tr').count()) === 1 && /found of 2/.test(await f.textContent('#stats')), T + 'the list can be searched');
     const [csv] = await Promise.all([ray.page.waitForEvent('download', { timeout: 15000 }), f.click('#csv')]);
     const csvText = await readFile(await csv.path(), 'utf8');
     check(csv.suggestedFilename() === 'bids.csv' && /Alpha,120\.5,2026-12-31,won,Edi Editor,first row,,Cat Contributor/.test(csvText) && /unit_price/i.test(csvText.split('\n')[0].replace(/ /g, '_')), T + 'the list is saved as a file the person can open in Excel, with the column that was added in the window');

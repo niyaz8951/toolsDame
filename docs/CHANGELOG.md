@@ -2,6 +2,15 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - R7: the journey of a normal user
+Done (review step R7; owner: "R7 go").
+- **New `tests/browser/journey.mjs`**: a department admin who is not IT adds a tool, builds it from nothing, adds a field, renames one, hides one, brings a new page, brings a page made elsewhere, rolls back; a member uses it; a reader, a wrong field, a missing table and a broken tool are met. Desktop and 390 px. It notes what every screen said.
+- **New `docs/JOURNEY.md`**: each scenario with what the screen said and what was found. Nine points; six fixed here, three open with a proposal.
+- Fixed: "records" instead of "rows" in the starter tool, the level lists, the tables window and the information text; Data says why a Used field has no x and that Hidden works at once; Fields says a kind cannot be changed and how to get there; one new field is no longer announced as "tables" and "longtext"; a page that saves into a table it never lists is warned in the headline; a manager whose tool fails is told to roll back.
+- Open: a roll back does not undo field settings (to be said under Versions); three sentences inside the database still say "column", "row" and "under Data"; Fields is long on a phone.
+- Tests: journey, phase0, phase2, phase3, phase4, quotas, shares and company pass. One check of phase 4 failed once at desktop width and passed on the next run (a timing of the test, noted in `tests/README.md`).
+- No SQL.
+
 ## 2026-11-30 - R6: two people on one record
 New (review step R6; owner: "R6 go").
 - **A save on a record that someone else changed meanwhile is refused.** The message names who changed it; nothing is written. After the person has seen the record as it is now (the tool reads it again), his save goes through.

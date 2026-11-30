@@ -31,8 +31,11 @@
 | `browser/accounts.mjs` | My account at desktop and 390 px: details, changing the password, access, sign-ins; IT's person window; a reset from both sides; a stolen sign-in; a temporary password that is too old; no password kept in the browser | `node tests/browser/accounts.mjs` |
 | `browser/quotas.mjs` | Quotas at desktop and 390 px: the space admin's Quota part, a space filling up, asking IT, IT's tiles and windows (grant less than asked, decline, own limits, the default), hostile text in a reason | `node tests/browser/quotas.mjs` |
 | `browser/shares.mjs` | Shared tools at desktop and 390 px: the hub without Relay; the Sales admin shares a tool with the Factory from the tool's window; the Factory sees the tile "Shared by Sales" and the same rows; read does not add, contribute does; the Factory admin cannot manage it and takes the tile out; IT shares, the owner ends; a tool name with markup stays text | `node tests/browser/shares.mjs` |
+| `browser/journey.mjs` | The journey of a normal user (review step R7): add, build, use; add, rename, hide a field; a new page, a page made elsewhere, roll back; the error cases. Notes what each screen said (`JOURNEY_OUT=/tmp/journey`), from which `docs/JOURNEY.md` is written | `node tests/browser/journey.mjs` |
 | `browser/company.mjs` | The rehearsal: seven departments, 14 tools built through the builder, every user and admin against the other six departments, leaver, stranger, joiner, space off, tool deleted; the site book read and presented by IT, and not opened for a user or a department admin | `node tests/browser/company.mjs` |
 
 The two Node tests need, once: `npm install --no-save @electric-sql/pglite playwright-core` (test tools only; the site itself uses no package). The stand-in server copies how Supabase answers; it is not proof that the real project is set up right.
+
+Known: in `browser/phase4.mjs` the check "the live tool starts empty" failed once at desktop width on 2026-11-30 and passed when run again; it reads the list a moment after the tool opens. Run the file again before reading a single failure there as real.
 
 To come: each phase's own SQL and browser tests. The hostile tool only ever gets more attempts. A later phase adds checks; it never removes one.

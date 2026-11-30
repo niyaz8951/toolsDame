@@ -738,7 +738,7 @@
     }
     var list = ui.clear($('tables-list'));
     plan.create.forEach(function (t) { list.appendChild(ui.el('li', '', 'New table ' + describe(t))); });
-    plan.add.forEach(function (a) { list.appendChild(ui.el('li', '', 'New column in ' + a.table + ': ' + a.column.name + ' ' + a.column.type)); });
+    plan.add.forEach(function (a) { list.appendChild(ui.el('li', '', 'New field in ' + a.table + ': ' + a.column.name + ' (' + (TYPE_WORDS[a.column.type] || a.column.type).toLowerCase() + ')')); });
     plan.back.forEach(function (b) { list.appendChild(ui.el('li', '', b.column ? 'Brought back: the retired field ' + b.column + ' of ' + b.table + ', with what was saved in it' : 'Brought back: the retired table ' + b.table + ', with its records')); });
     plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A table cannot be changed that way. Use another name for it in the page.')); });
     var pending = plan.create.length + plan.add.length + plan.back.length;
@@ -746,7 +746,8 @@
     $('tables-create').hidden = pending === 0 || plan.clash.length > 0;
     $('tables-review').hidden = !wanted.length || plan.clash.length > 0;
     $('tables-text').textContent = plan.clash.length ? 'The page and the tool\'s tables do not agree:'
-      : 'This tool saves data in the database. It needs the following tables. The site makes them for you (one for real use, one empty copy for the preview). Read the list, then press the button:';
+      : plan.create.length ? 'This tool saves data in the database. It needs the following tables. The site makes them for you (one for real use, one empty copy for the preview). Read the list, then press the button:'
+      : 'This page keeps something the database does not have yet. The site adds it for you; nothing saved is touched. Read the list, then press the button:';
     $('up-send').disabled = !packed || pending > 0 || plan.clash.length > 0;
     show();
   }
@@ -764,7 +765,7 @@
   // After the check of a page that saves data: its tables and columns, as read from the page,
   // and a place to add more columns before anything is made in the database.
   var TYPE_WORDS = { text: 'Text (short)', longtext: 'Text (long)', number: 'Number', date: 'Date', bool: 'Yes or no', choice: 'One of a list', person: 'A person', json: 'Structured data' };
-  var SHARE_WORDS = { team: 'Team: everyone with the tool sees all rows', 'private': 'Private: each person sees only his own rows', reference: 'Reference: everyone reads, only managers change' };
+  var SHARE_WORDS = { team: 'The whole team: everyone with the tool sees all records', 'private': 'Each person his own: nobody sees another person\'s records', reference: 'Everyone reads, only managers change' };
 
   function closeFocus() {
     if (focus) { focus.drop(); focus = null; }
@@ -956,7 +957,10 @@
           lines.push(['Note: the page saves rows in a table named "' + name + '", but does not list that table and its columns, and this tool has no such table. Saving there will not work. If it should, ask the AI to add the list of tables (the block with id="dame-tables") and give the complete index.html again.', '']);
         });
         lines.unshift(['The check passed: ' + result.pages.map(function (p) { return p.name; }).join(', ') + ' (' + size(result.total) + '). ' + (waits ? 'One thing left before the upload: the database tables below.' : 'Press "Next: upload".'), 'hub-ok']);
-        verdict('ok', 'Your page fits the site.', waits ? 'One thing left: its database tables, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
+        // A page that saves into a table it does not list passes the rules, but saving there cannot work: said in the headline, not only in a note.
+        verdict('ok', undeclared.length ? 'Your page fits the site, with one warning.' : 'Your page fits the site.',
+          undeclared.length ? 'It saves into "' + undeclared.join('", "') + '", which it does not list: saving there will not work. Read the note below before you upload.'
+            : waits ? 'One thing left: its database tables, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
       } else {
         lastProblems = result.problems;
         lastNotes = result.notes;

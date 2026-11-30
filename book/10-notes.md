@@ -81,6 +81,8 @@ The running log of the site. Newest first. Every change to the site adds a line 
 
 - Two people on one record (2026-11-30, review step R6): the last save used to win silently. Now the second save is refused until its author has seen the first; enforced by the site's page and the database, not by each tool.
 
+- The journey of a normal user (2026-11-30, review step R7): walked in a browser and written up in `docs/JOURNEY.md`. The dead ends found were all words, not functions: a field in use with no explanation, a kind that cannot change with no explanation, a headline that said "fits" above a warning.
+
 ## Ideas noted, not decided
 - Tell the people of a space when a new tool goes live.
 - Show the table list in the review window in even plainer words.

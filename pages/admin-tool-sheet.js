@@ -334,7 +334,7 @@
     var sum = ui.el('summary', 'dame-btn hub-small', 'Fields: names, order, required, hidden');
     fold.appendChild(sum);
     var body = ui.el('div', 'hub-more-body');
-    body.appendChild(ui.el('p', 'dame-muted', 'Change how a field is called, its order, whether it must be filled in, or hide it. Nothing saved is touched, and no new page is needed.'));
+    body.appendChild(ui.el('p', 'dame-muted', 'Change how a field is called, its order, whether it must be filled in, or hide it. Nothing saved is touched, and no new page is needed. The kind of a field (text, number, date) cannot be changed: add a new field with "Improve this tool" and hide the old one.'));
     if (used && inUse && !used.follows) {
       body.appendChild(ui.el('p', 'hub-msg hub-warn', 'The page of this tool was built before field settings existed: it shows its own names and order. "Must be filled in" is checked by the site all the same. To make the page follow these settings, give the AI the note below with your page, and upload its answer under Build.'));
       var ask = ui.el('button', 'dame-btn hub-small', 'Copy the note for the AI');

@@ -447,9 +447,9 @@
   // What the site knows for certain about a tool, added under every guide, also a manager's own:
   // what is saved and who sees it, what this reader may do, where to turn.
   function toolFacts(h) {
-    var SHARE = { team: 'everyone who has this tool sees all rows', 'private': 'each person sees only his own rows', reference: 'everyone reads, only the tool\'s managers change' };
-    var LEVEL = { read: 'Read: you see what is there and cannot change it.', contribute: 'Contribute: you add rows and change your own.',
-      edit: 'Edit: you add rows and change anyone\'s.', approve: 'Approve: you add, change and delete rows.' };
+    var SHARE = { team: 'everyone who has this tool sees all records', 'private': 'each person sees only his own records', reference: 'everyone reads, only the tool\'s managers change' };
+    var LEVEL = { read: 'Read: you see what is there and cannot change it.', contribute: 'Contribute: you add records and change your own.',
+      edit: 'Edit: you add records and change anyone\'s.', approve: 'Approve: you add, change and delete records.' };
     var out = [];
     if (h.tables && h.tables.length) {
       out.push('## What is saved', 'This tool saves what you enter in the site\'s database:');
