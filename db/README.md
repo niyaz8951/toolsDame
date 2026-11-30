@@ -18,13 +18,12 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `08_health.sql` | Health at a glance: the whole site for IT, a space for its admins. Counts and states only; reads, never writes |
 | `09_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
 | `10_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
-| `upgrade-8-keepers.sql` | For the live database only, delivery of 2026-11-30: a share for picked people only, keepers in the other space, a tool's manager may share. The only upgrade file waiting: the live project had upgrade files 1 to 7 (removed). Can be run twice; after it `check.sql` says yes |
 
 In numbers: 20 tables, 156 functions (91 `dame_*` functions, the API; 65 `core.*` helpers), 2 storage policies, 6 settings.
 
 ## The live project
 
-On 2026-11-30 the live project answered `check.sql` with `yes` for the version before the keepers delivery (fingerprint `f1386e32203667e0f467aaf828156571`). Upgrade files 1 to 7 were therefore removed. Waiting: `upgrade-8-keepers.sql`; after it, `check.sql` says yes with the fingerprint in that file.
+On 2026-11-30 the live project answered `check.sql` with `yes` for this final version (after the keepers delivery). No upgrade file is waiting.
 
 ## How to run
 

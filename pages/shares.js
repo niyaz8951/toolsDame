@@ -39,9 +39,9 @@
     if (value !== undefined) { s.value = value; }
     return s;
   }
-  // A database that has not had db/upgrade-8-keepers.sql yet does not know these calls.
+  // A database older than the keepers delivery does not know these calls.
   function old(err) { return err && err.status === 404; }
-  var OLD = 'Picking people and keepers is not switched on in the database yet. Run db/upgrade-8-keepers.sql first.';
+  var OLD = 'Picking people and keepers is not switched on in this database. IT pastes db/check.sql: if it says no, the database is older than the site.';
 
   // ------------------------------------------------------------------ the tool's own side
   // o.box: where to draw. o.space, o.tool { id, name, shares }. o.others: the other spaces [{ id, name }].

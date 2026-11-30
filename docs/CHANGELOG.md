@@ -2,11 +2,18 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-11-30 - The last upgrade file removed; Relay stays on its branch
+- The owner ran `db/upgrade-8-keepers.sql` on the live project and `db/check.sql` said `yes`; the file is removed. `db/` holds only the final files `01` to `10`, `install.sql` and `check.sql`.
+- Owner: "anything for relay keep it parked". The branch `relay-parked` stays as it is; the docs say branch again, not tag.
+- Owner: minimum password length 12 and the Security Advisor are done on Supabase.
+- The keepers part of the pages no longer names the removed file when the database is older than the site.
+- SQL to paste: none.
+
 ## 2026-11-30 - Clean-up: latest code only
 Owner, 2026-11-30: steps to proceed, with a repo clean-up. The live project's `db/check.sql` said `yes` for the version before the keepers delivery (fingerprint `f1386e32203667e0f467aaf828156571`).
 - Removed `db/upgrade-1-shares.sql` to `db/upgrade-7-health.sql`: all ran on the live project. `db/upgrade-8-keepers.sql` stays until it has run there; its opening note and its refusal no longer name the removed files.
 - Database files renumbered so no number is used twice: `08_quotas.sql` is `09_quotas.sql`, `09_rights.sql` is `10_rights.sql`. Contents unchanged, same fingerprint. `install.sql`, `db/README.md`, the tests and the book follow.
-- Relay: the branch `relay-parked` becomes the tag `relay-2026-11-27` (same commit).
+- Relay: planned as a tag; kept as the branch `relay-parked` (see the entry above).
 - `docs/STATUS.md` reduced to where things stand and the plan (F-91W review: fewer screens, fewer words).
 - Book: "Where we are" brought up to date; a line in the notes.
 - Health: when the database is older than the site, it says to paste `db/check.sql` instead of naming an upgrade file.
