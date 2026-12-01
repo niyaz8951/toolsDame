@@ -60,7 +60,7 @@ Make live | Two presses. Roll back any time
 :::walls
 The sealed frame | The tool runs here. No network at all, no session, no storage, no way to another tool
 The site's shell | Takes a short list of requests from the tool and adds the person's session itself
-The database functions | 76 named functions. Each one first checks who asks and what he may do
+The database functions | 91 named functions. Each one first checks who asks and what he may do
 The data | One schema per tool. No table is reachable from outside
 :::
 
@@ -69,9 +69,9 @@ Every upload is treated as hostile. It does not matter who wrote it, a person or
 ## Proven, not promised
 
 :::stats
-33 | attacks from inside a tool. All blocked
+37 | attacks from inside a tool. All blocked
 1,260 | attempts by one department against another. All refused
-1,859 | database cases: allowed and refused, for every function
+1,874 | database cases: allowed and refused, for every function
 7 | departments rehearsed, with 14 tools built through the site
 0 | secret keys in the repository
 :::
@@ -95,7 +95,7 @@ The data | IT's own servers, inside the company's domains | ok
 Demo | IT's platform
 Sign-in | Email and password | Company sign-in with second factor
 Pages | A public test address | IT's servers, inside the company's domains
-Database | One hosted test project | IT's database, IT's backups
+Database | One hosted PostgreSQL project | One PostgreSQL database on IT's servers, IT's backups. The same files build it
 Changes | The owner, by hand | IT's pipeline with review
 Tools | Run sealed | The same tools, unchanged
 :::

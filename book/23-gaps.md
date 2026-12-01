@@ -9,6 +9,8 @@ Everything that is weaker than a production system, in one place, with what clos
 - Sign-ins were not audited > they are.
 - A tool could start any download > saving goes through the shell with a list of file kinds.
 - A tool could flood the database > 300 requests in 10 seconds; and (2026-12-01) at most 6 of its calls under way at a time, so it cannot fill the database's connections.
+- No way to see the site's state at a glance > Health for IT and for each space (2026-11-30).
+- A table's saved records could not be seen or exported by its managers > the saved-records window with CSV export, audited (2026-11-30).
 - A tool whose code failed showed a blank page > its manager sees the error in words.
 - An empty date from a form was refused > saved as "no value".
 
@@ -45,7 +47,7 @@ Everything that is weaker than a production system, in one place, with what clos
 | Row changes are not in the audit | No history of a row | A history table, if IT wants it |
 | A delete (row, table, tool, space) is final | A mistake cannot be undone from the site | Export and IT's backups; "switch off" until then |
 | Nothing has a retention period: audit, sessions, versions, switched-off accounts stay for good | Growth; data kept longer than needed | A policy set by IT (proposal: restore 35 days, audit 3 years) |
-| The request limit of a tool sits in the shell | A signed-in person calling functions directly is slowed only by the provider | A limit in the database or at IT's gateway |
+| The request limits of a tool (300 in 10 seconds, 6 at once) sit in the shell | A signed-in person calling functions directly with his own script is slowed only by the 8-second limit per call and the provider | A limit per person at IT's gateway |
 | What a tool saves as a file is not audited | No record of who exported what | An audit line per download, if IT wants it |
 | Personal data: names and emails of staff | Needs a data-protection view before real use | IT and the data-protection officer |
 
@@ -55,7 +57,7 @@ Everything that is weaker than a production system, in one place, with what clos
 | GitHub Pages cannot send security headers | The policy is a tag in each page; framing is refused by script only | IT's web server |
 | A push to the main branch is live at once, with no review and no staging | Whoever holds write access changes the pages every person runs | IT's pipeline with review |
 | The demo is a public test site: the repository, its `docs/` folder and this book are files anyone can fetch. The book is only shown to IT admins, not locked | The design and its limits are readable by someone who knows the address | Accepted: nothing in them is a key or data, and the design does not rely on being hidden. On IT's servers, inside the company's domains, the web server closes `book/` to everyone but IT |
-| No health page, no alerts, refused attempts not counted on the site | A problem is noticed by a person, late | Health page (next), IT's monitoring |
+| No alerts, refused attempts not counted on the site; Health must be opened to be seen | A problem is noticed by a person, late | IT's monitoring and alerts |
 | One address for the whole account's Pages sites | A script on another site of the account could read a DAME session in the browser | Accepted for sample data; IT's own address |
 | One browser wall for tools | Isolation is the sandbox alone | A separate address per tool on the target |
 | Free plan: pauses when unused, no uptime promise | The demo may be asleep | IT hosting |
@@ -77,12 +79,22 @@ Pinned notes and ideas with votes; the per-space SQL console; a quota by size; a
 |---|---|---|
 | Sign-in | Supabase Auth | Company sign-in with second factor |
 | Pages | GitHub Pages | IT's web server, security headers, own address, an address per tool |
-| Functions and data | One Supabase project | IT's database; a database per space in the target design |
+| Functions and data | One Supabase project | One PostgreSQL database on IT's servers, built by `db/install.sql`; the nine `SUPABASE:` places replaced. A space gets a database of its own only for a written reason |
 | Tool files | Supabase Storage | IT's file store |
 | Changes | Owner pastes SQL | Pipeline with staging |
 | Secrets | None in the demo | IT's vault |
 | Logs | In the database | IT's log system |
 | Files written for IT (`book/`, `docs/`) | Files of a public test site, shown to IT admins only | Closed by IT's web server to everyone but IT |
+
+## Hand-over: three settings IT must make itself
+Supabase gives these today without a line of the site's code. On IT's servers they are IT's, or they are lost in the move:
+| Setting | Why |
+|---|---|
+| A time limit per call (`statement_timeout`, about 8 seconds, for the site's role) | A slow call cannot hold a connection |
+| A limit of calls per person at IT's gateway | Closes the gap of a person calling the functions directly with a script |
+| A connection pool in front of the database (for example PgBouncer) | Many people on a few connections |
+
+The full list of what moves, and how, is in "The database: every question", Moving to IT's servers.
 
 ## The order that makes sense
 1. IT reads this book and `docs/IT-REVIEW.md`, and runs the tests.

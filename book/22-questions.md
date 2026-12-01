@@ -6,7 +6,7 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **What can someone on the internet do without an account?** Load the pages (code, no data) and call one function, `dame_site_info`. Nothing else answers. *(The database)*
 - **What is in the repository?** Pages, the kit, SQL files, tests, documents. No data and no secret. Two values that look like secrets and are not: the project address and the publishable key. *(The pieces)*
 - **Why is a key public?** It names the project to the data API, like an address. It grants nothing: every function still wants a signed-in, approved person. The secret keys are in no file and no part of the site uses them. *(Running it)*
-- **Could someone list our tables?** No table, view or sequence is exposed. Only 76 named functions. *(The database)*
+- **Could someone list our tables?** No table, view or sequence is exposed. Only 91 named functions. *(The database)*
 - **Is the design itself a secret?** No. The code, its documents and this book are files of a public test site. Nothing in them is a key or data, and the design does not rely on being hidden. On IT's servers the book's folder is closed to everyone but IT. *(The decisions)*
 - **Why is this book not locked in the database?** The database is for what people enter and what must be checked per person. What the site is made of stays a file, because the whole site moves to IT's servers and domains, where the web server decides who reaches it. *(The decisions)*
 
@@ -45,9 +45,13 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **Who can run SQL?** The owner, in the project's own editor. Nobody else, until the audited per-space console is built. *(Tables and rows)*
 - **Can a tile admin break the database by making tables?** He chooses from eight column kinds and three sharing rules; the space's quota limits tables a tool and columns a table (10 and 60 by default, set by IT). No defaults, triggers or constraints of his own. *(Tables and rows)*
 - **Can one department fill the database?** No. Each space has a quota set by IT: rows in the whole space (10,000 by default), tools in the space (10), tables a tool (10), columns a table (60). A full space still reads, changes and deletes; new rows are refused until its admin deletes rows or IT grants more. The admin asks from his page (Health, "Ask IT for more"); IT answers in the space's window under Spaces; every step is in the audit. *(Tables and rows)*
-- **How do we know a new function was not left open?** The last install file (`db/10_rights.sql`, and every `db/upgrade*.sql`) sets the rights of all functions again, `core.security_check()` must come back empty, and one test calls every function there is signed out, pending and switched off. *(The database; Tests)*
+- **How do we know a new function was not left open?** The last install file (`db/10_rights.sql`, and every `db/upgrade-N-subject.sql`) sets the rights of all functions again, `core.security_check()` must come back empty, and one test calls every function there is signed out, pending and switched off. *(The database; Tests)*
 - **How is the database changed, and by whom?** Numbered files the owner reads and pastes. A file that ran is never edited. *(The database; Running it)*
-- **Two people edit the same row?** The second save is refused, with the name of who changed the record, until its author has seen the record as it is now. Enforced by the site's page and the database for every tool (R6, 2026-11-30). *(Where data lives: chapter "Tables and the data service".)*
+- **One database for every department: is that a risk?** No. Separation comes from the functions and their checks, not from separate servers, and one database is faster, more reliable and easier to restore. A space can be given its own database later for a written reason, without changing any tool. *(The database: every question)*
+- **Can one heavy tool slow everyone?** It is limited to 300 requests in 10 seconds, 6 calls at once, 1,000 records a call and 8 seconds a call, inside its space's quota. *(The database: every question)*
+- **Can a page scan the whole database?** No. It sees only what its user may see in that one tool, and cannot send it anywhere. Tested with 37 attacks. *(The database: every question)*
+- **Does the database depend on Supabase?** Nine marked places do: reading the sign-in token, username accounts, and the file store. The rest is plain PostgreSQL; the tests build it all on a local PostgreSQL. *(The database: every question)*
+- **Two people edit the same row?** The second save is refused, with the name of who changed the record, until its author has seen the record as it is now. Enforced by the site's page and the database for every tool (R6, 2026-11-30). *(Tables and rows; The database: every question)*
 
 ## Data handling
 - **Where is the data, physically?** In one Supabase project, in the region chosen when it was made, and in the browser nothing but the session. *(Where data lives)*
@@ -55,7 +59,7 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **What personal data does the site hold?** Staff name, work email or username, job title, department, office, phone, staff number, sign-in times, and what each person did. Plus whatever departments enter, which the demo's rule limits to sample data. *(Where data lives)*
 - **Backups? Restore?** Whatever the plan gives; on the free plan nothing to rely on. *(Where data lives)*
 - **Someone deletes a tool by mistake.** It is gone, tables and all. The id must be typed first; there is no bin. Export and IT's backups are the answer, and are not built. *(Where data lives)*
-- **Can data be exported?** A tool can save a file of what its user sees. There is no export of a table or a space by its admin yet, and downloads are not audited. *(Where data lives)*
+- **Can data be exported?** A tool's managers and its space admin export a table's saved records as CSV; each look and export is in the audit. A tool can also save a file of what its user sees; those saves are not audited. No export of a whole space or the site yet. *(Where data lives; Tables and rows)*
 - **How long is data kept?** Until someone removes it. Audit, sessions, versions and switched-off accounts stay for good: no retention policy is set. *(Where data lives)*
 - **Can a person be erased on request?** Not from the site: accounts are switched off, never deleted, so that rows and audit lines keep their author. This needs a data-protection decision before real use. *(Where data lives)*
 
@@ -63,7 +67,7 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **What is the audit worth?** It is written in the same transaction as the action, and updates, deletes and truncates are refused by triggers for every role. *(The audit)*
 - **What is not in it?** Row changes inside a tool, reads, refused attempts, file downloads. *(The audit)*
 - **Who could still alter it?** The owner of the database account, by dropping the triggers. *(The audit; Threats)*
-- **Is anything watched automatically?** No. A health page is next; alerts and log forwarding are the target's. *(Running it)*
+- **Is anything watched automatically?** The Health part (IT for the whole site, each space admin for his space) shows what stops people and what needs a look, from the database, when it is opened. No alerts are sent; alerts and log forwarding are the target's. *(Running it)*
 
 ## Running it
 - **Who can change the site everyone uses?** Whoever can push to the repository (pages) and whoever owns the Supabase project (database). In the demo, the owner. A push is live in minutes with no review. *(Running it; Threats)*
@@ -72,9 +76,9 @@ Short answers. Each names the chapter with the detail. Where the honest answer i
 - **What if the provider changes something?** Two functions reach into the sign-in service's own tables (new user, reset). They are the fragile part and are not in the target. *(Running it)*
 
 ## Proof
-- **How do we know it holds?** 1,859 database cases over twenty-one files, eight browser tests, a hostile tool with 33 attacks, a rehearsal of seven departments with 147 checks, and control runs showing the tests fail when the wall is loosened. All in the repository, all re-runnable. *(Tests)*
+- **How do we know it holds?** 1,874 database cases over twenty-one files, eleven browser tests, a hostile tool with 37 attacks, a rehearsal of seven departments with 149 checks, and control runs showing the tests fail when the wall is loosened. All in the repository, all re-runnable. *(Tests)*
 - **Was it tested on the real project?** Sign-in, spaces, tools, a real upload and a tool that saves rows: yes, by the owner. That the live database is the final version: `db/check.sql` says yes or no. *(Where we are)*
-- **What was not tested?** Load, browsers other than Chrome, screen readers, the sign-in service's own limits and emails. *(Tests)*
+- **What was not tested?** Load with many people (one tool's flood is measured: at most 6 calls open at once), browsers other than Chrome, screen readers, the sign-in service's own limits and emails. *(Tests)*
 
 ## The future
 - **Can this go to production as it is?** No. It is a demonstration with sample data. *(Open gaps)*

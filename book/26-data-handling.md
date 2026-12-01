@@ -46,12 +46,13 @@ No row of any tool is kept in the browser. A tool has no storage at all. No pass
 |---|---|---|
 | Reading it on screen | People with the tool | Level and sharing rule |
 | `Dame.download` from a tool | The person using the tool, for data he can already see | Through the shell: thirteen kinds of file, 100 MB, 20 a minute. Not written to the audit |
+| The saved-records window: look and export as CSV | A tool's managers and its space admin; IT | Team and reference tables; a private table only if it was opened to managers while empty. Each look and export is in the audit. Formula-like cells are written as text |
 | A link a tool asks to open | The person, after seeing the full address and pressing the button | One at a time; the address itself may carry text |
 | Copy and paste | Anyone, of what he can see | None possible |
 | The fix request for the AI | A manager; it holds his page, not the site's rows | The screen says: take real names, prices and customer data out first |
 | The project owner's dashboard | The owner | The account's sign-in |
 
-There is no export built into the site, no API for other systems, no email sent with data, and no tool can call a server. The site itself sends data nowhere.
+Apart from the saved-records export by the people who look after a tool, there is no export built into the site, no API for other systems, no email sent with data, and no tool can call a server. The site itself sends data nowhere.
 
 ## What a delete really does
 | Action | By | What goes | Can it be undone |
@@ -62,14 +63,17 @@ There is no export built into the site, no API for other systems, no email sent 
 | Delete a space (id typed) | IT admin | Every tool of the space as above, its members and admins | No |
 | Switch a tool or a space off | Space admin; IT admin | Nothing. It is closed to its users until switched on | Yes |
 | Switch an account off | IT admin | Nothing. The person is out; his rows and rights stay stored | Yes |
-| Take a column away, change its kind, change a table's sharing rule | Nobody | Not possible | - |
+| Retire a field or a table | Tool manager | Nothing: the values stay, no tool reads them. Refused while the live version uses it | Yes, brought back by hand or by a roll back |
+| Delete a retired field for good (name typed) | Tool manager | That field's values. Only if the live version does not use it | No |
+| Change a field's kind, change a table's sharing rule | Nobody | Not possible | - |
 
 > A delete on this site is final. There is no bin, and the site makes no backup of its own. Until export and IT's backups exist, "switch off" is the safe action and "delete" needs a second thought. The typed id is the only brake.
 
 ## Backup, restore, export
 - **Demo:** whatever the Supabase plan gives. On the free plan that is nothing to rely on. No point-in-time restore.
 - **What a full copy consists of:** the `core` schema, every `t_` schema, the bucket `tools`. All ordinary PostgreSQL tables and files; the hand-over to IT is exactly this copy.
-- **Not built:** export of a table to a file by its manager, export of a whole space, restore of a deleted tool.
+- **Built:** export of a table's saved records to CSV by its managers and space admin, audited.
+- **Not built:** export of a whole space or the site, restore of a deleted tool.
 
 ## How long things are kept
 | Thing | Kept |
@@ -85,8 +89,7 @@ None of this was chosen as a retention policy. It is the absence of one, and is 
 
 ## Two people, one row
 - Each write is one statement and locks the row for that instant. A row is never half of two saves.
-- There is no version check: the later save overwrites the earlier one without telling anyone. `updated_by` shows who was last.
-- Planned: the row carries a counter, and a save based on an old counter is refused with "someone changed this row, reload".
+- Since 2026-11-30 (R6) the second save is refused, with the name of who changed the record, until its author has seen the record as it is now. The shell sends the moment each record was read; the database compares. It works for every tool and a tool cannot switch it off.
 
 ## Limits that protect the database
 | Limit | Value |
@@ -101,7 +104,8 @@ None of this was chosen as a retention policy. It is the absence of one, and is 
 | Time for one call | 8 seconds, then the provider stops it (Supabase's own limit for signed-in calls) |
 | Files saved by a tool | 100 MB each, 20 a minute |
 | Rows in a whole space | 10,000 by default, set per space by IT (the quota) |
-| **Size in bytes, stored files, tools per space** | **No limit yet** |
+| Tools per space | 10 by default, set per space by IT (the quota) |
+| **Size in bytes, stored version files** | **No limit yet** |
 
 ## Why this way
 - **A schema per tool** makes "whose data is this" a question of where it lies, not of a column someone could forget to filter.

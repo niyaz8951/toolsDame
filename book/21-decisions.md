@@ -32,8 +32,11 @@ Each line: the question, what was chosen, and why. The full record with dates is
 | Who makes tables? | The tool's manager, from the site | No IT ticket; no SQL typed by a non-developer |
 | What may a table be? | A fixed list of column kinds, five standard columns, one of three sharing rules | Every table is safe by construction |
 | Row rules as policies or code? | Code in one row service | Tables appear on the fly; one tested rule beats many generated ones |
-| May a column be removed? | Not yet | Removing silently destroys data; it waits for an export |
+| May a field be removed? | Retired, not deleted: its values stay, no tool reads it. The database refuses to retire what the live version uses. Only a retired field the live version does not use is deleted for good, after its name is typed (R3) | Removing silently destroys data; retiring keeps it until someone is sure |
+| How do fields change without a new page? | Label, help line, order, hidden and "must be filled in" are settings on the site that tools read; a field can be renamed (R2, R4) | People change a tool without the AI, and no dead fields pile up |
 | Row history? | Not kept; each row knows who changed it last | Keeps the audit readable; can be added |
+| One database, or one per space? | One, here and on IT's platform. A space gets its own only for a written reason (owner, 2026-12-01) | Faster, more reliable, one restore that agrees with itself, one place to watch; separation comes from the functions |
+| How many calls may one open tool have under way? | 6; the rest wait. Plus 300 requests in 10 seconds, 1,000 records a call, 8 seconds a call | One tool cannot fill the database's connections for everyone (measured: 204 without the line) |
 | Is a delete final? | Yes, after the id is typed | No hidden copy outlives the owner's wish. The safety net is export and IT's backups, not built in the demo |
 
 ## Uploaded code
@@ -61,7 +64,7 @@ Each line: the question, what was chosen, and why. The full record with dates is
 |---|---|---|
 | Where does it run? | GitHub Pages and one Supabase project | Free, quick, enough to prove the design |
 | Which keys exist in the repository? | The project address and the publishable key | Public by design; they open nothing without a session and the function checks |
-| Who changes the database? | The owner, by pasting `db/upgrade.sql` after reading it; `db/` always shows the final version | No pipeline secret; history in the repository |
+| Who changes the database? | The owner, by pasting `db/upgrade-N-subject.sql` after reading it; `db/` always shows the final version | No pipeline secret; history in the repository |
 | Other sites on the same GitHub address? | Accepted for a demo with sample data | The risk does not exist on IT's own address |
 | The look? | Taken from the earlier DAME hub | Owner's wish; no code or data was taken |
 

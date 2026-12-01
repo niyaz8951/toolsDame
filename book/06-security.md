@@ -25,20 +25,20 @@ The data | One schema per tool. No table is reachable from outside
 
 ## The audit
 - Append-only: nothing in it can be changed or deleted, by anyone.
-- Sign-ins, approvals, accounts, spaces, tools, access, tables, uploads, go-lives, usage guides.
+- Sign-ins, approvals, accounts, spaces, tools, access, tables, uploads, go-lives, usage guides, each look at and export of saved records.
 
 ## How it was tested
 :::stats
-33 | attacks from inside a tool, all blocked
+37 | attacks from inside a tool, all blocked
 1,260 | cross-department attempts, all refused
-1,859 | database cases over twenty-one files
+1,874 | database cases over twenty-one files
 :::
 
 | Test | What it shows |
 |---|---|
-| The hostile tool | 33 attack attempts from inside a tool: session, storage, network, other frames, file drops, flooding. All blocked. Control runs prove the test notices a leak. |
+| The hostile tool | 37 attack attempts from inside a tool: session, storage, network, other frames, naming another tool, scanning for tables, file drops, flooding. All blocked; during the flood at most 6 of its calls were open at once. Control runs prove the test notices a leak. |
 | The company rehearsal | 7 departments, 14 tools, 1,260 attempts by one department against another. All refused; nothing changed. |
-| SQL tests | Twenty-one files, 1,859 cases: for every function the allowed case and the refused ones. |
+| SQL tests | Twenty-one files, 1,874 cases: for every function the allowed case and the refused ones. |
 
 > All of this was run locally against the real database code. On the live demo, the parts not yet confirmed are listed in "Where we are".
 

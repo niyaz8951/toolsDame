@@ -13,7 +13,7 @@
   },
   {
    "title": "What a reviewer asks",
-   "text": "Threats, sharing of rights, data handling, running it, decisions, questions, gaps.",
+   "text": "Threats, sharing of rights, data handling, the database, running it, the way of working, decisions, questions, gaps.",
    "present": false
   },
   {
@@ -164,9 +164,21 @@
   },
   {
    "part": 2,
+   "file": "28-database-questions.md",
+   "title": "The database: every question",
+   "text": "One database or many, how levels would talk, scans, copies, load, the move to IT's servers."
+  },
+  {
+   "part": 2,
    "file": "27-operations.md",
    "title": "Running it",
    "text": "Who changes the site, keys, watching, and each kind of incident."
+  },
+  {
+   "part": 2,
+   "file": "29-way-of-working.md",
+   "title": "How the site is built and changed",
+   "text": "Who decides, how a change is made, tested and delivered, what the repository holds."
   },
   {
    "part": 2,

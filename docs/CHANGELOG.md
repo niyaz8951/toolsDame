@@ -2,6 +2,14 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-12-01 - The site book brought up to date; the database, every question
+Owner, 2026-12-01: "update the site book with current repo and way of working, ensure it is detailed and covers database questions properly".
+- **New chapters** in "What a reviewer asks": `book/28-database-questions.md` (The database: every question) and `book/29-way-of-working.md` (How the site is built and changed). The book has 30 chapters.
+- **Corrected across the book**: function, test and attack counts; upgrade file names; Health and the saved-records export as built; R3 and R6 in data handling and decisions; the three settings IT makes itself on its servers. Chapters 00, 05, 06, 07, 09, 10, 11, 14, 20, 21, 22, 23, 24, 26, 27.
+- `docs/STATUS.md`: the three settings on the hand-over list.
+- Tests: `phase0.mjs` lists the new chapter files; `company.mjs` counts 30 chapters.
+- SQL to paste: none.
+
 ## 2026-12-01 - One database; one tool cannot slow the rest
 Owner, 2026-12-01: "go" (one database if nothing is lost by it; check the limits that keep one tool from slowing everyone; test that a tool cannot read other tools or scan the database).
 - **Shell**: at most 6 database calls of one open tool under way at a time, the rest wait in line; the line is emptied when the tool's page is replaced (`pages/tool.js`). Measured by the hostile-tool test: 6 at most; 204 with the line taken out.

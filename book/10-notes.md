@@ -2,6 +2,11 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-12-01 (the book brought up to date; the database, every question)
+- **New chapter "The database: every question"** (What a reviewer asks): what is in the database; one database or one per department, compared; how a master and space databases would talk if a space is ever split off; why one department cannot read another; why a page cannot scan the database; the one way a tool could copy private records; load; tables without SQL; who sees what; the audit; quotas; injection; who changes the database; backups; the move to IT's servers (nine Supabase places, three settings IT makes itself, proven on plain PostgreSQL); growth to 5,000 people; where each answer is tested.
+- **New chapter "How the site is built and changed"**: who decides, the rules of work, what the repository holds, how a change to the pages and to the database is delivered, the checks, where things are written down.
+- **Brought up to date across the book**: 91 functions (was 71, 72 and 76 in places), 1,874 database cases, 37 attacks of the hostile tool, 149 checks in the rehearsal, eleven browser tests; upgrade files named `upgrade-N-subject.sql`; nine Supabase places; Health and the saved-records export are built (some chapters still called them next or missing); the second save refused (R6) and retire instead of delete (R3) in "Where data lives" and "The decisions"; the three settings IT makes itself in "Open gaps and hand-over", "Running it" and "Demo and target".
+
 ## 2026-12-01 (one database; one tool cannot slow the rest)
 - **One database stays**, also as the default on IT's platform: faster, more reliable and safer than a database per space; a space gets its own only for a written reason. Chapter touched: The database.
 - **At most 6 database calls of one open tool are under way at a time**; the rest wait. Before, one tool could keep a few hundred open and fill the database's connections for everyone (measured: 204). Chapters touched: The sealed frame, Threats, Architecture, Data handling, Gaps.
