@@ -10,6 +10,10 @@
  * outside the site's tables (browser storage, a call to a server) is a problem,
  * not a note: one look, one place for data. These checks help the person; they
  * protect nothing. The sealed frame does, whatever is uploaded.
+ * GUARD below is the same rule list as core.guard_rules() in db/10_guard.sql,
+ * which checks every page again in the database before it can go live
+ * (tests/guard-rules.mjs proves the two lists are the same). Here it only
+ * tells the person early; the database's check is the one that counts.
  */
 (function () {
   'use strict';
@@ -29,6 +33,66 @@
     woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf',
     mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm'
   };
+
+  // The guard's rules: [id, verdict, ignore capitals, pattern, what it says]. A copy of
+  // core.guard_rules() (db/10_guard.sql), word for word: change both or neither.
+  var GUARD_VERSION = 1;
+  var GUARD = [
+    ['password', 'refuse', true, '<input[^>]*type\\s*=\\s*["\']?password',
+     'asks for a password. A tool never asks for a password: people sign in on the site\'s start page only. Remove the field.'],
+    ['network', 'refuse', false, '(^|[^A-Za-z0-9_$])(fetch|XMLHttpRequest|WebSocket|EventSource|RTCPeerConnection|webkitRTCPeerConnection|sendBeacon)\\s*\\(',
+     'calls a server or another computer (fetch, XMLHttpRequest, WebSocket, EventSource, WebRTC or a beacon). A tool has no network: data is read and saved only with Dame.table.'],
+    ['worker', 'refuse', false, '(^|[^A-Za-z0-9_$])(Worker|SharedWorker|importScripts)\\s*\\(|serviceWorker\\s*\\.',
+     'starts a background worker. Tools have none: do long work in small steps with "await Dame.pause();" between them.'],
+    ['import', 'refuse', false, '(^|[^A-Za-z0-9_$.])import\\s*\\(',
+     'loads more code while it runs (import). Everything a tool runs is in its page.'],
+    ['storage', 'refuse', false, '(^|[^A-Za-z0-9_$])(localStorage|sessionStorage|indexedDB)\\s*[.\\[]|document\\s*\\.\\s*cookie',
+     'keeps data in the browser (localStorage, sessionStorage, indexedDB or cookies). What must be kept goes into a table of the site, with Dame.table.'],
+    ['frame', 'refuse', true, '<(iframe|frame|frameset|object|embed|portal|applet)[\\s>/]',
+     'holds a frame or a plug-in (iframe, object, embed). A tool cannot show other pages inside itself.'],
+    ['base', 'refuse', true, '<base[\\s>/]|<meta[^>]*http-equiv',
+     'tries to change where the page points to or the rules it runs under (<base> or <meta http-equiv>). Remove that line.'],
+    ['outside-script', 'refuse', true, '<script[^>]*\\ssrc\\s*=(?!\\s*["\']?/_dame/v1/(dame\\.js|lib/[a-z0-9-]{2,30}\\.js)["\'\\s>])',
+     'loads a script from somewhere else. Only the site\'s kit and the libraries on the site\'s shelf are loaded; everything else is inside the page.'],
+    ['outside-link', 'refuse', true, '<link[^>]*\\shref\\s*=(?!\\s*["\']?/_dame/v1/dame\\.css["\'\\s>])',
+     'links a file from somewhere else (<link>). Only the site\'s own style sheet is linked; remove the other <link> lines.'],
+    ['escape', 'refuse', false, '(^|[^A-Za-z0-9_$.])(parent|top|opener)\\s*\\.\\s*(location|document|postMessage|frames|window|DameApi|localStorage)|window\\s*\\.\\s*(parent|top|opener|frameElement)([^A-Za-z0-9_$]|$)|document\\s*\\.\\s*domain',
+     'reaches for the page around the tool (parent, top, opener or document.domain). A tool talks to the site only through Dame.'],
+    ['eval', 'hold', false, '(^|[^A-Za-z0-9_$.])eval\\s*\\(',
+     'turns text into code while it runs (eval). That hides what the tool does, so IT must look at it first. Write the code out instead.'],
+    ['function-maker', 'hold', false, '(^|[^A-Za-z0-9_$.])Function\\s*\\(',
+     'turns text into code while it runs (new Function). That hides what the tool does, so IT must look at it first. Write the code out instead.'],
+    ['string-timer', 'hold', false, 'set(Timeout|Interval)\\s*\\(\\s*["\'`]',
+     'gives a timer text to run instead of a function (setTimeout("...")). That hides what the tool does, so IT must look at it first. Give the timer a function.'],
+    ['char-codes', 'hold', false, 'fromCharCode\\s*\\(\\s*[0-9]+(\\s*,\\s*[0-9]+){7,}',
+     'writes text as a list of character numbers (String.fromCharCode). That hides what it says, so IT must look at it first. Write the text itself.'],
+    ['escaped-text', 'hold', false, '(\\\\x[0-9A-Fa-f]{2}){12,}|(\\\\u[0-9A-Fa-f]{4}){12,}',
+     'writes long text as escape codes (\\x.. or \\u..). That hides what it says, so IT must look at it first. Write the text itself.'],
+    ['long-blob', 'hold', false, '["\'`][A-Za-z0-9+/]{200}([A-Za-z0-9+/]{200}){4,}',
+     'carries a long block of encoded text inside its code. That can hide code, so IT must look at it first. Put pictures in the page as pictures, and leave other blocks out.'],
+    ['script-maker', 'hold', true, 'createElement\\s*\\(\\s*["\'`]script|document\\s*\\.\\s*write(ln)?\\s*\\(',
+     'writes new code into its own page while it runs (createElement("script") or document.write). That hides what the tool does, so IT must look at it first.'],
+    ['hidden-characters', 'hold', false, '[‪-‮⁦-⁩]',
+     'contains invisible characters that change the order in which text is shown. They can make code read differently from what it does, so IT must look at it first. Remove them.']
+  ].map(function (r) { return { id: r[0], verdict: r[1], re: new RegExp(r[3], r[2] ? 'i' : ''), pattern: r[3], nocase: r[2], says: r[4] }; });
+
+  // The packed page against the guard's rules, as the database will check it.
+  function guard(html) {
+    var t = String(html).replace(/data:[A-Za-z0-9.+\/-]{1,80};base64,[A-Za-z0-9+\/=]+/g, 'data:,');
+    var found = [];
+    var verdict = 'pass';
+    GUARD.forEach(function (r) {
+      var m = r.re.exec(t);
+      if (!m) { return; }
+      found.push({ rule: r.id, verdict: r.verdict, says: r.says, seen: t.substr(m.index, 60).replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim() });
+      if (r.verdict === 'refuse') { verdict = 'refuse'; } else if (verdict === 'pass') { verdict = 'hold'; }
+    });
+    return { verdict: verdict, rules: GUARD_VERSION, findings: found };
+  }
+
+  // A problem the packer already names in its own words: the guard does not say it twice.
+  var SAID = { password: /asks for a password/, network: /calls a server/, worker: /background worker/,
+    storage: /keeps data in the browser/, frame: /holds a <(iframe|frame|object|embed)>/ };
 
   function text(bytes) { return new TextDecoder('utf-8').decode(bytes); }
 
@@ -271,6 +335,7 @@
     var allJs = '';         // every script of the version, read together for the data-tool rule below
     var uses = {};          // table names the code asks for: Dame.table('name')
     var keeps = false;      // the page keeps or fetches data somewhere: storage, a server, or the site's tables
+    var held = [];          // what the guard holds back for IT: the page may be uploaded, not made live before IT looked
     var pageNames = paths.filter(function (p) { return /\.html?$/i.test(p) && p.indexOf('/') < 0; });
     paths.filter(function (p) { return /\.html?$/i.test(p) && p.indexOf('/') >= 0; }).forEach(function (p) {
       problem('The page ' + p + ' is inside a folder. Put every page next to index.html.');
@@ -419,7 +484,17 @@
       var html = ('<!doctype html>\n' + doc.documentElement.outerHTML).replace(/<[a-zA-Z][^>]*>/g, function (tag) { return tag.replace(/(\s)data-dame-on-([a-z]+\s*=)/gi, '$1on$2'); });
       var bytes = new TextEncoder().encode(html);
       if (bytes.length > MAX_PAGE) { problem(name + ' is larger than 20 MB once its pictures and scripts are packed in. Make the pictures smaller.'); }
-      pages.push({ name: name, bytes: bytes, size: bytes.length, sha256: hex(await crypto.subtle.digest('SHA-256', bytes)) });
+      // The database checks the packed page again with the same rules before it can go live.
+      var g = guard(html);
+      g.findings.forEach(function (f) {
+        if (f.verdict === 'refuse') {
+          var said = SAID[f.rule] && problems.some(function (p) { return p.indexOf(name) === 0 && SAID[f.rule].test(p); });
+          if (!said) { problem(name + ' ' + f.says); }
+        } else if (held.indexOf(name + ' ' + f.says) < 0) {
+          held.push(name + ' ' + f.says);
+        }
+      });
+      pages.push({ name: name, bytes: bytes, size: bytes.length, sha256: hex(await crypto.subtle.digest('SHA-256', bytes)), guard: g });
     }
 
     // One look: a page that brings a design of its own is refused, not noted.
@@ -463,8 +538,9 @@
       if (adds && !changes) { problem('A saved record cannot be opened and changed (no Dame.table(...).update). Pressing a record in the list must put all its values back into the form, every tick box included, and Save must change that record, not add a new one.'); }
     }
 
-    return { pages: pages, problems: problems, notes: notes, manifest: manifest, total: total, uses: Object.keys(uses), keeps: keeps || !!manifest, guide: guide };
+    return { pages: pages, problems: problems, notes: notes, held: held, manifest: manifest, total: total, uses: Object.keys(uses), keeps: keeps || !!manifest, guide: guide };
   }
 
-  window.DamePack = Object.freeze({ collect: collect, fromCode: fromCode, pack: pack });
+  window.DamePack = Object.freeze({ collect: collect, fromCode: fromCode, pack: pack, guard: guard,
+    rules: GUARD.map(function (r) { return [r.id, r.verdict, r.nocase, r.pattern, r.says]; }), rulesVersion: GUARD_VERSION });
 })();

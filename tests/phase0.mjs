@@ -26,7 +26,7 @@ const ASSETS = ['kit/v1/dame.css', 'kit/v1/dame.js', 'kit/v1/shell.css', 'kit/v1
   'book/06-security.md', 'book/07-it.md', 'book/08-every-page.md', 'book/09-status.md', 'book/10-notes.md',
   'book/11-architecture.md', 'book/12-identity.md', 'book/13-access.md', 'book/14-database.md', 'book/15-frame.md', 'book/16-releases.md',
   'book/17-data.md', 'book/18-builder.md', 'book/19-audit.md', 'book/20-tests.md', 'book/21-decisions.md', 'book/22-questions.md', 'book/23-gaps.md',
-  'book/24-threats.md', 'book/25-sharing.md', 'book/26-data-handling.md', 'book/27-operations.md', 'book/28-database-questions.md', 'book/29-way-of-working.md',
+  'book/24-threats.md', 'book/30-guard.md', 'book/25-sharing.md', 'book/26-data-handling.md', 'book/27-operations.md', 'book/28-database-questions.md', 'book/29-way-of-working.md',
   'pages/admin-tool-sheet.js'];
 
 let failed = 0;

@@ -2,6 +2,12 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-12-01 (the guard)
+- **The database checks every page itself** before it can go live, from the page's own text proven to be the stored file: 18 rules; a page that calls out, stores in the browser or reaches for the site is refused and never goes live; a page that hides what its code does waits for an IT admin to read it (never the one who uploaded it). Nothing goes live that did not pass today's rules; older versions are checked again first, by the page itself, and IT has "Check them now".
+- **The database watches live tools**: too many changes a minute are refused; bulk deletions or overwrites of other people's records pause the tool for everyone until IT starts it again; deleted records are kept 30 days and put back with one press.
+- **The screen watches too**: a tool that asks for what the site does not allow, again and again, is stopped on that screen, with one line in the audit. A report pauses nothing.
+- New chapter "The guard"; chapters touched: Security, The sealed frame, Uploads and versions, Threats, Questions.
+
 ## 2026-12-01 (the book brought up to date; the database, every question)
 - **New chapter "The database: every question"** (What a reviewer asks): what is in the database; one database or one per department, compared; how a master and space databases would talk if a space is ever split off; why one department cannot read another; why a page cannot scan the database; the one way a tool could copy private records; load; tables without SQL; who sees what; the audit; quotas; injection; who changes the database; backups; the move to IT's servers (nine Supabase places, three settings IT makes itself, proven on plain PostgreSQL); growth to 5,000 people; where each answer is tested.
 - **New chapter "How the site is built and changed"**: who decides, the rules of work, what the repository holds, how a change to the pages and to the database is delivered, the checks, where things are written down.

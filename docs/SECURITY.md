@@ -35,9 +35,26 @@ Known limits, said plainly:
 1. **A tool can show its user anything**, also a false "sign in again" form. It cannot send what is typed anywhere, but people must know: the platform never asks for a password inside a tool. The bar at the top is the platform; everything below is the tool.
 2. **Name look-up hints** (`dns-prefetch`) are not governed by the page policy in every browser, and the test cannot see name look-ups. In theory a hostile tool could leak a few characters this way, and only of data its user can already see in that tool. Never the session: the tool has no way to read it.
 3. **Outside links**: the tool may ask to open an address; the shell shows the full address and opens it only after the person presses the button. The address itself can carry text the tool chose.
-4. **The upload checks are help, not a wall.** They run in the manager's browser and a manager could go around them. The database and the file store still accept only announced `.html` pages of at most 20 MB into a version that is being uploaded, and the frame is what contains whatever was uploaded.
+4. **The checks are an alarm, not a wall.** The builder's checks run in the manager's browser and could be skipped; since 2026-12-01 the database checks every page again itself (the guard, below), and a page it refuses can never go live. But any check reads the code's text, and code written to hide what it does can get past a check. What contains whatever got past is the frame. The hostile-tool test proves it by putting the hostile tool live as if every check had missed it.
 5. A stored page is run only if its fingerprint (SHA-256) equals the one recorded when the version was closed.
 6. Files of a deleted tool stay in the store, unreachable; clearing them is part of phase 6.
+
+## The guard (2026-12-01)
+The sealed frame is the wall; the guard is the alarm in front of it. It catches mistakes early, says them in plain words, holds back code that hides what it does, and stops a live tool that harms the data. It never replaces the frame, and nothing in it is a reason to loosen the frame, its policy or the shell's checks.
+
+| Where | What it does | Why it cannot be gone around |
+|---|---|---|
+| The database, at upload (`dame_version_scan`, `db/10_guard.sql`) | Checks every page from its own text against 18 rules: **refuse** (server calls, beacons, WebRTC, workers, `import()`, browser storage, frames and plug-ins, `<base>`, `<meta http-equiv>`, scripts or links from elsewhere, `parent`/`top`/`opener`/`document.domain`, a password field), **hold** for IT (`eval`, `new Function`, text timers, character-code lists, long escape codes, long encoded blocks, scripts made while running, invisible direction characters) | It checks the text only after proving it is the stored file (SHA-256 and size as recorded at upload). `dame_version_seal` refuses a page without a check; `dame_version_make_live` refuses a version that did not pass today's rules. The shell runs a page only when its fingerprint matches: what was checked is what runs. |
+| IT, for a held version (`dame_version_clear`) | An IT admin reads it and lets it through, with a sentence that goes into the audit | Only IT; never a refused page; never the IT admin who uploaded it. |
+| The database, while live (`core.guard_watch` in `dame_rows_update` and `dame_rows_remove`) | More than 300 changes of one person in one tool in a minute: refused. More than 100 deletions or overwrites of other people's records in 10 minutes: **the tool is paused for everyone** | Counted inside the data service, which every call of every tool passes; the tool never reaches it. |
+| A paused tool | `dame_tool_open` and every live data call refuse, with the reason, for everyone including its managers and IT; the preview still works; a manager may roll back | Only IT starts it again (`dame_tool_unpause`), with a sentence. |
+| Deleted records | Kept 30 days in `core.removed_rows`; a manager puts back what one person deleted (`dame_removed_restore`) | Nobody reads their values there; they only go back where they were, counted against the space's records. |
+| The shell, on one screen (`pages/tool.js`) | In one minute: 100 requests slowed for speed, 20 requests the site does not know, or 60 refusals of the database, and the line is cut for good on that screen; the person reads why | Counted in the shell, outside the frame. It reports one audit line (`dame_tool_signal`, at most 10 a person, tool and hour). **A report pauses nothing**: anybody with the tool can send one. |
+
+- **One rule list, two places.** `core.guard_rules()` decides; the copy in `kit/v1/pack.js` only tells the person before the upload. `tests/guard-rules.mjs` proves they are the same, word for word, and answer the same on 77 snippets and pages. A change goes into both and raises `core.guard_rules_version()`; versions checked with older rules are checked again before they go live (the page does it by itself; IT has "Check them now" under Health for every live page).
+- **What the guard cannot see:** code built to look harmless (a name put together from pieces, for example). The frame holds such code: no network, no session, no storage, no way out. The hostile-tool test runs against exactly that case.
+- **Shelf libraries** are not part of a stored page (the shell puts them in at load, inside the frame), so the guard does not read them. IT checks each one when it adds it, and its fingerprint is checked by `tests/phase0.mjs`.
+- **What IT adds on its own servers:** the page policy as a header with a reporting address, so that a browser reports every blocked attempt to IT's log. GitHub Pages cannot send headers.
 
 ## Building with AI (phase 3b)
 - The starter kit goes OUT to an AI: it holds only the site's public rules, the tool's name and what the person typed as description. No address, key, token, email or data. A test proves it. People are told on the page: no real names, prices or customer data into the AI.
@@ -98,3 +115,4 @@ Only what people enter and what must be checked per person: accounts, rights, ro
 - [ ] Every new function: require-check first, allowed and refused tests
 - [ ] `core.security_check()` empty, Security Advisor clean
 - [ ] Hostile-tool test green
+- [ ] `tests/guard-rules.mjs` green: the guard's two rule lists are the same

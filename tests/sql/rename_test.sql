@@ -102,12 +102,15 @@ begin
 
     create function dame_test.upload(p_claims jsonb, p_space text, p_tables jsonb) returns integer
     language plpgsql as $f$
-    declare v integer;
+    declare v integer; page text := '<!doctype html><p>A tool.</p>';
     begin
-      -- A version, as the page uploads it: begin (with what the page uses), then made ready the way seal does.
+      -- A version, as the page uploads it: begin (with what the page uses), the site's check
+      -- of its page (db/10_guard.sql), then made ready the way seal does.
       perform set_config('request.jwt.claims', p_claims::text, true);
       execute 'set local role authenticated';
-      v := public.dame_version_begin(p_space, 'trk', '[{"name":"index.html","size":10,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]'::jsonb, 'test', p_tables);
+      v := public.dame_version_begin(p_space, 'trk', jsonb_build_array(jsonb_build_object('name', 'index.html',
+             'size', octet_length(page), 'sha256', encode(sha256(convert_to(page, 'UTF8')), 'hex'))), 'test', p_tables);
+      perform public.dame_version_scan(p_space, 'trk', v, 'index.html', page);
       execute 'reset role';
       update core.tool_versions set state = 'ready', sealed_at = now() where space = p_space and tool = 'trk' and version = v;
       return v;

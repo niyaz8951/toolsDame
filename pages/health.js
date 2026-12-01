@@ -5,7 +5,10 @@
  * the owner's "site health at a glance". Loaded by admin/it.html and
  * admin/space.html before their own page script.
  * Must not change: this file only reads (dame_health_site, dame_health_space)
- * and draws; everything from the database is written with textContent. What
+ * and draws; everything from the database is written with textContent. The
+ * one thing it starts is IT's "Check them now": the database's own check of
+ * live pages from their stored files (dame_version_scan), which changes
+ * nothing for the people using them. What
  * deserves a look is decided here, in plain words, from the numbers: each line
  * says what is so and what to do, and leads to the place where it is done.
  */
@@ -41,6 +44,28 @@
     }
     h.tools.forEach(function (t) {
       var built = t.live !== null && t.live !== undefined;
+      // The guard (db/10_guard.sql): the site's own check of every page, its watch over the data.
+      var g = t.guard || {};
+      if (g.paused) {
+        out.push({ level: 'bad', text: t.name + ' is paused by ' + (g.paused_by_site ? 'the site' : 'IT') + ': ' + (g.paused_why || '') + ' Nobody can use it until IT starts it again' +
+          (forIt ? ': look at it on its page, then press "Start the tool again".' : '.'), href: toolHref(h.space, t.id, 'build') });
+      }
+      if (g.preview_check === 'hold' && (!built || t.preview > t.live)) {
+        out.push(forIt ? { level: 'warn', text: t.name + ': version ' + t.preview + ' waits for you. The site\'s check found something in its page that hides what the code does; look at it and let it go live, or leave it.', href: toolHref(h.space, t.id, 'build') }
+          : { level: 'note', text: t.name + ': version ' + t.preview + ' waits for IT before it can go live.', href: toolHref(h.space, t.id, 'build') });
+      }
+      if (g.live_check === 'refuse' || g.live_check === 'hold') {
+        out.push({ level: 'warn', text: t.name + ': the page that is live breaks a rule the site\'s check gained after it went live. ' + (forIt ? 'Decide whether to pause it.' : 'Bring a new page; IT decides whether to pause it.'), href: toolHref(h.space, t.id, 'build') });
+      }
+      if (g.live_check === 'unchecked' || g.live_check === 'old') {
+        out.push({ level: 'note', text: t.name + ': the page that is live has not been checked against today\'s rules yet. ' + (forIt ? 'Press "Check them now" below.' : 'Open it and press "Check it now".'), href: toolHref(h.space, t.id, 'build'), recheck: { space: h.space, tool: t.id, version: t.live } });
+      }
+      if (g.cuts_7d > 0) {
+        out.push({ level: 'warn', text: t.name + ' was stopped on ' + many(g.cuts_7d, 'screen', 'screens') + ' this week: it asked the site for things it does not allow. See its History.', href: toolHref(h.space, t.id, 'build') });
+      }
+      if (forIt && g.refused_7d > 0) {
+        out.push({ level: 'warn', text: t.name + ': the site\'s check refused ' + many(g.refused_7d, 'page', 'pages') + ' sent to it this week. The page in the builder stops such a page first, so look at who sent it (History).', href: toolHref(h.space, t.id, 'build') });
+      }
       if (!t.active) { out.push({ level: 'note', text: t.name + ' is switched off: people do not see it.', href: spaceHref(h.space, 'tools') }); }
       if (!built && days(t.created_at) >= 7) {
         out.push({ level: 'note', text: t.name + ' was made ' + days(t.created_at) + ' days ago and is not built yet. People see "being prepared".', href: toolHref(h.space, t.id, 'build') });
@@ -101,9 +126,42 @@
     box.appendChild(ul);
   }
 
+  // IT's "Check them now": every live page not yet checked against today's rules is read from the
+  // store and checked by the database (dame_version_scan). Changes nothing for the people using them.
+  function recheckAll(todo) {
+    var wrap = ui.el('div', 'dame-row');
+    var btn = ui.el('button', 'dame-btn', 'Check them now (' + todo.length + ')');
+    btn.type = 'button';
+    var said = ui.el('span', 'dame-muted');
+    btn.addEventListener('click', async function () {
+      btn.disabled = true;
+      var done = 0, bad = 0;
+      for (var i = 0; i < todo.length; i += 1) {
+        var t = todo[i];
+        said.textContent = 'Checking ' + (i + 1) + ' of ' + todo.length + '.';
+        try {
+          var vs = await api.rpc('dame_versions_list', { p_space: t.space, p_tool: t.tool });
+          var v = (vs.versions || []).filter(function (x) { return x.version === t.version; })[0];
+          for (var j = 0; v && j < v.files.length; j += 1) {
+            var bytes = await api.fileBytes(t.space + '/' + t.tool + '/' + t.version + '/' + v.files[j].name);
+            var r = await api.rpc('dame_version_scan', { p_space: t.space, p_tool: t.tool, p_version: t.version, p_page: v.files[j].name,
+              p_html: new TextDecoder('utf-8').decode(bytes) });
+            if (r.verdict !== 'pass') { bad += 1; }
+          }
+          done += 1;
+        } catch (e) { /* said below: that tool stays on the list */ }
+      }
+      said.textContent = 'Checked ' + done + ' of ' + todo.length + (bad ? '; ' + many(bad, 'page breaks', 'pages break') + ' a rule: see "To look at" after Check again.' : '.') ;
+      btn.disabled = false;
+    });
+    wrap.appendChild(btn);
+    wrap.appendChild(said);
+    return wrap;
+  }
+
   function toolState(t) {
     var built = t.live !== null && t.live !== undefined;
-    return !t.active ? ['Switched off', ''] : built ? ['Live, version ' + t.live, 'ok'] : ['Not built yet', ''];
+    return t.guard && t.guard.paused ? ['Paused', ''] : !t.active ? ['Switched off', ''] : built ? ['Live, version ' + t.live, 'ok'] : ['Not built yet', ''];
   }
 
   // ---- one space
@@ -174,11 +232,14 @@
     stat(row, live + ' of ' + tools, 'tools live');
     stat(row, num(records), 'records saved');
     stat(row, s.security.length ? String(s.security.length) : 'Clean', 'security check');
+    if (s.guard) { stat(row, s.guard.paused ? String(s.guard.paused) : 'None', 'tools paused by the guard; ' + num(s.guard.cuts_7d) + ' stopped on a screen this week'); }
     stat(row, num(s.audit.last_7d), 'changes this week; ' + num(s.audit.live_7d) + ' go-lives, ' + num(s.audit.exports_7d) + ' exports');
     box.appendChild(row);
 
     lookList(box, list.filter(function (l) { return l.level !== 'note'; }), 'To look at');
     lookList(box, list.filter(function (l) { return l.level === 'note'; }), 'Good to know');
+    var todo = list.filter(function (l) { return l.recheck; }).map(function (l) { return l.recheck; });
+    if (todo.length) { box.appendChild(recheckAll(todo)); }
 
     box.appendChild(ui.el('h3', null, 'The spaces'));
     if (!s.spaces.length) { box.appendChild(ui.el('p', 'dame-empty', 'No space yet. Add one under Spaces.')); return; }

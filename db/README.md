@@ -6,10 +6,10 @@ This folder is **the whole DAME database, once**: every table in its final form 
 
 | File | What it makes |
 |---|---|
-| `install.sql` | Runs 01 to 10 (ten files) in one transaction with psql: it finishes completely or changes nothing |
+| `install.sql` | Runs 01 to 11 (eleven files) in one transaction with psql: it finishes completely or changes nothing |
 | `check.sql` | Asks a database whether it is this final version: one row, yes or no (reads only) |
 | `01_base.sql` | Checks that the database is empty; schema `core`; default rights taken away; small helpers (id rule, levels, refusals, text cleaning); the two trigger functions |
-| `02_tables.sql` | All 18 tables of `core` in their final form, indexes, triggers, the six default settings; row security on and forced on every table, no policies, no rights |
+| `02_tables.sql` | All 24 tables of `core` in their final form, indexes, triggers, the eight default settings; row security on and forced on every table, no policies, no rights |
 | `03_access.sql` | The audit and the `core.require_*` checks (who is calling; space and tool roles; a person's level on a tool). `core.can_admin_space` is the one place that says an IT admin acts as admin of every space; `core.share_rank` is the one place a shared tool gives a level |
 | `04_people.sql` | Sign-in, access requests, accounts, temporary passwords, the IT admin's People, site settings, the whole audit |
 | `05_spaces_tools.sql` | Spaces and tools: create, change, on/off, delete with cleanup; admins, members, managers, access; a tool shared with a second space, for everyone there or for people its keepers pick; usage guide; finding people; audit of a space or tool; shortcuts |
@@ -17,13 +17,15 @@ This folder is **the whole DAME database, once**: every table in its final form 
 | `07_data.sql` | The table maker, renaming a column (the old name still answers), retiring and bringing back fields and tables, the field settings (label, help, hidden, required, order) and the one data service (`dame_rows_*`) with the three sharing presets |
 | `08_health.sql` | Health at a glance: the whole site for IT, a space for its admins. Counts and states only; reads, never writes |
 | `09_quotas.sql` | The four limits per space (rows, tools, tables, columns), requests and answers |
-| `10_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
+| `10_guard.sql` | The guard: the database's own check of every page from its text (18 rules, refuse or hold for IT), what a version may do with its check (closed, preview, live), IT letting a held version through, the watch over a live tool's data (too fast, pause, start again), deleted records kept 30 days and put back, the shell's report, the guard's two limits |
+| `11_rights.sql` | `core.make_first_admin`, `core.security_check`, and the rights: each `dame_*` function granted by name |
+| `upgrade-9-guard.sql` | For the live project only, once: from the keepers version to this one (the guard). Made by script from the files above; refuses any other version and a second run. Removed by the delivery after it ran |
 
-In numbers: 20 tables, 156 functions (91 `dame_*` functions, the API; 65 `core.*` helpers), 2 storage policies, 6 settings.
+In numbers: 24 tables, 175 functions (100 `dame_*` functions, the API; 75 `core.*` helpers), 2 storage policies, 8 settings.
 
 ## The live project
 
-On 2026-11-30 the live project answered `check.sql` with `yes` for this final version (after the keepers delivery). No upgrade file is waiting.
+On 2026-11-30 the live project answered `check.sql` with `yes` for the keepers version. **Waiting: `upgrade-9-guard.sql`** (2026-12-01). Paste it once; then `check.sql` must say `yes` for this version. `tests/sql/upgrade-check.mjs` proves, before it ships, that it turns the keepers version into exactly a fresh install of these files, with the data kept.
 
 ## How to run
 
@@ -35,7 +37,7 @@ psql "<connection>" -f db/install.sql
 ```
 The last result must be an empty table (`core.security_check()` found nothing). Then `db/check.sql` must say `yes`.
 
-In a SQL editor without `\ir` (for example a fresh Supabase project): paste `01` to `10` in number order, then run `select * from core.security_check();`. Do not open the site before `09` has run.
+In a SQL editor without `\ir` (for example a fresh Supabase project): paste `01` to `11` in number order (not the upgrade file), then run `select * from core.security_check();`. Do not open the site before `11` has run.
 
 Then, once, after the first IT admin has signed in on the site:
 ```
@@ -48,7 +50,7 @@ Supabase has all of this. On a plain PostgreSQL (tested on 16 and 17), IT provid
 
 | Needed | Used by | In the target (company sign-in) |
 |---|---|---|
-| Roles `anon` (signed out) and `authenticated` (signed in) | rights in `10_rights.sql` | The API's two roles |
+| Roles `anon` (signed out) and `authenticated` (signed in) | rights in `11_rights.sql` | The API's two roles |
 | `auth.jwt()` and `auth.uid()`: the claims of the signed-in person (`sub`, `role`, `session_id`, `email`) | `core.require_login`, `core.peek_user`, `dame_request_access` | Read the company token instead |
 | `auth.users`, `auth.identities`, `auth.sessions` | the functions marked SUPABASE below | Not needed: company sign-in owns passwords |
 | `extensions.crypt`, `extensions.gen_salt` (pgcrypto in schema `extensions`) | temporary passwords | Not needed |
@@ -69,7 +71,7 @@ Every function that touches Supabase itself says so in its comment, on a line st
 | `dame_user_password_reset` | 04 | writes `auth.users`, deletes from `auth.sessions` |
 | `dame_version_seal` | 06 | `storage.objects` |
 | bucket `tools`, policies `dame_tools_read`, `dame_tools_write` | 06 | `storage.buckets`, `storage.objects` |
-| `core.security_check` (part f) | 09 | `storage.buckets` (skipped when absent) |
+| `core.security_check` (part f) | 11 | `storage.buckets` (skipped when absent) |
 
 With company sign-in, `dame_user_create`, `dame_user_password_reset`, `dame_password_done` and `dame_password_changed` are not needed at all (DEMO-STACK.md).
 

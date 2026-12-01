@@ -13,14 +13,14 @@ What it must do:
 2. The head starts with exactly these lines:
 {{HEAD}}
 3. The site shows its own bar above the tool. So no `<header>`, `<nav>`, `<footer>`, logo, sign-in, password field or user menu.
-4. Nothing from outside the file: no CDN, web font, outside image, script or style sheet; no `fetch`, `XMLHttpRequest`, `WebSocket`, web worker or `<iframe>`.
+4. Nothing from outside the file: no CDN, web font, outside image, script or style sheet; no `fetch`, `XMLHttpRequest`, `WebSocket`, `sendBeacon`, WebRTC, web worker or `<iframe>`. No `parent`, `top` or `opener`: the tool talks to the site only through `Dame`.
 5. No `localStorage`, `sessionStorage`, `indexedDB` or cookies: they stop the script. {{DATARULE}}
 6. The look belongs to the site. Build the page only from the building blocks below. No fonts and no colour values (`#hex`, `rgb()`, `hsl()`, names): use `var(--dame-text)`, `var(--dame-muted)`, `var(--dame-line)`, `var(--dame-surface)`, `var(--dame-bg)`, `var(--dame-ok)`, `var(--dame-warn)`. A tool may set only `--dame-accent`. Own styles are for layout only, at most 3000 characters.
 7. Works at 390 px and on a desktop, by keyboard too. Every input has a label.
 8. Plain words for people who are not technical; every message says what to do next; an empty state before there is anything to show. No `alert`, `confirm` or `prompt`.
 9. No real names, prices, customer data, keys or passwords. Sample values are invented.
 10. Long work goes in small steps with `await Dame.pause();` between them and a progress bar.
-11. Put data on the page with `textContent`, never by building HTML from data.
+11. Put data on the page with `textContent`, never by building HTML from data. Write all code out plainly: no `eval`, `new Function`, `setTimeout` with text, `document.write`, scripts made while the page runs, character-code lists or long encoded strings. The site holds such a page back until IT has read it.
 12. The usage guide goes in the head, after the kit lines (and after the list of tables, if any). The site shows it behind the tool's information button:
    ```html
    <script type="text/plain" id="dame-guide">

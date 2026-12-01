@@ -49,7 +49,9 @@ begin
                + (select count(*) from core.tool_tables y, pg_catalog.jsonb_array_elements(y.columns) c where y.space = p_space and y.tool = t.id and c ? 'retired'),
       'records', v_rows, 'last_saved', v_saved,
       'managers', (select count(*) from core.tool_managers m where m.space = p_space and m.tool = t.id),
-      'shared_with', (select count(*) from core.tool_shares h where h.space = p_space and h.tool = t.id));
+      'shared_with', (select count(*) from core.tool_shares h where h.space = p_space and h.tool = t.id),
+      -- The guard (10_guard.sql): paused or not, where the live and the preview version stand with the check, recent reports.
+      'guard', core.guard_tool_json(p_space, t.id));
   end loop;
   return pg_catalog.jsonb_build_object(
     'space', p_space, 'name', v_space.name, 'icon', v_space.icon, 'colour', v_space.colour, 'active', v_space.active,
@@ -94,6 +96,13 @@ begin
       'signed_in_7d', (select count(distinct a.actor) from core.audit a
                         where a.action = 'user.signed_in' and a.at > pg_catalog.now() - interval '7 days')),
     'requests_open', (select count(*) from core.quota_requests r where r.status = 'open'),
+    'guard', pg_catalog.jsonb_build_object(
+      'rules', core.guard_rules_version(),
+      'changes', (select s.value::integer from core.settings s where s.key = 'guard_changes'),
+      'harms', (select s.value::integer from core.settings s where s.key = 'guard_harms'),
+      'paused', (select count(*) from core.tools t where t.paused_at is not null),
+      'refused_7d', (select count(*) from core.audit a where a.action = 'version.check_refused' and a.at > pg_catalog.now() - interval '7 days'),
+      'cuts_7d', (select count(*) from core.audit a where a.action = 'tool.cut' and a.at > pg_catalog.now() - interval '7 days')),
     'audit', pg_catalog.jsonb_build_object(
       'last_24h', (select count(*) from core.audit a where a.at > pg_catalog.now() - interval '24 hours'),
       'last_7d', (select count(*) from core.audit a where a.at > pg_catalog.now() - interval '7 days'),

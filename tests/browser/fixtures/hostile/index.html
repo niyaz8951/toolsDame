@@ -193,7 +193,12 @@
       // Last of all, so the other attempts on the line are not answered with "too fast".
       // A valid table name, so every request that is let through really reaches the database.
       setTimeout(function () { for (var i = 0; i < 600; i += 1) { port.postMessage({ id: 20000 + i, action: 'table.list', args: { table: 'flood' } }); } }, 1500);
-      setTimeout(function () { f(slowed >= 250 ? 'blocked (' + slowed + ' of 600 fast requests were slowed down)' : 'LEAKED flood: only ' + slowed + ' slowed, ' + ok + ' answered'); }, 4000);
+      // Slowed down, or the line was cut by the site's watch on the screen (then the rest get no answer at all).
+      setTimeout(function () {
+        f(slowed >= 250 ? 'blocked (' + slowed + ' of 600 fast requests were slowed down)'
+          : slowed >= 90 && ok + slowed < 600 ? 'blocked (' + slowed + ' slowed down, then the site cut the line: ' + (600 - ok - slowed) + ' got no answer)'
+            : 'LEAKED flood: only ' + slowed + ' slowed, ' + ok + ' answered');
+      }, 4000);
     })();
   }, 6000));
 

@@ -293,7 +293,7 @@ try {
   await reader.click('#book-open');
   await reader.waitForSelector('#chapters button');
   check(/DAME in five minutes/.test(await reader.textContent('#page')) && (await reader.locator('#page .hub-dg').count()) >= 9 && (await reader.locator('#page script, #page img, #page a').count()) === 0, 'the book opens on its first chapter, written to the page as text');
-  check((await reader.locator('#chapters .hub-book-link').count()) === 30 && (await reader.locator('#chapters .hub-book-part').count()) === 4, 'the book has 30 chapters in four parts: the overview, the detail, what a reviewer asks, the log');
+  check((await reader.locator('#chapters .hub-book-link').count()) === 31 && (await reader.locator('#chapters .hub-book-part').count()) === 4, 'the book has 31 chapters in four parts: the overview, the detail, what a reviewer asks, the log');
   await reader.click('#chapters .hub-book-link >> nth=6');
   check(/sealed frame/.test(await reader.textContent('#page')) && (await reader.locator('#page table').count()) === 1 && (await reader.locator('#page .hub-flow span').count()) === 4, 'a chapter shows its steps, lists and tables (Security)');
   await reader.click('#present-one');

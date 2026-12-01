@@ -367,6 +367,7 @@ end $$;
 
 -- Who is calling and what may he do here. The preview is for managers and
 -- works on the preview copy of the tables; there a manager may do everything.
+-- A paused tool (10_guard.sql) reaches none of its live data, whoever asks.
 --   rank: 1 read, 2 contribute, 3 edit, 4 approve.
 create function core.rows_gate(p_space text, p_tool text, p_preview boolean,
                                out uid uuid, out rank integer, out manager boolean) returns record
@@ -378,6 +379,9 @@ begin
     manager := true;
   else
     uid := core.require_tool(p_space, p_tool, 'read');
+    if exists (select 1 from core.tools t where t.space = p_space and t.id = p_tool and t.paused_at is not null) then
+      perform core.fail('paused', core.guard_paused_text(p_space, p_tool), 400);
+    end if;
     rank := core.level_rank(core.tool_level(uid, p_space, p_tool));
     manager := core.is_tool_manager(uid, p_space, p_tool);
   end if;
@@ -1121,6 +1125,8 @@ begin
 end $$;
 
 -- Changes a row. The standard columns are set here, never by the tool.
+-- Counted by the guard (core.guard_watch): too many changes in a minute are
+-- refused; overwriting many records of other people pauses the tool.
 -- p_seen: the row's updated_at as the person last saw it. When the row was
 -- changed since, the save is refused (code "changed") and nothing is written:
 -- two people on one record cannot silently overwrite each other (review step
@@ -1165,6 +1171,9 @@ begin
   if v_patch = '{}'::jsonb then
     return core.row_out(v_def.columns, v_old - v_gone);
   end if;
+  if not coalesce(p_preview, false) then
+    perform core.guard_watch(g.uid, p_space, p_tool, not v_mine);
+  end if;
   perform core.row_required(v_def.columns, v_old || v_patch);
   select pg_catalog.string_agg(pg_catalog.format('%1$I = n.%1$I', k), ', ') into v_set
     from pg_catalog.jsonb_object_keys(v_patch) k;
@@ -1176,7 +1185,9 @@ begin
   return core.row_out(v_def.columns, v_row - v_gone);
 end $$;
 
--- Deletes a row; the space's row count goes down by one.
+-- Deletes a row; the space's row count goes down by one. A row of a live table
+-- is kept 30 days in core.removed_rows, so that a manager can put it back
+-- (dame_removed_restore). Counted by the guard: many deletions pause the tool.
 create function public.dame_rows_remove(p_space text, p_tool text, p_table text, p_id uuid, p_preview boolean default false) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -1185,9 +1196,11 @@ declare
   v_gone   text[] := core.retired_names(p_space, p_tool, p_table);
   v_schema text := core.tool_schema(p_space, p_tool, coalesce(p_preview, false));
   v_owner  uuid;
+  v_row    jsonb;
 begin
-  execute pg_catalog.format('select t.owner from %I.%I t where t.id = $1 for update', v_schema, v_def.name)
-    into v_owner using p_id;
+  execute pg_catalog.format('select pg_catalog.to_jsonb(t) from %I.%I t where t.id = $1 for update', v_schema, v_def.name)
+    into v_row using p_id;
+  v_owner := (v_row ->> 'owner')::uuid;
   if v_owner is null or (v_def.sharing = 'private' and v_owner <> g.uid) then
     perform core.fail('bad_request', 'This row was not found. It may have been deleted already: reload the list.', 400);
   end if;
@@ -1199,6 +1212,11 @@ begin
   end if;
   if v_def.sharing = 'team' and g.rank < 4 then
     perform core.fail('not_allowed', 'Deleting a row needs the level "approve". Ask the tool''s manager.');
+  end if;
+  if not coalesce(p_preview, false) then
+    perform core.guard_watch(g.uid, p_space, p_tool, true);
+    delete from core.removed_rows r where r.space = p_space and r.tool = p_tool and r.removed_at < pg_catalog.now() - interval '30 days';
+    insert into core.removed_rows (space, tool, tbl, row_id, data, removed_by) values (p_space, p_tool, v_def.name, p_id, v_row, g.uid);
   end if;
   execute pg_catalog.format('delete from %I.%I t where t.id = $1', v_schema, v_def.name) using p_id;
   update core.space_quotas q set rows_used = case when q.rows_used > 0 then q.rows_used - 1 else 0 end where q.space = p_space;

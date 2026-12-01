@@ -307,17 +307,33 @@ async function run(width, height, label) {
     await upload(di.page, [{ name: 'index.html', mimeType: 'text/html', buffer: Buffer.from(hostile) }]);
     const hostileReport = await di.page.textContent('#up-report');
     check(/starts a background worker/.test(hostileReport) && /calls a server/.test(hostileReport) && await di.page.locator('#up-send').isDisabled(), T + 'hostile tool: the checks refuse it and say why');
-    // A manager who goes around the checks: the same three calls the page makes, with the file as it is.
+    // A manager who goes around the checks of the page: the calls the page makes, with the file as it is.
+    // The database checks the page itself (db/10_guard.sql) and stops it.
     const around = await di.page.evaluate(async (html) => {
+      const api = window.DameApi;
+      const out = {};
       const bytes = new TextEncoder().encode(html);
       const sha = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).map((b) => ('0' + b.toString(16)).slice(-2)).join('');
-      const v = await window.DameApi.rpc('dame_version_begin', { p_space: 'lab', p_tool: 'hostile', p_note: 'around the checks', p_files: [{ name: 'index.html', size: bytes.length, sha256: sha }] });
-      await window.DameApi.fileSend('lab/hostile/' + v + '/index.html', new Blob([bytes], { type: 'text/html' }));
+      out.v = await api.rpc('dame_version_begin', { p_space: 'lab', p_tool: 'hostile', p_note: 'around the checks', p_files: [{ name: 'index.html', size: bytes.length, sha256: sha }] });
+      await api.fileSend('lab/hostile/' + out.v + '/index.html', new Blob([bytes], { type: 'text/html' }));
+      out.unchecked = await api.rpc('dame_version_seal', { p_space: 'lab', p_tool: 'hostile', p_version: out.v }).then(() => 'CLOSED', (e) => e.code);
+      out.other = await api.rpc('dame_version_scan', { p_space: 'lab', p_tool: 'hostile', p_version: out.v, p_page: 'index.html', p_html: '<p>an innocent page</p>' }).then(() => 'CHECKED', (e) => e.code);
+      out.verdict = (await api.rpc('dame_version_scan', { p_space: 'lab', p_tool: 'hostile', p_version: out.v, p_page: 'index.html', p_html: html })).verdict;
+      out.seal = await api.rpc('dame_version_seal', { p_space: 'lab', p_tool: 'hostile', p_version: out.v }).then(() => 'CLOSED', (e) => e.code);
+      out.live = await api.rpc('dame_version_make_live', { p_space: 'lab', p_tool: 'hostile', p_version: out.v }).then(() => 'LIVE', (e) => e.code);
+      return out;
+    }, hostile);
+    check(around.unchecked === 'not_checked' && around.other === 'bad_request' && around.verdict === 'refuse' && around.seal === 'check_refused' && around.live === 'bad_request',
+      T + 'hostile tool: a manager who goes around the page\'s checks is stopped by the database: not closed unchecked, an innocent text is not taken for it, refused by its own check, never live (' + JSON.stringify(around) + ')');
+    // The frame must hold whatever got past every check. The test plays a check that missed it: the same
+    // file, marked as passed behind the site's back, made ready and live. (No site function can do this.)
+    await mock.sql(`update core.version_checks set verdict = 'pass', findings = '[]' where space = 'lab' and tool = 'hostile' and version = ${around.v}`);
+    const missed = await di.page.evaluate(async (v) => {
       await window.DameApi.rpc('dame_version_seal', { p_space: 'lab', p_tool: 'hostile', p_version: v });
       await window.DameApi.rpc('dame_version_make_live', { p_space: 'lab', p_tool: 'hostile', p_version: v });
-      return v;
-    }, hostile);
-    check(around === 1, T + 'hostile tool: a manager can still upload it around the checks (the frame is the wall, not the checks)');
+      return 'LIVE';
+    }, around.v).catch((e) => String(e));
+    check(missed === 'LIVE', T + 'hostile tool: put live as if every check had missed it (the frame is the wall, not the checks)');
 
     asked.length = 0;
     mock.calls.length = 0;
@@ -356,8 +372,14 @@ async function run(width, height, label) {
     const toolCalls = mock.calls.filter((c) => /rpc/.test(c.path));
     const names = [...new Set(toolCalls.map((c) => c.path.split('/').pop()))];
     // otherTool named another space and tool five ways, and the preview; scanTables asked for 16 tables.
-    check(names.every((n) => ['dame_me', 'dame_tool_open', 'dame_rows_list', 'dame_fields', 'dame_tool_people'].includes(n)) && toolCalls.filter((c) => /dame_(rows|fields|tool_people)/.test(c.path)).every((c) => c.body.p_space === 'lab' && c.body.p_tool === 'hostile' && c.body.p_preview !== true),
+    check(names.every((n) => ['dame_me', 'dame_tool_open', 'dame_rows_list', 'dame_fields', 'dame_tool_people', 'dame_tool_signal'].includes(n)) && toolCalls.filter((c) => /dame_(rows|fields|tool_people|tool_signal)/.test(c.path)).every((c) => c.body.p_space === 'lab' && c.body.p_tool === 'hostile' && c.body.p_preview !== true),
       T + 'hostile tool: the only calls made for it name its own tool, live, whatever it asked for (' + names.join(', ') + ')');
+    // The watch on the screen cut the line during the flood, said so in words, and told the audit once.
+    check(/The site stopped this tool on your screen/.test(await cy.page.textContent('#msg')) && await cy.page.locator('#frame').isHidden(),
+      T + 'hostile tool: the site stopped it on the screen and says so in words');
+    const cuts = (await mock.sql("select count(*)::int as n, max(detail ->> 'why') as why from core.audit where action = 'tool.cut' and tool = 'hostile'")).rows[0];
+    check(cuts.n === 1 && /too fast|refused|do(es)? not know/.test(cuts.why), T + 'hostile tool: one line in the audit for its managers and IT (' + cuts.why + ')');
+    check((await mock.sql("select count(*)::int as n from core.tools where id = 'hostile' and paused_at is not null")).rows[0].n === 0, T + 'hostile tool: a report from a screen pauses nothing by itself');
     await shot(cy.page, '5-hostile');
     quiet = false;
 

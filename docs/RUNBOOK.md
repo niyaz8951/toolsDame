@@ -20,14 +20,20 @@ node tests/phase0.mjs
 npm install --no-save @electric-sql/pglite playwright-core     (once; test tools only)
 node tests/phase0.mjs
 node tests/sql/run-local.mjs
+node tests/guard-rules.mjs        (the guard's two rule lists are the same)
 node tests/browser/phase1.mjs
 node tests/browser/phase2.mjs
 node tests/browser/phase3.mjs     (includes the hostile-tool test)
 node tests/browser/phase4.mjs
 node tests/browser/accounts.mjs
 node tests/browser/quotas.mjs
+node tests/browser/shares.mjs
+node tests/browser/guard.mjs      (the guard: held, paused, put back, stopped on the screen)
+node tests/browser/journey.mjs
+node tests/browser/f91w.mjs
 node tests/browser/company.mjs    (the rehearsal)
 ```
+With an upgrade file waiting: `node tests/sql/upgrade-check.mjs` too.
 
 ## Switch on GitHub Pages (once)
 1. Repo > Settings > Pages.
@@ -53,10 +59,20 @@ select rolname, rolconfig from pg_roles where rolname in ('authenticated', 'anon
 
 ## The database
 Everything is in `db/`, once: read `db/README.md`.
-- A new, empty database: `psql "<connection>" -f db/install.sql`, or paste `db/01` to `db/10` into the SQL editor in number order. It refuses to run where schema `core` exists. The last result must be an empty table (`core.security_check()`), and `db/check.sql` must say `yes`.
+- A new, empty database: `psql "<connection>" -f db/install.sql`, or paste `db/01` to `db/11` into the SQL editor in number order. It refuses to run where schema `core` exists. The last result must be an empty table (`core.security_check()`), and `db/check.sql` must say `yes`.
 - Is a database the final version: paste `db/check.sql`. One row, `yes` or `no`.
 - Tests: any file of `tests/sql/`, pasted into the SQL editor: first row "N passed, 0 failed". Each test undoes everything it does. Then Advisors > Security: no errors.
 - A change: the file of its subject in `db/` is changed, `db/check.sql` gets the new fingerprint, and the live project gets `db/upgrade.sql` (only the change), removed again by the next delivery.
+
+## The guard (db/10_guard.sql)
+What it does: SECURITY, "The guard". Everything below is done on the site's pages; no SQL.
+- **A version waits for IT** (Health: "version N waits for you"). Open the tool's admin page, Build. Read what the site found (the lines under the note) and, with Open the preview, the page itself. If the code only does what the tool says: write in one sentence what you looked at and press **Let version N go live**; its manager then presses Make live. If not: leave it, and tell the manager to give the AI the points shown. You cannot let your own upload through: another IT admin does.
+- **A tool is paused** (Health, in red). Open its admin page: the note says why, and who deleted how many records. If the records should come back, the manager (or you) presses **Put them back**. If a page before was fine, the manager presses Undo last change. Then write in one sentence what you looked at and press **Start the tool again**. To pause a tool by hand: **Pause this tool** on its admin page, with the reason people will read.
+- **A tool was stopped on a screen** (Health). Its History says who and why. It pauses nothing. If it repeats, open the tool as its user would, and ask its manager.
+- **A page was refused by the check this week** (Health, IT only). The builder stops such a page before upload, so somebody sent it around the builder. History says who.
+- **After an upgrade, or new rules**: Health shows live pages "not checked against today's rules". Press **Check them now** once. A page that breaks a new rule stays live; you decide whether to pause it.
+- **The two limits**: IT admin > Settings > The guard. 300 changes a minute and 100 deletions in 10 minutes suit people; a tool that imports or clears large lists on purpose may need more.
+- **Changing a rule** (for IT's developers): change it in `core.guard_rules()` (`db/10_guard.sql`) and in `GUARD` (`kit/v1/pack.js`), word for word; raise `core.guard_rules_version()` and `GUARD_VERSION`; add a case to `tests/sql/guard_test.sql`; run `node tests/guard-rules.mjs` and `node tests/sql/run-local.mjs`. Every live page is then "checked with older rules" until IT presses Check them now.
 
 ## First IT admin (once)
 Request access and sign in on the site, then in the SQL editor: `select core.make_first_admin('your email');`. Later IT admins are named on the IT admin page.

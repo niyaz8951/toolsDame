@@ -14,9 +14,10 @@ Contract 6: upload, check, preview, make live, roll back. A version never change
 1. **Check, in the browser.** The hidden helper page `pack.html` reads the files, packs them and runs the checks (the builder chapter lists them). The admin page itself never touches the inside of an upload.
 2. **Announce.** `dame_version_begin(space, tool, note, files)` (tool manager only). The database checks: 1 to 50 pages, legal page names, an `index.html`, 20 MB a page, 200 MB in all. It creates the version in state `uploading`.
 3. **Send.** The browser puts each page into the file store. The store asks the database for every file (see below).
-4. **Close.** `dame_version_seal` turns the version to `ready` and makes it the preview. From here nothing in it can change.
+3b. **The database's check** (since 2026-12-01, The guard). The browser sends each page's text to `dame_version_scan`, which proves it is the stored file (fingerprint and size) and checks it against 18 rules: pass, refuse, or hold for IT.
+4. **Close.** `dame_version_seal` turns the version to `ready` and makes it the preview. From here nothing in it can change. It refuses a page that was not checked or that the check refused; a held version becomes the preview and waits for IT.
 5. **Try.** Managers open the preview. People still get the old live version.
-6. **Make live.** `dame_version_make_live` moves the live pointer. Two presses on the page.
+6. **Make live.** `dame_version_make_live` moves the live pointer. Two presses on the page. Refused unless every page passed today's rules, or an IT admin let a held version through; a version checked with older rules is checked again first, by the page itself.
 7. **Roll back** is "make live" of an older version. On screen (F-91W review, 2026-11-30) it is one button, **Undo last change**, which makes the version before the live one live again; the list of all versions is folded away and shown from the second version on. Every version is kept. Each version records what its page uses (tables and fields); a field or table retired since comes back with its values when the older version is made live, and a version whose field was deleted for good is refused in words.
 
 ## The file store's rule

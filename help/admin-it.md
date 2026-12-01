@@ -18,6 +18,13 @@ The page has four parts: **Health**, **People**, **Spaces**, **Settings**. Above
 3. Tell the person the temporary password by voice. It is shown only until you close the window, and counts for 7 days.
 4. The person is signed out everywhere, signs in with it, types it once more and chooses a new password. Nothing opens before that.
 
+## The guard
+- **A version waits for you** (Health): open the tool's page, read what the site found and try the preview. If the code only does what the tool says, write in one sentence what you looked at and press **Let version N go live**. You cannot let your own upload through: another IT admin does.
+- **A tool is paused** (Health, in red): its page says why and who deleted how many records; the manager can put them back. Write in one sentence what you looked at, then **Start the tool again**. **Pause this tool** on any tool's page pauses it by hand, with the reason people will read.
+- **Stopped on a screen**: a tool asked for things the site does not allow, again and again; it was stopped on that person's screen. It pauses nothing. Its History says who and why.
+- **Check them now** (Health): checks every live page against today's rules, after an upgrade or new rules. A page that breaks a new rule stays live: you decide whether to pause it.
+- **Settings, The guard**: how many changes one person may make in one tool in a minute, and how many deletions in 10 minutes pause a tool.
+
 ## Good to know
 - A full space still reads, changes and deletes; only new records are refused. A limit below what a space already uses deletes nothing.
 - A "Back to ..." button takes you to the page you came from, on the tab you left it on.

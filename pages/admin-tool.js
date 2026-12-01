@@ -10,7 +10,12 @@
  * kit/v1/pack.js in the helper page, never run here; a version with a problem
  * is not uploaded; the starter kit holds no address, key or user data; the
  * fix request is complete in itself (the points, all the rules, the data
- * rules, the page), because the AI that gets it may never have seen the kit.
+ * rules, the page), because the AI that gets it may never have seen the kit;
+ * every uploaded page is sent back to the database for its own check
+ * (dame_version_scan) before the version is closed, and a version the
+ * database has not checked against today's rules is checked from its stored
+ * pages before Make live. What the page shows of the guard only explains:
+ * the database decides.
  */
 (function () {
   'use strict';
@@ -53,10 +58,17 @@
     return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + ' KB' : (bytes / 1024 / 1024).toFixed(1) + ' MB';
   }
 
+  // What the site's check says of a version, in two words (db/10_guard.sql, core.version_check_state).
+  var CHECK_PILL = {
+    hold: ['Waits for IT', 'hub-pill hub-pill-warn'], refuse: ['Refused by the check', 'hub-pill hub-pill-bad'],
+    cleared: ['Let through by IT', 'hub-pill'], unchecked: ['Not checked yet', 'hub-pill'], old: ['Checked with older rules', 'hub-pill']
+  };
+
   function versionRow(body, v, state) {
     var pills = ui.el('span');
     if (v.version === state.live) { pills.appendChild(ui.el('span', 'hub-pill hub-pill-ok', 'Live')); }
     if (v.version === state.preview) { pills.appendChild(ui.el('span', 'hub-pill', 'Preview')); }
+    if (CHECK_PILL[v.check]) { pills.appendChild(ui.el('span', CHECK_PILL[v.check][1], CHECK_PILL[v.check][0])); }
     var does = ui.el('div', 'hub-actions');
     if (v.version !== state.preview && v.version !== state.live) {
       var pre = ui.el('button', 'dame-btn hub-small', 'Preview this');
@@ -67,11 +79,10 @@
       });
       does.appendChild(pre);
     }
-    if (v.version !== state.live) {
+    if (v.version !== state.live && v.check !== 'hold' && v.check !== 'refuse') {
       var back = state.live !== null && v.version < state.live;
       does.appendChild(ui.confirmButton(back ? 'Roll back to this' : 'Make live', '', function () {
-        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: v.version },
-          back ? 'Rolled back: version ' + v.version + ' is live again.' : 'Version ' + v.version + ' is live. Everyone with the tool gets it now.');
+        goLive(v.version, back ? 'Rolled back: version ' + v.version + ' is live again.' : 'Version ' + v.version + ' is live. Everyone with the tool gets it now.');
       }));
     }
     ui.addRow(body, [v.version + (v.note ? ': ' + v.note : ''), ui.when(v.at), v.by, pills, does]);
@@ -79,7 +90,8 @@
 
   async function load() {
     // The four questions go out together; the page waits for the slowest, not for the sum.
-    var asked = [api.rpc('dame_tool_admin_get', { p_space: space, p_tool: tool }), api.rpc('dame_versions_list', { p_space: space, p_tool: tool }), sheet.showTables()];
+    var asked = [api.rpc('dame_tool_admin_get', { p_space: space, p_tool: tool }), api.rpc('dame_versions_list', { p_space: space, p_tool: tool }), sheet.showTables(),
+      api.rpc('dame_removed_list', { p_space: space, p_tool: tool }).catch(function () { return []; })];
     var got = await Promise.all(asked);
     var t = got[0];
     document.title = t.name + ' admin - DAME';
@@ -93,6 +105,7 @@
       ? 'Everyone in the space has this tool at the level "' + t.open_level + '". People named here can have a higher level.'
       : 'Only the people named here can open this tool.';
     var state = got[1];
+    lastState = state;
     // Which tables and columns the page people use declares: read in the background, the marks appear when it is there.
     sheet.readUsed(state.live, state.preview).catch(function () {});
     // The way back is the page the person came from. A tool's manager need not be a space admin, so the
@@ -114,15 +127,17 @@
     var byNo = {};
     state.versions.forEach(function (v) { byNo[v.version] = v; });
     var waiting = state.preview !== null && state.preview !== state.live;
+    // A preview the site's check held back (or refused under newer rules) cannot go live: the guard box says why.
+    var blocked = waiting && byNo[state.preview] && (byNo[state.preview].check === 'hold' || byNo[state.preview].check === 'refuse');
     $('ver-state').textContent = state.live === null
       ? (waiting ? 'Uploaded, not live yet. Try it with Open the preview, then press Make live. Until then people see "being prepared".'
         : 'Not built yet: people who have this tool see "being prepared".')
       : 'Live: the page uploaded ' + (byNo[state.live] ? ui.when(byNo[state.live].at) : 'last') + '.' +
-        (waiting ? ' A new page is waiting: try it with Open the preview, then press Make live.' : '');
+        (waiting ? (blocked ? ' A new page is waiting for IT: see below.' : ' A new page is waiting: try it with Open the preview, then press Make live.') : '');
     var liveBtn = ui.clear($('ver-live-btn'));
-    if (waiting) {
+    if (waiting && !blocked) {
       liveBtn.appendChild(ui.confirmButton('Make live', 'dame-btn-primary', function () {
-        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: state.preview }, 'Version ' + state.preview + ' is live. Everyone with the tool gets it now.');
+        goLive(state.preview, 'Version ' + state.preview + ' is live. Everyone with the tool gets it now.');
       }));
     }
     // Undo last change: the version before the live one comes back.
@@ -131,7 +146,7 @@
     var undo = ui.clear($('ver-undo'));
     if (before !== undefined) {
       undo.appendChild(ui.confirmButton('Undo last change', '', function () {
-        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: before }, 'Undone: the page before is live again.');
+        goLive(before, 'Undone: the page before is live again.');
       }));
     }
     $('ver-all').hidden = state.versions.length < 2;
@@ -150,6 +165,7 @@
     if (!way) { show(); }
     var body = ui.clear($('versions'));
     state.versions.forEach(function (v) { versionRow(body, v, state); });
+    guardBox(state, got[3]);
 
     // Spaces: the tool shown in another space as well. Whoever looks after the tool shares it,
     // names the keepers of the other space and ends the share (pages/shares.js).
@@ -167,6 +183,168 @@
     }, levelSelect);
     ui.people($('managers'), t.managers, 'No manager. The space admins look after this tool.', '', null);
     await loadAudit();
+  }
+
+  // ------------------------------------------------------------------ the guard (db/10_guard.sql)
+  // The database checks every page itself and watches what a live tool does to the data. This part
+  // only says what it found and offers the next step; every button calls one dame_* function, which
+  // decides. The IT buttons are shown to IT only; the database refuses them for anyone else.
+
+  var lastState = null;     // dame_versions_list as last read: each version's check and its pages
+  var guardAction = null;   // what the guard's button does now: { kind: clear | unpause | pause, version }
+  var pausing = false;      // IT pressed "Pause this tool"
+
+  // Has the database check a version again from its stored pages (it went live before the site
+  // checked pages itself, or was checked with older rules). Only the tool's own stored pages are
+  // read and sent back to the database, which proves each one is the stored file before checking.
+  async function recheck(version) {
+    var v = ((lastState && lastState.versions) || []).filter(function (x) { return x.version === version; })[0];
+    if (!v) { throw { name: 'DameError', message: 'This version was not found. Reload the page.' }; }
+    for (var i = 0; i < v.files.length; i += 1) {
+      var bytes = await api.fileBytes(space + '/' + tool + '/' + version + '/' + v.files[i].name);
+      await api.rpc('dame_version_scan', { p_space: space, p_tool: tool, p_version: version, p_page: v.files[i].name,
+        p_html: new TextDecoder('utf-8').decode(bytes) });
+    }
+  }
+
+  // Make live (and roll back, and undo): a version not checked against today's rules is checked first.
+  async function goLive(version, done) {
+    ui.say($('msg'), '');
+    try {
+      try {
+        await api.rpc('dame_version_make_live', { p_space: space, p_tool: tool, p_version: version });
+      } catch (err) {
+        if (!err || err.code !== 'not_checked') { throw err; }
+        ui.say($('msg'), 'The site checks version ' + version + ' first. A moment, please.', '');
+        await recheck(version);
+        await api.rpc('dame_version_make_live', { p_space: space, p_tool: tool, p_version: version });
+      }
+      await load();
+      ui.say($('msg'), done, 'ok');
+    } catch (err) {
+      await load().catch(function () {});
+      ui.sayError($('msg'), err);
+    }
+    $('msg').scrollIntoView({ block: 'nearest' });
+  }
+
+  async function guardRun(fn, done) {
+    ui.say($('msg'), '');
+    try {
+      await fn();
+      pausing = false;
+      await load();
+      ui.say($('msg'), done, 'ok');
+    } catch (err) {
+      await load().catch(function () {});
+      ui.sayError($('msg'), err);
+    }
+    $('msg').scrollIntoView({ block: 'nearest' });
+  }
+
+  function when2(iso) { return iso ? ui.when(iso) : ''; }
+
+  // The guard's box: what the site's check found, a pause, deleted records to put back. Plain words only.
+  function guardBox(state, removed) {
+    var g = state.guard || {};
+    var byNo = {};
+    state.versions.forEach(function (v) { byNo[v.version] = v; });
+    var pv = state.preview !== null && state.preview !== state.live ? byNo[state.preview] : null;
+    var lv = state.live !== null ? byNo[state.live] : null;
+    var lines = [];
+    var found = [];
+    var check = null;
+    guardAction = null;
+    function findings(v) {
+      (v.findings || []).forEach(function (f) {
+        var line = 'The page ' + (f.page && f.page !== 'index.html' ? f.page + ' ' : '') + f.says + (f.seen ? ' (It says: ' + f.seen + ')' : '');
+        if (found.indexOf(line) < 0) { found.push(line); }
+      });
+    }
+    if (g.paused) {
+      lines.push((g.paused_by_site ? 'This tool is paused by the site, since ' : 'This tool is paused by IT, since ') + when2(g.paused_at) + ': ' + (g.paused_why || '') +
+        ' Nobody can open it or save in it until IT starts it again.' + (state.it ? '' : ' You can still try the preview. If the page before was fine, Undo last change brings it back; IT then starts the tool again.'));
+      if (state.it) { guardAction = { kind: 'unpause', label: 'Start the tool again', ask: 'In one sentence, what you looked at and why the tool may run again' }; }
+    }
+    if (pv && pv.check === 'hold') {
+      lines.push('Version ' + pv.version + ' waits for IT before it can go live. The site\'s check found something that hides what the code does:');
+      findings(pv);
+      if (state.it && pv.mine) {
+        lines.push('You uploaded it yourself: another IT admin looks at it and lets it through.');
+      } else if (state.it && !guardAction) {
+        guardAction = { kind: 'clear', version: pv.version, label: 'Let version ' + pv.version + ' go live', ask: 'In one sentence, what you looked at and why it may go live' };
+      } else if (!state.it) {
+        lines.push('An IT admin sees it under Health and looks at it. Meanwhile you can try it in the preview, or give the AI the points above and upload its new page.');
+      }
+    } else if (pv && pv.check === 'refuse') {
+      lines.push('Version ' + pv.version + ' breaks a rule the site\'s check gained after it was uploaded. It cannot go live:');
+      findings(pv);
+    }
+    if (lv && (lv.check === 'refuse' || lv.check === 'hold')) {
+      lines.push('The page that is live now breaks a rule the site\'s check gained after it went live:');
+      findings(lv);
+      lines.push(state.it ? 'You decide whether to pause the tool while its manager brings a new page.' : 'IT decides whether to pause it. Give the AI the points above and upload its new page.');
+    }
+    if (lv && (lv.check === 'unchecked' || lv.check === 'old')) {
+      lines.push(lv.check === 'old' ? 'The page that is live now was checked with older rules. Press "Check it now": the site checks it against today\'s rules.'
+        : 'The page that is live now went live before the site checked every page itself. Press "Check it now": it takes a moment and changes nothing for the people using it.');
+      check = state.live;
+    }
+    if (pausing && state.it && !g.paused) {
+      lines.push('Pausing stops the tool for everyone at once: nobody can open it or save in it until IT starts it again. Nothing saved is lost.');
+      guardAction = { kind: 'pause', label: 'Pause now', ask: 'In one sentence, why the tool is paused (the people who use it see this)' };
+    }
+    var list = ui.clear($('guard-removed'));
+    (removed || []).forEach(function (r) {
+      var li = ui.el('li');
+      li.appendChild(ui.el('span', null, r.name + ' deleted ' + r.count + (r.count === 1 ? ' record' : ' records') + ' of this tool, the last ' + when2(r.last) +
+        '. The site keeps deleted records 30 days.'));
+      li.appendChild(ui.confirmButton('Put ' + (r.count === 1 ? 'it' : 'them') + ' back', '', function () {
+        guardRun(function () { return api.rpc('dame_removed_restore', { p_space: space, p_tool: tool, p_by: r.by }); },
+          'The records ' + r.name + ' deleted are back where they were.');
+      }));
+      list.appendChild(li);
+    });
+    list.hidden = !(removed || []).length;
+    $('guard-text').textContent = lines.join(' ');
+    var ul = ui.clear($('guard-found'));
+    found.forEach(function (f) { ul.appendChild(ui.el('li', 'hub-warn', f)); });
+    ul.hidden = !found.length;
+    $('guard-it').hidden = !guardAction;
+    if (guardAction) {
+      $('guard-go').textContent = guardAction.label;
+      $('guard-note-label').textContent = guardAction.ask;
+    }
+    $('guard-check-row').hidden = check === null;
+    $('guard-check').dataset.version = check === null ? '' : String(check);
+    $('guard').hidden = !lines.length && !(removed || []).length;
+    $('guard-pause').hidden = !state.it || !!g.paused || pausing;
+  }
+
+  function guardWire() {
+    $('guard-pause').addEventListener('click', function () {
+      pausing = true;
+      if (lastState) { load().then(function () { $('guard-note').focus(); }).catch(function () {}); }
+    });
+    $('guard-check').addEventListener('click', function () {
+      var v = Number($('guard-check').dataset.version);
+      $('guard-check').disabled = true;
+      guardRun(function () { return recheck(v); }, 'The site checked the live page against today\'s rules.').then(function () { $('guard-check').disabled = false; });
+    });
+    $('guard-go').addEventListener('click', function () {
+      var a = guardAction;
+      var note = $('guard-note').value;
+      if (!a) { return; }
+      $('guard-go').disabled = true;
+      var call = function () {
+        return a.kind === 'clear' ? api.rpc('dame_version_clear', { p_space: space, p_tool: tool, p_version: a.version, p_note: note })
+          : a.kind === 'unpause' ? api.rpc('dame_tool_unpause', { p_space: space, p_tool: tool, p_note: note })
+            : api.rpc('dame_tool_pause', { p_space: space, p_tool: tool, p_why: note });
+      };
+      guardRun(call, a.kind === 'clear' ? 'Version ' + a.version + ' may go live now. Its manager presses Make live.'
+        : a.kind === 'unpause' ? 'The tool runs again. People can open it now.' : 'The tool is paused. Nobody can open it until IT starts it again.')
+        .then(function () { $('guard-go').disabled = false; $('guard-note').value = ''; });
+    });
   }
 
   // ------------------------------------------------------------------ the builder
@@ -988,8 +1166,12 @@
           lines.push(['Note: the page saves rows in a table named "' + name + '", but does not list that table and its columns, and this tool has no such table. Saving there will not work. If it should, ask the AI to add the list of tables (the block with id="dame-tables") and give the complete index.html again.', '']);
         });
         lines.unshift(['The check passed: ' + result.pages.map(function (p) { return p.name; }).join(', ') + ' (' + size(result.total) + '). ' + (waits ? 'One thing left before the upload: what it keeps, below.' : 'Press "Next: upload".'), 'hub-ok']);
+        // The guard holds it back for IT: it may be uploaded and tried, not made live before IT looked.
+        (result.held || []).forEach(function (h) {
+          lines.push(['IT looks first: ' + h + ' You can upload it and try it in the preview; it goes live after an IT admin has looked. Or give the AI this point and bring its new page.', 'hub-warn']);
+        });
         // A page that saves into a table it does not list passes the rules, but saving there cannot work: said in the headline, not only in a note.
-        verdict('ok', undeclared.length ? 'Your page fits the site, with one warning.' : 'Your page fits the site.',
+        verdict('ok', undeclared.length ? 'Your page fits the site, with one warning.' : (result.held || []).length ? 'Your page fits the site. IT looks at it before it goes live.' : 'Your page fits the site.',
           undeclared.length ? 'It saves into "' + undeclared.join('", "') + '", which it does not list: saving there will not work. Read the note below before you upload.'
             : waits ? 'One thing left: what it keeps, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
       } else {
@@ -1033,6 +1215,21 @@
         report([['Uploading page ' + (i + 1) + ' of ' + pages.length + ': ' + pages[i].name, '']]);
         await api.fileSend(space + '/' + tool + '/' + version + '/' + pages[i].name, new Blob([pages[i].bytes], { type: 'text/html' }));
       }
+      // The database checks every page itself, from the page's own text (db/10_guard.sql). It proves the
+      // text is the stored file first. A page it refuses stops the upload; one it holds waits for IT.
+      var held = [];
+      for (var c = 0; c < pages.length; c += 1) {
+        report([['The site checks page ' + (c + 1) + ' of ' + pages.length + ': ' + pages[c].name, '']]);
+        var scan = await api.rpc('dame_version_scan', { p_space: space, p_tool: tool, p_version: version, p_page: pages[c].name,
+          p_html: new TextDecoder('utf-8').decode(pages[c].bytes) }).catch(function (err) {
+          // A database from before the guard (db/upgrade-9-guard.sql not run yet) has no such function and asks for no check.
+          if (err && err.status === 404) { return { verdict: 'pass', findings: [] }; }
+          throw err;
+        });
+        (scan.findings || []).forEach(function (f) {
+          if (f.verdict === 'hold' && held.indexOf(f.says) < 0) { held.push(f.says); }
+        });
+      }
       await api.rpc('dame_version_seal', { p_space: space, p_tool: tool, p_version: version });
       var guideSaid = await takeGuide(false);
       packed = null;
@@ -1043,14 +1240,19 @@
       uploaded = true;
       show();
       await load();
-      ui.say($('msg'), 'Version ' + version + ' is uploaded and is the preview. Open the preview, try it, then press Make live.', 'ok');
+      ui.say($('msg'), held.length ? 'Version ' + version + ' is uploaded and is the preview. Before it can go live, IT looks at it: see the note under Build.'
+        : 'Version ' + version + ' is uploaded and is the preview. Open the preview, try it, then press Make live.', 'ok');
       // The next two things to do, right where the person is.
-      $('after-text').textContent = 'Version ' + version + ' is uploaded. Only admins and managers see it until you make it live.' + guideSaid;
+      $('after-text').textContent = 'Version ' + version + ' is uploaded. Only admins and managers see it until it goes live.' +
+        (held.length ? ' Before it can go live, IT looks at it, because the page ' + held.join(' The page ') : '') + guideSaid;
       $('after-preview').href = toolUrl(true);
-      ui.clear($('after-live')).appendChild(ui.confirmButton('Make live', '', function () {
-        restart();
-        act('dame_version_make_live', { p_space: space, p_tool: tool, p_version: version }, 'Version ' + version + ' is live. Everyone with the tool gets it now.');
-      }));
+      ui.clear($('after-live'));
+      if (!held.length) {
+        $('after-live').appendChild(ui.confirmButton('Make live', '', function () {
+          restart();
+          goLive(version, 'Version ' + version + ' is live. Everyone with the tool gets it now.');
+        }));
+      }
       $('after-upload').hidden = false;
     } catch (err) {
       report([['The upload stopped. Nothing went live. Press Back and check the page again to retry.', 'hub-warn']]);
@@ -1256,6 +1458,7 @@
       return;
     }
     act = ui.runner($('msg'), load);
+    guardWire();
     sheet.init({
       space: space, tool: tool, act: act, load: load, copy: copy, typeWords: TYPE_WORDS,
       tables: function () { return tables; },

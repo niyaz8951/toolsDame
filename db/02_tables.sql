@@ -99,6 +99,11 @@ create table core.tools (
   help_text       text not null default '' constraint tools_help_len check (pg_catalog.char_length(help_text) <= 4000),
   help_by         uuid references core.profiles (id),
   help_at         timestamptz,
+  -- Paused by the guard (10_guard.sql): nobody opens the live tool or reaches its data until IT starts it again.
+  -- paused_by null with paused_at set = the site paused it by itself.
+  paused_at       timestamptz,
+  paused_by       uuid references core.profiles (id),
+  paused_why      text constraint tools_paused_why_len check (paused_why is null or pg_catalog.char_length(paused_why) <= 400),
   primary key (space, id)
 );
 
@@ -288,6 +293,73 @@ create table core.quota_requests (
 create unique index quota_requests_one_open on core.quota_requests (space) where status = 'open';
 
 -- ---------------------------------------------------------------------------
+-- 5b. The guard (10_guard.sql): the site's own check of every page, and its watch
+-- ---------------------------------------------------------------------------
+
+-- What the database's check found in one page of a version. Written by
+-- dame_version_scan only, from the page's text, after it proved that the text
+-- is the stored file (same SHA-256 and size). rules: the number of the rule
+-- list that was used (core.guard_rules_version). findings: [{ rule, verdict, says, seen }].
+create table core.version_checks (
+  space       text not null,
+  tool        text not null,
+  version     integer not null,
+  page        text not null,
+  sha256      text not null check (sha256 ~ '^[0-9a-f]{64}$'),
+  rules       integer not null,
+  verdict     text not null check (verdict in ('pass', 'hold', 'refuse')),
+  findings    jsonb not null default '[]'::jsonb,
+  checked_by  uuid not null references core.profiles (id),
+  checked_at  timestamptz not null default pg_catalog.now(),
+  primary key (space, tool, version, page),
+  foreign key (space, tool, version) references core.tool_versions (space, tool, version) on delete cascade
+);
+
+-- An IT admin looked at a version the check held back and let it go live. Never changed.
+create table core.version_clearances (
+  space       text not null,
+  tool        text not null,
+  version     integer not null,
+  cleared_by  uuid not null references core.profiles (id),
+  cleared_at  timestamptz not null default pg_catalog.now(),
+  note        text not null check (pg_catalog.char_length(note) between 10 and 300),
+  primary key (space, tool, version),
+  foreign key (space, tool, version) references core.tool_versions (space, tool, version) on delete cascade
+);
+
+-- Changes per person, per tool, per minute, counted by the data service.
+-- harms: records deleted, or records of other people overwritten.
+-- Only the last hour is kept; each person's own old lines go at his next change.
+create table core.guard_counts (
+  user_id  uuid not null,
+  space    text not null,
+  tool     text not null,
+  minute   timestamptz not null,
+  changes  integer not null default 0,
+  harms    integer not null default 0,
+  primary key (user_id, space, tool, minute),
+  foreign key (space, tool) references core.tools (space, id) on delete cascade
+);
+
+-- Records deleted from a live table, kept 30 days so that a tool's managers
+-- can put back what one person deleted (dame_removed_restore). Nobody reads
+-- their values here: they only go back where they came from.
+create table core.removed_rows (
+  id           bigint generated always as identity primary key,
+  space        text not null,
+  tool         text not null,
+  tbl          text not null,
+  row_id       uuid not null,
+  data         jsonb not null,
+  removed_by   uuid not null,
+  removed_at   timestamptz not null default pg_catalog.now(),
+  restored_at  timestamptz,
+  restored_by  uuid,
+  foreign key (space, tool) references core.tools (space, id) on delete cascade
+);
+create index removed_rows_tool on core.removed_rows (space, tool, removed_at);
+
+-- ---------------------------------------------------------------------------
 -- 6. Site settings
 -- ---------------------------------------------------------------------------
 
@@ -303,7 +375,9 @@ insert into core.settings (key, value) values
   ('quota_rows', '10000'),        -- the default limits of a space (09_quotas.sql)
   ('quota_tables', '10'),
   ('quota_columns', '60'),
-  ('quota_tools', '10');
+  ('quota_tools', '10'),
+  ('guard_changes', '300'),       -- changes one person may make in one tool in one minute (10_guard.sql)
+  ('guard_harms', '100');         -- deletions or overwrites of other people's records in 10 minutes before the tool is paused
 
 -- ---------------------------------------------------------------------------
 -- 7. The audit: who, when, what. Rows are only ever added.

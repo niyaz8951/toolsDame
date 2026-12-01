@@ -14,7 +14,13 @@
  *    it is of a harmless kind; the sealed frame itself cannot download;
  *  - a tool that asks too fast is slowed down, and at most OPEN of its database
  *    calls are under way at one time (the rest wait their turn), so one tool
- *    cannot flood the database or fill its connections for everyone else.
+ *    cannot flood the database or fill its connections for everyone else;
+ *  - the watch on this screen (CUT): what the tool asks that the site does not
+ *    allow is counted here, outside the frame, where the tool cannot reach.
+ *    Past a limit the line is cut for good on this screen: nothing more of the
+ *    tool reaches the database, the person is told in words, and the audit gets
+ *    one line (dame_tool_signal). A report pauses nothing: the database's own
+ *    watch does that (db/10_guard.sql).
  */
 (function () {
   'use strict';
@@ -40,6 +46,15 @@
   var waiting = [];
   var saved = [];        // times of recent file saves
   var reports = 0;       // problems the tool reported
+  // The watch on this screen: in one minute, this many of each, and the line is cut.
+  //   fast: requests slowed down for asking too fast; odd: requests the site does not know or that
+  //   are not in the expected form; refused: calls the database refused (not allowed, not there, too fast).
+  // An honest tool never comes near these; a tool that probes or floods passes them in seconds.
+  var CUT = { fast: 100, odd: 20, refused: 60 };
+  var WHY = { fast: 'asked the site for things far too fast', odd: 'sent many requests the site does not know',
+    refused: 'was refused by the database many times in a row' };
+  var strikes = { fast: [], odd: [], refused: [] };
+  var cut = false;
 
   var space = '';
   var tool = '';
@@ -121,7 +136,33 @@
   });
 
   function answer(id, result) { if (line) { line.postMessage({ id: id, ok: true, result: result }); } }
-  function refuse(id, message, code) { if (line) { line.postMessage({ id: id, ok: false, message: message, code: code || 'refused' }); } }
+  function refuse(id, message, code) {
+    if (line) { line.postMessage({ id: id, ok: false, message: message, code: code || 'refused' }); }
+    if (code === 'bad_request' || code === 'too_large') { strike('odd'); }
+  }
+
+  // One more thing the tool should not have asked. Past the limit of the last minute: the line is cut.
+  function strike(kind) {
+    if (cut) { return; }
+    var now = Date.now();
+    strikes[kind] = strikes[kind].filter(function (t) { return now - t < 60000; });
+    strikes[kind].push(now);
+    if (strikes[kind].length >= CUT[kind]) { stop(WHY[kind], true); }
+  }
+
+  // Cuts the line for good on this screen: no more answers, no more calls, the frame is put away.
+  // report: tell the tool's managers and IT (one line in the audit; the database keeps at most 10 an hour).
+  function stop(why, report, text) {
+    if (cut) { return; }
+    cut = true;
+    waiting = [];
+    if (line) { line.onmessage = null; line.close(); line = null; }
+    $('frame').hidden = true;
+    $('main').hidden = false;
+    ui.say($('msg'), text || ('The site stopped this tool on your screen: it ' + why + '. Nothing more of it reaches the site. ' +
+      'Its managers and IT are told. Reload the page to start it again; if this happens again, tell the tool\'s manager.'), 'warn');
+    if (report) { api.rpc('dame_tool_signal', { p_space: space, p_tool: tool, p_kind: 'cut', p_detail: why }).catch(function () {}); }
+  }
 
   // Saves a file the tool made. The tool cannot save by itself: the frame has no download right.
   function save(id, args) {
@@ -172,10 +213,11 @@
   // Every message from the tool arrives here. Nothing in it is trusted.
   function onMessage(ev) {
     var d = ev.data;
-    if (!d || typeof d !== 'object' || typeof d.id !== 'number' || typeof d.action !== 'string') { return; }
+    if (!d || typeof d !== 'object' || typeof d.id !== 'number' || typeof d.action !== 'string') { strike('odd'); return; }
     var now = Date.now();
     stamps = stamps.filter(function (t) { return now - t < 10000; });
-    if (stamps.length >= 300) { refuse(d.id, 'This tool is asking too fast. Wait a moment.', 'too_many'); return; }
+    if (cut) { return; }
+    if (stamps.length >= 300) { refuse(d.id, 'This tool is asking too fast. Wait a moment.', 'too_many'); strike('fast'); return; }
     stamps.push(now);
     if (d.action === 'download') { save(d.id, (d.args && typeof d.args === 'object') ? d.args : {}); return; }
     if (d.action === 'error') { problem((d.args && typeof d.args === 'object') ? d.args : {}); return; }
@@ -229,10 +271,18 @@
     while (open < OPEN && waiting.length) { waiting.shift()(); }
   }
 
+  // A refusal of the database, on the way back to the tool: counted by the watch. "paused": the
+  // database's own watch paused the tool (db/10_guard.sql); it stops here at once, with its reason.
+  function refused(err) {
+    var code = err && err.code;
+    if (code === 'paused') { stop('', false, (err && err.message) || 'This tool is paused.'); return; }
+    if (code === 'not_allowed' || code === 'bad_request' || code === 'too_fast') { strike('refused'); }
+  }
+
   // Calls the database for the tool and hands the answer, or the refusal, back to it.
   function ask2(id, name, params) {
     call(name, params).then(function (result) { answer(id, result === undefined ? null : result); },
-      function (err) { refuse(id, (err && err.message) || 'That did not work. Try again.', (err && err.code) || 'error'); });
+      function (err) { refused(err); if (line) { line.postMessage({ id: id, ok: false, message: (err && err.message) || 'That did not work. Try again.', code: (err && err.code) || 'error' }); } });
   }
 
   // The data service. The tool names only a table of ITS OWN tool: space, tool
@@ -274,7 +324,7 @@
     }).then(function (result) {
       remember(what === 'list' ? result : [result]);
       answer(id, result === undefined ? null : result);
-    }, function (err) { refuse(id, (err && err.message) || 'That did not work. Try again.', (err && err.code) || 'error'); });
+    }, function (err) { refused(err); if (line) { line.postMessage({ id: id, ok: false, message: (err && err.message) || 'That did not work. Try again.', code: (err && err.code) || 'error' }); } });
   }
 
   // id of a record -> its updated_at as last handed to the tool.
@@ -291,6 +341,7 @@
 
   // Each load of the sealed frame gets a fresh private line; the old one dies.
   function connect() {
+    if (cut) { return; }
     if (line) { line.onmessage = null; line.close(); }
     waiting = [];        // calls of the page before that had not started yet are not made
     var channel = new MessageChannel();
@@ -302,6 +353,7 @@
   }
 
   async function show(name) {
+    if (cut) { return; }
     try {
       var source = await page(name);
       await fetchLibs(source);
@@ -388,6 +440,8 @@
         $('notbuilt').hidden = false;
         return;
       }
+      // Paused by the site or by IT (db/10_guard.sql): not an error of the person, said as it is.
+      if (err && err.code === 'paused') { ui.say($('msg'), err.message, 'warn'); return; }
       ui.sayError($('msg'), err);
       return;
     }

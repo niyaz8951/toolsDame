@@ -23,6 +23,10 @@ declare
   s  text := 'zz-test-three';
   s2 text := 'zz-test-four';
   sha text := repeat('ab', 32);
+  -- Real pages: the database checks each page from its text, which must be the stored file (db/10_guard.sql).
+  p_index text := '<!doctype html><html><body><main class="dame-page"><p>Index</p></main></body></html>';
+  p_help  text := '<!doctype html><p>Help</p>';
+  p_two   text := '<!doctype html><html><body><main class="dame-page"><p>Index, second version</p></main></body></html>';
   one jsonb;
   two jsonb;
   q  text;
@@ -102,9 +106,9 @@ begin
     perform dame_test.run(cu, 'select public.dame_me()'); perform dame_test.run(cx, 'select public.dame_me()');
     perform dame_test.run(co, 'select public.dame_me()');
 
-    one := jsonb_build_array(jsonb_build_object('name', 'index.html', 'size', 100, 'sha256', sha),
-                             jsonb_build_object('name', 'help.html', 'size', 50, 'sha256', sha));
-    two := jsonb_build_array(jsonb_build_object('name', 'index.html', 'size', 200, 'sha256', sha));
+    one := jsonb_build_array(jsonb_build_object('name', 'index.html', 'size', octet_length(p_index), 'sha256', encode(sha256(convert_to(p_index, 'UTF8')), 'hex')),
+                             jsonb_build_object('name', 'help.html', 'size', octet_length(p_help), 'sha256', encode(sha256(convert_to(p_help, 'UTF8')), 'hex')));
+    two := jsonb_build_array(jsonb_build_object('name', 'index.html', 'size', octet_length(p_two), 'sha256', encode(sha256(convert_to(p_two, 'UTF8')), 'hex')));
 
     -- ------------------------------------------------ 1. who may start an upload
     perform dame_test.expect('person with the tool at read cannot upload', 'not_allowed',
@@ -168,10 +172,22 @@ begin
     -- the file list, the test marks the version ready itself and goes on.)
     begin
       insert into storage.objects (bucket_id, name, metadata) values
-        ('tools', s || '/app/1/index.html', '{"size": 100}'), ('tools', s || '/app/1/help.html', '{"size": 50}');
+        ('tools', s || '/app/1/index.html', jsonb_build_object('size', octet_length(p_index))),
+        ('tools', s || '/app/1/help.html', jsonb_build_object('size', octet_length(p_help)));
     exception when others then
       v_store := false;
     end;
+    -- The database's own check of each page (db/10_guard.sql; more in guard_test.sql).
+    perform dame_test.expect('closing an upload whose pages the site did not check is refused', 'not_checked',
+      dame_test.run(cm, format('select public.dame_version_seal(%L, %L, 1)', s, 'app')));
+    perform dame_test.expect('only the uploader has his upload checked', 'bad_request',
+      dame_test.run(ca, format('select public.dame_version_scan(%L, %L, 1, %L, %L)', s, 'app', 'index.html', p_index)));
+    perform dame_test.expect('a reader cannot have a page checked', 'not_allowed',
+      dame_test.run(cu, format('select public.dame_version_scan(%L, %L, 1, %L, %L)', s, 'app', 'index.html', p_index)));
+    perform dame_test.expect('a text that is not the uploaded page is not checked', 'bad_request',
+      dame_test.run(cm, format('select public.dame_version_scan(%L, %L, 1, %L, %L)', s, 'app', 'index.html', p_index || ' ')));
+    perform dame_test.expect('the uploader has both pages checked: they pass', 'pass/pass',
+      dame_test.val(cm, format($q$select (public.dame_version_scan(%L, %L, 1, 'index.html', %L) ->> 'verdict') || '/' || (public.dame_version_scan(%L, %L, 1, 'help.html', %L) ->> 'verdict')$q$, s, 'app', p_index, s, 'app', p_help)));
     if v_store then
       perform dame_test.expect('manager closes version 1', 'ok',
         dame_test.run(cm, format('select public.dame_version_seal(%L, %L, 1)', s, 'app')));
@@ -247,6 +263,7 @@ begin
     -- ------------------------------------------------ 7. version 2, roll back
     perform dame_test.expect('manager starts version 2', '2',
       dame_test.val(cm, format('select public.dame_version_begin(%L, %L, %L, %L)', s, 'app', two, 'second')));
+    perform dame_test.run(cm, format('select public.dame_version_scan(%L, %L, 2, %L, %L)', s, 'app', 'index.html', p_two));
     update core.tool_versions set state = 'ready', sealed_at = now() where space = s and tool = 'app' and version = 2;
     update core.tools set preview_version = 2 where space = s and id = 'app';
     perform dame_test.expect('readers still get version 1 while 2 is in preview', '1',

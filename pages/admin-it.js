@@ -568,8 +568,15 @@
   async function load() {
     // All five questions go out together; the page waits for the slowest, not for the sum.
     var asked = [api.rpc('dame_users_list', { p_status: null }), api.rpc('dame_spaces_all'), api.rpc('dame_settings_get'),
-      api.rpc('dame_users_added'), api.rpc('dame_quota_list')];
+      api.rpc('dame_users_added'), api.rpc('dame_quota_list'), api.rpc('dame_guard_settings_get').catch(function () { return null; })];
     var got = await Promise.all(asked);
+    // The guard's two limits (db/10_guard.sql); not shown on a database that has no guard yet.
+    var guard = got[5];
+    $('guard-block').hidden = !guard;
+    if (guard && document.activeElement !== $('guard-changes') && document.activeElement !== $('guard-harms')) {
+      $('guard-changes').value = String(guard.changes);
+      $('guard-harms').value = String(guard.harms);
+    }
     users = got[0] || [];
     var waiting = ui.clear($('waiting'));
     var people = ui.clear($('people'));
@@ -681,6 +688,10 @@
       var before = $('added').children.length;
       await act('dame_user_add', { p_email: email, p_name: $('add-name').value }, email + ' is added. Tell this person to open the site, press "No account? Request access" and sign up with exactly this email.');
       if ($('added').children.length > before) { ev.target.reset(); }
+    });
+    $('guard-save').addEventListener('click', function () {
+      act('dame_guard_settings_set', { p_changes: parseInt($('guard-changes').value, 10), p_harms: parseInt($('guard-harms').value, 10) },
+        'Saved. The guard uses the new limits from the next change on.');
     });
     $('ai-save').addEventListener('click', function () {
       act('dame_setting_set', { p_key: 'ai_mode', p_value: $('ai-mode').value }, 'Setting saved.');

@@ -1,7 +1,9 @@
 -- db/06_releases.sql - a tool's versions and its files.
 -- Upload > check > preview > make live > roll back; the private file store.
 -- Serves: contract 6 (Releases: versions immutable) and SECURITY "Database"
--- (bucket tools private; the preview readable by managers only).
+-- (bucket tools private; the preview readable by managers only) and "The
+-- guard" (no version is closed or goes live without the database's own check,
+-- 10_guard.sql; a paused tool does not open).
 -- Must not change: a ready version is never changed (its file list and the
 -- fingerprint of every file are fixed). Files are reached only through the
 -- two policies below. There is no update and no delete policy: a stored file
@@ -152,8 +154,11 @@ begin
   return v_version;
 end $$;
 
--- Step 3 of an upload (step 2 is sending the files): close the version. From
--- here on it can never change. It becomes the preview.
+-- Step 3 of an upload (step 2 is sending the files, 2b the database's check of
+-- each page, dame_version_scan): close the version. From here on it can never
+-- change. It becomes the preview. Refused when a page was not checked or the
+-- check refused it; a page the check held back becomes the preview, and waits
+-- for IT before it can go live.
 -- SUPABASE: checks the files in storage.objects.
 create function public.dame_version_seal(p_space text, p_tool text, p_version integer) returns void
 language plpgsql volatile security definer set search_path = '' as $$
@@ -161,6 +166,7 @@ declare
   v_uid     uuid := core.require_tool_manager(p_space, p_tool);
   v_row     core.tool_versions;
   v_missing text;
+  v_state   text;
 begin
   select * into v_row from core.tool_versions v
    where v.space = p_space and v.tool = p_tool and v.version = p_version for update;
@@ -177,6 +183,13 @@ begin
   if v_missing is not null then
     perform core.fail('bad_request', 'These pages did not arrive completely: ' || v_missing || '. Upload again.', 400);
   end if;
+  -- Every page was checked by the database from its own text; none was refused.
+  v_state := core.version_check_state(p_space, p_tool, p_version);
+  if v_state = 'unchecked' then
+    perform core.fail('not_checked', 'The site has not checked every page of this upload. Nothing went live. Upload again.', 400);
+  elsif v_state = 'refuse' then
+    perform core.version_may_go_live(p_space, p_tool, p_version);
+  end if;
   -- It becomes the preview: what its page uses must be there (retired fields and tables come back).
   perform core.version_fits(v_uid, p_space, p_tool, p_version);
   update core.tool_versions set state = 'ready', sealed_at = pg_catalog.now()
@@ -184,7 +197,7 @@ begin
   update core.tools set preview_version = p_version where space = p_space and id = p_tool;
   perform core.audit_add(v_uid, 'version.uploaded', null,
     pg_catalog.jsonb_build_object('version', p_version, 'pages', pg_catalog.jsonb_array_length(v_row.files),
-                                  'note', v_row.note), p_space, p_tool);
+                                  'note', v_row.note, 'check', v_state), p_space, p_tool);
 end $$;
 
 -- Choose which ready version the managers preview. null = no preview.
@@ -205,6 +218,9 @@ begin
 end $$;
 
 -- Make a ready version the one everybody gets. An older number = roll back.
+-- Only a version whose every page passed today's check, or that an IT admin
+-- let through, goes live (core.version_may_go_live). Allowed while the tool is
+-- paused: a manager may roll back, IT then starts it again.
 create function public.dame_version_make_live(p_space text, p_tool text, p_version integer) returns void
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -220,6 +236,7 @@ begin
   if v_old is not distinct from p_version then
     return;
   end if;
+  perform core.version_may_go_live(p_space, p_tool, p_version);
   -- What this version needs must be there: retired fields and tables come back, deleted ones stop the step.
   perform core.version_fits(v_uid, p_space, p_tool, p_version);
   update core.tools
@@ -231,7 +248,11 @@ begin
     null, pg_catalog.jsonb_build_object('from', coalesce(v_old::text, 'none'), 'to', p_version::text), p_space, p_tool);
 end $$;
 
--- The ready versions of a tool, newest first, with which is live and which is the preview.
+-- The ready versions of a tool, newest first, with which is live and which is the preview,
+-- where each stands with the check (core.version_check_state) and what it found, and
+-- whether the tool is paused (core.guard_tool_json). files: names and fingerprints, so
+-- that the page can have a version checked again. it: may the caller let a held version
+-- through or start a paused tool (an IT admin); mine: did the caller upload it.
 create function public.dame_versions_list(p_space text, p_tool text) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -239,12 +260,20 @@ declare
 begin
   return (
     select pg_catalog.jsonb_build_object(
-      'live', t.live_version, 'preview', t.preview_version,
+      'live', t.live_version, 'preview', t.preview_version, 'it', core.is_it(v_uid),
+      'guard', core.guard_tool_json(t.space, t.id),
       'versions', coalesce((
         select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object(
                  'version', v.version, 'note', v.note, 'pages', pg_catalog.jsonb_array_length(v.files),
                  'bytes', v.total_bytes, 'at', v.sealed_at,
-                 'by', (select p.name from core.profiles p where p.id = v.created_by)) order by v.version desc)
+                 'by', (select p.name from core.profiles p where p.id = v.created_by), 'mine', v.created_by = v_uid,
+                 'check', core.version_check_state(v.space, v.tool, v.version),
+                 'findings', core.version_findings(v.space, v.tool, v.version),
+                 'cleared', (select pg_catalog.jsonb_build_object('by', (select p.name from core.profiles p where p.id = k.cleared_by),
+                                                                  'at', k.cleared_at, 'note', k.note)
+                               from core.version_clearances k where k.space = v.space and k.tool = v.tool and k.version = v.version),
+                 'files', (select pg_catalog.jsonb_agg(pg_catalog.jsonb_build_object('name', f ->> 'name', 'sha256', f ->> 'sha256'))
+                             from pg_catalog.jsonb_array_elements(v.files) f)) order by v.version desc)
           from core.tool_versions v
          where v.space = t.space and v.tool = t.id and v.state = 'ready'), '[]'::jsonb))
       from core.tools t where t.space = p_space and t.id = p_tool);
@@ -255,6 +284,7 @@ end $$;
 -- ---------------------------------------------------------------------------
 
 -- Opens a tool: everyone with at least "read" gets the live version; managers may ask for the preview.
+-- A paused tool is refused (code "paused") with the reason, also for its managers; the preview still opens.
 create function public.dame_tool_open(p_space text, p_tool text, p_preview boolean default false) returns jsonb
 language plpgsql volatile security definer set search_path = '' as $$
 declare
@@ -271,6 +301,10 @@ begin
   select * into v_tool from core.tools t where t.space = p_space and t.id = p_tool;
   v_manager := core.is_tool_manager(v_uid, p_space, p_tool);
   v_version := case when coalesce(p_preview, false) then v_tool.preview_version else v_tool.live_version end;
+  -- A paused tool does not open for anyone; its managers may still try the preview.
+  if v_tool.paused_at is not null and not coalesce(p_preview, false) then
+    perform core.fail('paused', core.guard_paused_text(p_space, p_tool), 400);
+  end if;
   if v_version is null then
     perform core.fail('not_live',
       case when coalesce(p_preview, false) then 'There is no preview. Upload a version on the tool''s admin page.'

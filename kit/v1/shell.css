@@ -45,6 +45,8 @@ p.hub-msg:not(.dame-card) { margin: 0 0 14px; }
   border-radius: 999px; border: 1px solid var(--dame-line); color: var(--dame-muted);
 }
 .hub-pill-ok { border-color: var(--dame-ok); color: var(--dame-ok); }
+.hub-pill-warn { border-color: var(--dame-warn); border-style: dashed; }
+.hub-pill-bad { border-color: var(--dame-warn); color: var(--dame-warn); }
 .hub-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--dame-gap); margin: 0 0 var(--dame-gap); }
 .hub-tile {
   display: flex; flex-direction: column; gap: 6px; min-height: 120px;

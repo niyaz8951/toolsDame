@@ -749,6 +749,10 @@
     'tool.shared': 'shared the tool with', 'tool.shared_in': 'a tool was shared with this space:', 'tool.share_ended': 'ended the share with', 'tool.share_ended_in': 'a shared tool left this space:',
     'tool.keeper_added': 'named a keeper in another space', 'tool.keeper_removed': 'took a keeper away', 'tool.keeper_added_in': 'a keeper was named here for', 'tool.keeper_removed_in': 'a keeper was taken away here for',
     'tool.share_person_set': 'a keeper gave the shared tool to', 'tool.share_person_removed': 'a keeper took the shared tool from', 'tool.share_person_set_in': 'gave a shared tool to a person here:', 'tool.share_person_removed_in': 'took a shared tool from a person here:', 'site.upgraded': 'upgraded the database',
+    // The guard (db/10_guard.sql).
+    'version.check_refused': 'sent a page the site\'s check refused', 'version.check_held': 'sent a page the site\'s check holds for IT',
+    'version.cleared': 'let a held version go live', 'tool.paused': 'paused the tool', 'tool.unpaused': 'started the paused tool again',
+    'tool.cut': 'had the tool stopped on the screen', 'data.restored': 'put back deleted records of', 'site.guard_set': 'set the guard\'s limits',
     // Relay was taken out on 2026-11-29; its old lines stay in the audit and keep their wording.
     'relay.started': 'started in Relay', 'relay.picked': 'picked up in Relay', 'relay.released': 'put back in Relay',
     'relay.taken_over': 'took over in Relay', 'relay.passed': 'passed on in Relay', 'relay.answered': 'answered back in Relay',
@@ -769,11 +773,17 @@
         var where = [a.space, a.tool].filter(Boolean).join(' / ');
         var about = a.target || '';
         var d = a.detail || {};
-        if (d.from !== undefined && d.to !== undefined) { about += (about ? ': ' : '') + (/^version\./.test(a.action) ? 'version ' : '') + d.from + ' > ' + d.to; }
+        // A pause the site made by itself has no person as actor; the person whose deletions caused it is the "about".
+        var actor = a.action === 'tool.paused' && d.by_site ? 'The site' : a.actor;
+        if (d.why) { about += (about ? ': ' : '') + d.why; }
+        else if (d.records !== undefined) { about += (about ? ': ' : '') + d.records + ' records'; }
+        else if (d.rules && d.version) { about += 'version ' + d.version + ' (' + [].concat(d.rules).join(', ') + ')'; }
+        else if (d.note && !d.version && !d.name) { about += (about ? ': ' : '') + d.note; }
+        else if (d.from !== undefined && d.to !== undefined) { about += (about ? ': ' : '') + (/^version\./.test(a.action) ? 'version ' : '') + d.from + ' > ' + d.to; }
         else if (d.name) { about += (about ? ', ' : '') + d.name; }
         else if (d.version) { about += 'version ' + d.version + (d.note ? ': ' + d.note : ''); }
         else if (d.table) { about += d.table + (d.column ? '.' + d.column : '') + (d.rows !== undefined ? ' (' + d.rows + ' rows)' : ''); }
-        addRow(body, [when(a.at), a.actor, ACTIONS[a.action] || a.action, where, about]);
+        addRow(body, [when(a.at), actor, ACTIONS[a.action] || a.action, where, about]);
       });
       if (rows.length) { oldest = rows[rows.length - 1].id; }
       moreBtn.hidden = rows.length < PAGE;

@@ -13,7 +13,7 @@
   },
   {
    "title": "What a reviewer asks",
-   "text": "Threats, sharing of rights, data handling, the database, running it, the way of working, decisions, questions, gaps.",
+   "text": "Threats, the guard, sharing of rights, data handling, the database, running it, the way of working, decisions, questions, gaps.",
    "present": false
   },
   {
@@ -149,6 +149,12 @@
    "file": "24-threats.md",
    "title": "Threats, one by one",
    "text": "Who could try what, what stops him, what is left over."
+  },
+  {
+   "part": 2,
+   "file": "30-guard.md",
+   "title": "The guard: checks before and while live",
+   "text": "The database checks every page itself, holds hidden code for IT, pauses a tool that harms the data."
   },
   {
    "part": 2,
