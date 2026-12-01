@@ -13,7 +13,8 @@
 - Saved records for the people who look after a tool, with CSV export, audited.
 - Quotas, and Health for IT and for each space.
 - The information button, usage guides, day and night, the look.
-- This site book, shown to IT admins only.
+- This site book, shown to IT admins only, reached from the IT admin page.
+- The F-91W review done (2026-12-01): admin pages with few parts (IT 4, space 3, tool 3), History as one window, the room of a space as one bar in Health, a member with one space landing on its tools; measured by `tests/browser/f91w.mjs` (fewer than 20 things to press per part, no database word on an admin screen).
 
 ## Proven where
 On 2026-11-30 the live project answered `db/check.sql` with `yes`, after the keepers delivery: its database is the final version in `db/`. No upgrade file is waiting.

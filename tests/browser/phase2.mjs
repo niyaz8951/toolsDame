@@ -141,12 +141,12 @@ async function run(width, height, label) {
     check(await ben.locator('#empty').isVisible(), T + 'a new space says it has no tools yet');
     await ben.click('#admin-link');
     await ben.waitForSelector('#body:not([hidden])');
-    await ben.click('#part-audit');
-    const oneMk = await ben.evaluate(() => { const on = [...document.querySelectorAll('#body > section.dame-card')].filter((c) => c.offsetParent !== null); return on.length === 1 && on[0].dataset.part === 'audit' && location.hash === '#audit'; });
+    await ben.click('#part-health');
+    const oneMk = await ben.evaluate(() => { const on = [...document.querySelectorAll('#body > section.dame-card')].filter((c) => c.offsetParent !== null); return on.length === 1 && on[0].dataset.part === 'health' && location.hash === '#health'; });
     check(oneMk, T + 'an admin page shows one part at a time; a press on a tab opens that part and the address keeps it');
     await ben.reload();
     await ben.waitForSelector('#body:not([hidden])');
-    await ben.waitForSelector('#part-audit[aria-selected="true"]');
+    await ben.waitForSelector('#part-health[aria-selected="true"]');
     check(true, T + 'a reload opens the same part');
     await ben.click('#part-tools');
     check(await ben.locator('#tool-new').isHidden() && (await ben.locator('#tool-win').count()) === 0, T + 'the Tools part shows only "Add a tool" and the tiles; no form until asked');
@@ -232,7 +232,10 @@ async function run(width, height, label) {
     await ben.goBack();
     await ben.waitForURL(/admin\/space\.html/);
     await ben.waitForSelector('#body:not([hidden])');
+    await ben.click('#history-open');
+    await ben.waitForSelector('#audit td:not(.dame-muted)');
     check((await ben.locator('#audit tr').count()) >= 6, T + 'the space audit lists the admin\'s actions');
+    await ben.keyboard.press('Escape');
     check(await fits(ben), T + 'space admin page fits the screen');
     await shot(ben, '2-space-admin');
     await ben.click('#tool-add');
@@ -358,7 +361,10 @@ async function run(width, height, label) {
     await ita.click('#space-win .hub-delete button.hub-danger');
     await said(ita, 'Sales Team is deleted');
     check((await ita.locator('#space-win').count()) === 0 && (await ita.locator('[data-space="sales-team"]').count()) === 0 && (await ita.locator('[data-space="service"]').count()) === 1, T + 'the deleted space is gone, the other stays');
+    await ita.click('#history-open');
+    await ita.waitForSelector('#audit td:not(.dame-muted)');
     check(/deleted the space/.test(await ita.textContent('#audit tr >> nth=0')), T + 'the deletion is at the top of the audit');
+    await ita.keyboard.press('Escape');
     await open(ben, 'hub.html', '#empty:not([hidden])');
     check((await ben.locator('#spaces a').count()) === 0, T + 'the old admin has no space left on his hub');
     await shot(ita, '5-it-after');

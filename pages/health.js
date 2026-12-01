@@ -30,14 +30,14 @@
     if (!h.active) { out.push({ level: 'note', text: 'The space is switched off: only its admins and IT can open it.', href: forIt ? api.href('admin/it.html') + '#spaces' : '' }); }
     if (!h.admins) { out.push({ level: 'warn', text: 'No admin is named for this space. IT looks after it until one is named.', href: spaceHref(h.space, 'people') }); }
     if (used >= 1) {
-      out.push({ level: 'bad', text: 'All ' + num(h.max_rows) + ' records of this space are used: nothing new can be saved. Delete records that are not needed, or ask IT for more.', href: spaceHref(h.space, 'quota') });
+      out.push({ level: 'bad', text: 'All ' + num(h.max_rows) + ' records of this space are used: nothing new can be saved. Delete records that are not needed, or ask IT for more.', href: spaceHref(h.space, 'health') });
     } else if (used >= 0.8) {
-      out.push({ level: 'warn', text: Math.round(used * 100) + '% of the space\'s records are used (' + num(h.rows_used) + ' of ' + num(h.max_rows) + '). Ask IT for more before it is full.', href: spaceHref(h.space, 'quota') });
+      out.push({ level: 'warn', text: Math.round(used * 100) + '% of the space\'s records are used (' + num(h.rows_used) + ' of ' + num(h.max_rows) + '). Ask IT for more before it is full.', href: spaceHref(h.space, 'health') });
     }
-    if (h.tools.length >= h.max_tools) { out.push({ level: 'note', text: 'The space has its ' + num(h.max_tools) + ' tools: one more needs a higher limit.', href: spaceHref(h.space, 'quota') }); }
+    if (h.tools.length >= h.max_tools) { out.push({ level: 'note', text: 'The space has its ' + num(h.max_tools) + ' tools: one more needs more room from IT.', href: spaceHref(h.space, 'health') }); }
     if (h.request_open) {
-      out.push(forIt ? { level: 'warn', text: 'The space asked for a higher limit. Answer it under Quotas.', href: api.href('admin/it.html') + '#quotas' }
-        : { level: 'note', text: 'Your request for a higher limit waits for IT.', href: spaceHref(h.space, 'quota') });
+      out.push(forIt ? { level: 'warn', text: 'The space asks for more room. Answer it on its tile under Spaces.', href: api.href('admin/it.html') + '#spaces' }
+        : { level: 'note', text: 'Your request for more room waits for IT.', href: spaceHref(h.space, 'health') });
     }
     h.tools.forEach(function (t) {
       var built = t.live !== null && t.live !== undefined;
@@ -49,10 +49,10 @@
         out.push({ level: 'note', text: t.name + ': version ' + t.preview + ' was uploaded ' + days(t.preview_at) + ' days ago and is not live. Try it and make it live, or leave it.', href: toolHref(h.space, t.id, 'build') });
       }
       if (built && t.recorded === false) {
-        out.push({ level: 'note', text: t.name + ' was uploaded before the site recorded which fields a page uses. Upload its page once more (the same file will do) to be able to retire fields.', href: toolHref(h.space, t.id, 'build') });
+        out.push({ level: 'note', text: t.name + ' was uploaded before the site recorded which fields a page uses. Upload its page once more (the same file will do) to be able to take fields out.', href: toolHref(h.space, t.id, 'build') });
       }
       if (t.retired > 0) {
-        out.push({ level: 'note', text: t.name + ' keeps ' + many(t.retired, 'retired field or table', 'retired fields or tables') + '. Bring them back or delete them for good.', href: toolHref(h.space, t.id, 'data') });
+        out.push({ level: 'note', text: t.name + ' keeps ' + many(t.retired, 'field or list taken out', 'fields or lists taken out') + '. Bring them back or delete them for good, under Data.', href: toolHref(h.space, t.id, 'data') });
       }
       if (built && t.tables > 0 && !t.records && days(t.live_at) >= 30) {
         out.push({ level: 'note', text: t.name + ' is live for ' + days(t.live_at) + ' days and nobody has saved anything in it.', href: toolHref(h.space, t.id) });
@@ -114,7 +114,7 @@
     var row = ui.el('div', 'dame-stats');
     var live = h.tools.filter(function (t) { return t.active && t.live !== null && t.live !== undefined; }).length;
     stat(row, live + ' of ' + h.tools.length, 'tools live');
-    stat(row, num(h.rows_used), 'records, of ' + num(h.max_rows) + ' allowed');
+    // The records of the space are the bar above this box (the room of the space); not said twice.
     stat(row, num(h.members + h.admins), 'people, ' + many(h.admins, 'admin', 'admins') + ' among them');
     stat(row, h.last_change ? ui.when(h.last_change) : 'never', 'last change in this space');
     box.appendChild(row);
@@ -153,8 +153,8 @@
       list.push({ level: 'bad', text: 'The security check found ' + many(s.security.length, 'problem', 'problems') + ': ' +
         s.security.slice(0, 3).map(function (c) { return c.problem + ' (' + c.object + ')'; }).join('; ') + '. Nothing should be used until this is put right; send these lines to whoever looks after the database.', href: '' });
     }
-    if (s.people.pending) { list.push({ level: 'warn', text: many(s.people.pending, 'person waits', 'people wait') + ' for approval.', href: here + '#approvals' }); }
-    if (s.requests_open) { list.push({ level: 'warn', text: many(s.requests_open, 'space asks', 'spaces ask') + ' for a higher limit.', href: here + '#quotas' }); }
+    if (s.people.pending) { list.push({ level: 'warn', text: many(s.people.pending, 'person waits', 'people wait') + ' for approval.', href: here + '#people' }); }
+    if (s.requests_open) { list.push({ level: 'warn', text: many(s.requests_open, 'space asks', 'spaces ask') + ' for more room. Answer on its tile under Spaces.', href: here + '#spaces' }); }
     if (s.people.temp_expired) { list.push({ level: 'note', text: many(s.people.temp_expired, 'temporary password is', 'temporary passwords are') + ' older than 7 days and no longer work. Reset them when the person asks.', href: here + '#people' }); }
     if (s.people.it_admins < 2) { list.push({ level: 'note', text: 'There is one IT admin. Name a second, so that the site is not without one when he is away.', href: here + '#people' }); }
     s.spaces.forEach(function (h) {

@@ -7,4 +7,6 @@ Your home. From top to bottom:
 
 Missing a space: ask that space's admin, or IT.
 
-IT admins also see two cards: **IT admin**, and the **Site book**, which explains how the site is built and protected.
+If you are in one space only and look after none, the site opens that space for you after the sign-in; **Back to the hub** brings you here.
+
+IT admins also see the **IT admin** card. The **Site book**, which explains how the site is built and protected, is on the IT admin page.

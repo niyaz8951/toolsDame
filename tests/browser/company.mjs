@@ -286,9 +286,11 @@ try {
   // ------------------------------------------------------------------ the site book: shown to IT admins only
   const reader = it.page;
   await reader.goto(SITE + 'hub.html');
-  await reader.waitForSelector('#book-chapters a');
-  check((await reader.locator('#book-chapters a').count()) === 10, 'IT: the hub offers the site book with the ten chapters of its overview');
-  await reader.click('a:has-text("Read the site book")');
+  await reader.waitForSelector('#it-card:not([hidden])');
+  check((await reader.locator('a[href*="book.html"]').count()) === 0, 'IT: the site book is off the hub (F-91W review)');
+  await reader.click('#it-card a');
+  await reader.waitForSelector('#body:not([hidden])');
+  await reader.click('#book-open');
   await reader.waitForSelector('#chapters button');
   check(/DAME in five minutes/.test(await reader.textContent('#page')) && (await reader.locator('#page .hub-dg').count()) >= 9 && (await reader.locator('#page script, #page img, #page a').count()) === 0, 'the book opens on its first chapter, written to the page as text');
   check((await reader.locator('#chapters .hub-book-link').count()) === 28 && (await reader.locator('#chapters .hub-book-part').count()) === 4, 'the book has 28 chapters in four parts: the overview, the detail, what a reviewer asks, the log');
@@ -371,7 +373,7 @@ try {
   const other = DEPTS[0].user.page;
   await other.goto(SITE + 'hub.html');
   await other.waitForSelector('#spaces a');
-  check(await other.locator('#book-card').isHidden() && (await other.locator('#book-chapters a').count()) === 0, 'a user: the hub does not show the site book');
+  check((await other.locator('a[href*="book.html"]').count()) === 0, 'a user: the hub does not show the site book');
   const fetched = [];
   const watch = (r) => { if (/\/book\//.test(r.url())) { fetched.push(r.url()); } };
   other.on('request', watch);

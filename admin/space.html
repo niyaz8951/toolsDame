@@ -1,10 +1,12 @@
 <!doctype html>
 <!--
-  admin/space.html - space admin: people, admins, tools and the database quota of one space.
+  admin/space.html - space admin, three parts: Tools, People (members and admins), Health (with
+  the room of the space as one bar and "Ask IT for more"). Name and look, and History, are windows
+  opened above the parts (F-91W review).
   Serves: contract 2 (Structure) and 3 (Access: an admin acts alone inside his
   space and nowhere else). Must not change: every action is refused by the
   database outside the admin's own space; a tool or space is deleted only
-  after its id is typed. The security policy stays the first element of the head.
+  after its name is typed. The security policy stays the first element of the head.
 -->
 <html lang="en">
 <head>
@@ -16,26 +18,28 @@
 <meta name="referrer" content="no-referrer">
 <title>Space admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301517">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301517">
-<script src="../kit/v1/theme.js?v=202611301517"></script>
-<script src="../kit/v1/config.js?v=202611301517" defer></script>
-<script src="../kit/v1/api.js?v=202611301517" defer></script>
-<script src="../kit/v1/shell.js?v=202611301517" defer></script>
-<script src="../pages/health.js?v=202611301517" defer></script>
-<script src="../pages/shares.js?v=202611301517" defer></script>
-<script src="../pages/admin-space.js?v=202611301517" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202612010729">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202612010729">
+<script src="../kit/v1/theme.js?v=202612010729"></script>
+<script src="../kit/v1/config.js?v=202612010729" defer></script>
+<script src="../kit/v1/api.js?v=202612010729" defer></script>
+<script src="../kit/v1/shell.js?v=202612010729" defer></script>
+<script src="../pages/health.js?v=202612010729" defer></script>
+<script src="../pages/shares.js?v=202612010729" defer></script>
+<script src="../pages/admin-space.js?v=202612010729" defer></script>
 </head>
 <body data-page="admin-space" data-sections data-title="Space admin">
 <main class="dame-page" id="main" hidden>
-  <p><a class="dame-btn hub-small hub-back" id="back" href="../hub.html">Back to the space</a></p>
+  <p class="hub-head"><a class="dame-btn hub-small hub-back" id="back" href="../hub.html">Back to the space</a>
+    <span class="hub-head-acts"><button class="dame-btn hub-small" type="button" id="look-open">Name and look</button>
+    <button class="dame-btn hub-small" type="button" id="history-open">History</button></span></p>
   <h1 id="title">Space admin</h1>
   <p class="dame-card hub-msg" id="msg" role="alert" hidden></p>
 
   <div id="body" hidden>
     <section class="dame-card">
       <h2>Tools</h2>
-      <p class="dame-muted">Each tool is a tile in this space. Add a tool; then press its tile to build it, change it, name its managers, share it with another space, switch it off or delete it.</p>
+      <p class="dame-muted">Each tool is a tile in this space. Press a tile to build it, change it, share it or switch it off.</p>
       <div class="dame-row">
         <button class="dame-btn dame-btn-primary" type="button" id="tool-add">Add a tool</button>
       </div>
@@ -43,16 +47,9 @@
       <p class="dame-empty" id="tools-empty" hidden>No tools yet. Press "Add a tool".</p>
       <div class="hub-block" id="shared-in-block" hidden>
         <h3>Tools of other spaces shown here</h3>
-        <p class="dame-muted">Another space shares these tools with this space. The people who have one see its tile and work on the same rows as the other space. The other space decides whether everyone here gets it or only the people you pick: then press "Who has it". The tool belongs to the other space: only its people change it. You can take a tile out of this space.</p>
+        <p class="dame-muted">Another space shares these tools with this space. The people who have one see its tile and work on the same records as the other space. The other space decides whether everyone here gets it or only the people you pick: then press "Who has it". The tool belongs to the other space: only its people change it. You can take a tile out of this space.</p>
         <ul class="hub-list" id="shared-in"></ul>
       </div>
-    </section>
-
-    <section class="dame-card" data-nav="Health">
-      <h2>Health of this space</h2>
-      <p class="dame-muted">This space at a glance: its tools, what is well, what needs a look.</p>
-      <div id="health"><p class="dame-muted">Checking.</p></div>
-      <p><button class="dame-btn hub-small" type="button" id="health-again">Check again</button></p>
     </section>
 
     <section class="dame-card" data-nav="People">
@@ -60,103 +57,102 @@
       <p class="dame-muted">Members see the space on their hub and get every tool that is open to the space. Nothing else.</p>
       <ul class="hub-list" id="members"></ul>
       <div id="member-picker"></div>
+      <div class="hub-block">
+        <h3>Admins</h3>
+        <p class="dame-muted">Admins can do everything on this page. A space always has at least one.</p>
+        <ul class="hub-list" id="admins"></ul>
+        <div id="admin-picker"></div>
+      </div>
     </section>
 
-    <section class="dame-card">
-      <h2>Admins</h2>
-      <p class="dame-muted">Admins can do everything on this page. A space always has at least one.</p>
-      <ul class="hub-list" id="admins"></ul>
-      <div id="admin-picker"></div>
-    </section>
-
-    <section class="dame-card" data-nav="Quota">
-      <h2>Database quota of this space</h2>
-      <p class="dame-muted">IT sets how much this space may use: rows, tools, tables in a tool, columns in a table. When the rows are used up, the tools still read, change and delete; only new rows are refused, until rows are deleted or IT gives more.</p>
-      <div id="q-body" hidden>
-        <div class="dame-stats" id="q-stats"></div>
+    <section class="dame-card" data-nav="Health">
+      <h2>Health of this space</h2>
+      <!-- Room: one bar (F-91W review). How much the space may save, and asking IT for more. -->
+      <div class="hub-room" id="q-body" hidden>
+        <div class="hub-room-top">
+          <p id="q-line"></p>
+          <button class="dame-btn hub-small" type="button" id="q-ask-open">Ask IT for more</button>
+        </div>
         <div class="dame-progress" id="q-bar"><span></span></div>
         <p class="hub-msg" id="q-state" hidden></p>
-        <div class="hub-block">
-          <h3>Where the rows are</h3>
-          <div class="hub-scroll">
-            <table class="dame-table">
-              <thead><tr><th>Tool</th><th>Rows</th><th>Trial rows of the preview</th><th>Tables</th><th>Most columns in a table</th></tr></thead>
-              <tbody id="q-tools"></tbody>
-            </table>
-          </div>
-          <p class="dame-empty" id="q-tools-empty" hidden>No tool of this space has a table yet.</p>
-        </div>
-        <div class="hub-block" id="q-open" hidden>
-          <h3>Your request is waiting for IT</h3>
+        <p class="dame-muted" id="q-it" hidden>You are IT: change the room of this space on its tile, under Spaces on <a href="it.html#spaces">IT admin</a>.</p>
+        <div class="hub-room-open" id="q-open" hidden>
           <p id="q-open-text"></p>
           <div id="q-open-act"></div>
         </div>
-        <div class="hub-block" id="q-ask">
-          <h3>Ask IT for more</h3>
-          <p class="dame-muted">Raise only the number you need more of. IT grants, changes or declines; the answer shows here.</p>
-          <form id="form-quota" method="post" novalidate>
-            <div class="hub-two">
-              <label class="hub-field">Rows in the space
-                <input class="dame-input" id="qr-rows" type="number" min="100" max="10000000" step="1" inputmode="numeric" autocomplete="off">
-              </label>
-              <label class="hub-field" id="qr-tools-field">Tools in the space
-                <input class="dame-input" id="qr-tools" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
-              </label>
-              <label class="hub-field">Tables in one tool
-                <input class="dame-input" id="qr-tables" type="number" min="1" max="100" step="1" inputmode="numeric" autocomplete="off">
-              </label>
-              <label class="hub-field">Columns in one table
-                <input class="dame-input" id="qr-columns" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
-              </label>
-            </div>
-            <label class="hub-field">Why the space needs more (a sentence; IT decides from it)
-              <input class="dame-input" id="qr-reason" type="text" maxlength="500" autocomplete="off">
-            </label>
-            <button class="dame-btn dame-btn-primary" type="submit">Send the request to IT</button>
-          </form>
-        </div>
-        <div class="hub-block" id="q-answers-block" hidden>
-          <h3>IT's last answers</h3>
-          <ul class="hub-list" id="q-answers"></ul>
-        </div>
       </div>
-    </section>
-
-    <section class="dame-card" data-nav="Name and look">
-      <h2>Name, description and look of the space</h2>
-      <form id="form-space" method="post" novalidate>
-        <label class="hub-field">Name
-          <input class="dame-input" id="sp-name" type="text" maxlength="80" autocomplete="off" required>
-        </label>
-        <label class="hub-field">Description
-          <input class="dame-input" id="sp-desc" type="text" maxlength="400" autocomplete="off">
-        </label>
-        <div id="sp-look" hidden>
-          <label class="hub-field">Icon on the tile: pick a picture, or type one or two letters
-            <input class="dame-input" id="sp-icon" type="text" maxlength="8" autocomplete="off">
-          </label>
-          <div id="sp-icons"></div>
-          <label class="hub-field">Colour of the tile
-            <input class="dame-input" id="sp-colour" type="color" value="#0078b8">
-          </label>
-        </div>
-        <button class="dame-btn dame-btn-primary" type="submit">Save</button>
-      </form>
-    </section>
-
-    <section class="dame-card">
-      <h2>Audit</h2>
-      <p class="dame-muted">Who did what in this space. Nothing here can be changed or deleted.</p>
-      <div class="hub-scroll">
-        <table class="dame-table">
-          <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
-          <tbody id="audit"></tbody>
-        </table>
-      </div>
-      <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
+      <div id="health"><p class="dame-muted">Checking.</p></div>
+      <p><button class="dame-btn hub-small" type="button" id="health-again">Check again</button></p>
     </section>
   </div>
 </main>
+<div class="hub-focus-back" id="look-win" data-open="look-open" hidden>
+  <form class="hub-focus hub-focus-small" id="form-space" method="post" novalidate role="dialog" aria-modal="true" aria-label="Name and look of the space">
+    <h2>Name and look of the space</h2>
+    <label class="hub-field">Name
+      <input class="dame-input" id="sp-name" type="text" maxlength="80" autocomplete="off" required>
+    </label>
+    <label class="hub-field">Description
+      <input class="dame-input" id="sp-desc" type="text" maxlength="400" autocomplete="off">
+    </label>
+    <div id="sp-look" hidden>
+      <label class="hub-field">Icon on the tile: pick a picture, or type one or two letters
+        <input class="dame-input" id="sp-icon" type="text" maxlength="8" autocomplete="off">
+      </label>
+      <div id="sp-icons"></div>
+      <label class="hub-field">Colour of the tile
+        <input class="dame-input" id="sp-colour" type="color" value="#0078b8">
+      </label>
+    </div>
+    <p class="hub-msg" id="look-msg" role="alert" hidden></p>
+    <div class="dame-row hub-focus-foot">
+      <button class="dame-btn dame-btn-primary" type="submit" id="look-save">Save</button>
+      <button class="dame-btn" type="button" id="look-cancel">Cancel</button>
+    </div>
+  </form>
+</div>
+<div class="hub-focus-back" id="ask-win" data-open="q-ask-open" hidden>
+  <form class="hub-focus hub-focus-small" id="form-quota" method="post" novalidate role="dialog" aria-modal="true" aria-label="Ask IT for more room">
+    <h2>Ask IT for more room</h2>
+    <p class="dame-muted">Raise only the number you need more of. IT grants, changes or declines; the answer shows under Health.</p>
+    <div class="hub-two">
+      <label class="hub-field">Records in the space
+        <input class="dame-input" id="qr-rows" type="number" min="100" max="10000000" step="1" inputmode="numeric" autocomplete="off">
+      </label>
+      <label class="hub-field" id="qr-tools-field">Tools in the space
+        <input class="dame-input" id="qr-tools" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
+      </label>
+      <label class="hub-field">Lists of records in one tool
+        <input class="dame-input" id="qr-tables" type="number" min="1" max="100" step="1" inputmode="numeric" autocomplete="off">
+      </label>
+      <label class="hub-field">Fields in one list
+        <input class="dame-input" id="qr-columns" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
+      </label>
+    </div>
+    <label class="hub-field">Why the space needs more (a sentence; IT decides from it)
+      <input class="dame-input" id="qr-reason" type="text" maxlength="500" autocomplete="off">
+    </label>
+    <p class="hub-msg" id="ask-msg" role="alert" hidden></p>
+    <div class="dame-row hub-focus-foot">
+      <button class="dame-btn dame-btn-primary" type="submit" id="ask-send">Send the request to IT</button>
+      <button class="dame-btn" type="button" id="ask-cancel">Cancel</button>
+    </div>
+  </form>
+</div>
+<div class="hub-focus-back" id="history" data-open="history-open" hidden>
+  <section class="hub-window hub-history" role="dialog" aria-modal="true" aria-label="History">
+    <h2>History</h2>
+    <p class="dame-muted">Who did what in this space, newest first. Nothing here can be changed or deleted.</p>
+    <div class="hub-scroll">
+      <table class="dame-table">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </div>
+    <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
+    <div class="dame-row hub-focus-foot"><button class="dame-btn dame-btn-primary" type="button" id="history-close">Close</button></div>
+  </section>
+</div>
 <div class="hub-focus-back" id="tool-new" hidden>
   <form class="hub-focus hub-focus-small" id="form-tool" method="post" novalidate role="dialog" aria-modal="true" aria-label="Add a tool">
     <h2>Add a tool</h2>

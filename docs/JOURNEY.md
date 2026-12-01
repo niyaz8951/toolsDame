@@ -74,3 +74,22 @@ Result in one line: every scenario can be completed without a developer and with
 - **Compliance.** Every step above is in the audit under the person's name: tool made, table made, field added, fields set, renamed, uploaded, made live, rolled back. Nothing is deleted on the way: a field is hidden or retired, a version is kept.
 - **Support tickets to expect**, in order of likelihood: (1) "the AI gave me a page the site refuses again" (the three steps repeat; the AI may need two rounds); (2) "I cannot remove a field" (now answered on the page: Hidden, or a new version); (3) "my roll back did not bring the hidden field back" (O-1); (4) "the AI refuses to write the file" (answered in the help of the Build part).
 - **Not walked here**: sharing a tool with a second space, quotas, accounts. Each has its own browser test.
+
+## Walked again, 2026-12-01, after the F-91W review
+
+The same walk (`tests/browser/journey.mjs`, desktop and 390 px) plus `tests/browser/f91w.mjs` for the new screens, on the code of this delivery. Every scenario above still completes; every check passes.
+
+| What was walked | What the screen says now | Finding |
+|---|---|---|
+| Dana opens her space admin page | Three tabs: Tools, People, Health. Name and look, and History, are buttons above them | Fewer places to look; nothing she used is gone |
+| The room of her space | Health starts with one bar: "0 of 10,000 records used in this space", and **Ask IT for more** | Fixed: before, a Quota tab with four numbers, a table and a form of five boxes |
+| She asks IT for more | A window with the numbers of now; after Send, "Your request waits for IT ..." under the bar, with Take the request back | Clear |
+| IT answers | The Spaces tab shows 1; the tile says "Asks for more room" and comes first; Grant in its window | Clear; before, a separate Quotas tab with a second set of tiles |
+| A3, the check of a page that keeps records | "One thing left: what it keeps, below." Window: **What this tool keeps**, lists and fields, "Add field" | Fixed: said "database tables", "columns", "Add column" |
+| A3, after the upload | "Its usage guide comes with it: people see it behind the information button (i)." | Fixed: pointed to a Guide tab that is now folded under Build |
+| B2, the field window | "Place 2 of 5" | Fixed: said "Column 2 of 5" |
+| A new tool's Build part | Two ways to start; no usage guide fold until a page is uploaded | Fixed: the fold showed before there was anything to read |
+| Uma signs in (one space, no admin role) | Lands on the Applied space with its tools; Back to the hub opens the hub and stays there | New |
+| Each admin part | Fewer than 20 things to press (most 13); no row, column, table, schema or SQL on screen | Measured |
+
+Still open from the first walk: nothing new. The member who meets a broken tool still sees "Copy for the AI" beside "tell its manager"; left as it is (the text he copies helps the manager).

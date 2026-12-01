@@ -1,9 +1,10 @@
 /*
- * pages/admin-space.js - the space admin page: tools, people, admins, database quota, audit.
+ * pages/admin-space.js - the space admin page: tools, people (with admins), health (with the room
+ * of the space as one bar); name and look, asking IT for more room, and history are windows.
  * Serves: contract 2 (Structure), 3 (Access), 7 (Audit).
  * Must not change: everything from the database is written with textContent;
  * each button calls one dame_* function and then reloads, so the page shows
- * what the database holds; deleting a tool needs its id typed in full.
+ * what the database holds; deleting a tool needs its name typed in full.
  * Tools: the page shows "Add a tool" and one tile per tool; a tool is
  * changed, shared with another space or deleted only inside the window its
  * tile opens. A shared tool stays one tool with one database; the page only
@@ -20,8 +21,11 @@
   var act = null;
   var hadLook = false;
   var loadAudit = null;
-  var LEVELS = [['read', 'Read: see the rows'], ['contribute', 'Contribute: add rows, change own'],
-    ['edit', 'Edit: change anyone\'s rows'], ['approve', 'Approve: also delete']];
+  var isIt = false;       // an IT admin acting as admin of this space: he sets the room himself
+  var lookWin = null;     // the "Name and look" window
+  var askWin = null;      // the "Ask IT for more" window
+  var LEVELS = [['read', 'Read: see the records'], ['contribute', 'Contribute: add records, change own'],
+    ['edit', 'Edit: change anyone\'s records'], ['approve', 'Approve: also delete']];
 
   function $(id) { return document.getElementById(id); }
 
@@ -97,9 +101,9 @@
     title.appendChild(ui.el('span', 'hub-pill' + (t.active ? ' hub-pill-ok' : ''), t.active ? 'On' : 'Switched off'));
     body.appendChild(title);
     var open = t.open_to_space ? 'Open to everyone in the space (' + t.open_level + ').' : 'Only people named on its access list.';
-    body.appendChild(ui.el('p', 'dame-muted', (t.description ? t.description + ' ' : '') + open + ' ' +
+    body.appendChild(ui.el('p', 'dame-muted', (t.description ? t.description.replace(/[.!?]?\s*$/, '. ') : '') + open + ' ' +
       t.people + (t.people === 1 ? ' person' : ' people') + ' named.'));
-    body.appendChild(ui.el('p', 'dame-hint', '"Build and access" is where you make the tool\'s page, its tables, and say who may use it.'));
+    body.appendChild(ui.el('p', 'dame-hint', '"Build and access" is where you make the tool\'s page, see what it saves, and say who may use it.'));
 
     body.appendChild(ui.el('p', 'hub-sub', 'Name and look'));
     var form = ui.el('form', 'hub-edit');
@@ -249,18 +253,18 @@
   }
 
   async function load() {
-    var audit = loadAudit();
-    audit.catch(function () {});
     var s = await api.rpc('dame_space_admin_get', { p_space: space });
     document.title = s.name + ' admin - DAME';
     $('title').textContent = s.name + ': admin';
-    if (document.activeElement !== $('sp-name')) { $('sp-name').value = s.name; }
-    if (document.activeElement !== $('sp-desc')) { $('sp-desc').value = s.description; }
+    var editing = !$('look-win').hidden;
+    if (!editing) { $('sp-name').value = s.name; $('sp-desc').value = s.description; }
     // The tile's icon and colour.
     var look = await api.rpc('dame_space_look_get', { p_space: space });
     $('sp-look').hidden = false;
-    if (document.activeElement !== $('sp-icon') && !$('sp-icons').contains(document.activeElement)) { spaceIcon.set(look.icon || ''); }
-    $('sp-colour').value = /^#[0-9a-f]{6}$/.test(look.colour) ? look.colour : '#0078b8';
+    if (!editing) {
+      spaceIcon.set(look.icon || '');
+      $('sp-colour').value = /^#[0-9a-f]{6}$/.test(look.colour) ? look.colour : '#0078b8';
+    }
     hadLook = true;
 
     tools = s.tools;
@@ -282,96 +286,74 @@
       act('dame_space_admin_remove', { p_space: space, p_user: person.id }, person.name + ' is no longer an admin.');
     });
     await loadQuota();
-    await audit;
+    await loadAudit();
   }
 
   // ---- the database quota of the space: what is used, the limits, asking IT for more.
-  var askFor = '';        // the limits the "ask for more" boxes were filled from
-  var askTyped = false;   // the admin changed a number in those boxes
-
   function num(n) { return Number(n || 0).toLocaleString('en'); }
 
-  function stat(box, value, label) {
-    var d = ui.el('div', 'dame-stat');
-    d.appendChild(ui.el('b', null, value));
-    d.appendChild(ui.el('span', null, label));
-    box.appendChild(d);
-  }
-
   function limitsText(o) {
-    return num(o.rows) + ' rows in the space, ' + num(o.tools) + ' tools in the space, ' +
-      num(o.tables) + ' tables in a tool, ' + num(o.columns) + ' columns in a table';
+    return num(o.rows) + ' records in the space, ' + num(o.tools) + ' tools in the space, ' +
+      num(o.tables) + ' lists of records in a tool, ' + num(o.columns) + ' fields in a list';
   }
 
+  // The room of the space is one bar inside Health (F-91W review): how many records are used of
+  // how many, one sentence when it needs a look, IT's last answer, and "Ask IT for more".
+  var lastQuota = null;
   async function loadQuota() {
     var q = await api.rpc('dame_quota_get', { p_space: space });
+    lastQuota = q;
     $('q-body').hidden = false;
     var used = Number(q.rows_used);
     var max = Number(q.max_rows);
     var share = max > 0 ? used / max : 1;
-    var stats = ui.clear($('q-stats'));
-    stat(stats, num(used) + ' of ' + num(max), 'rows used in this space');
-    stat(stats, num(q.tools_used) + ' of ' + num(q.max_tools), 'tools in this space');
-    stat(stats, num(q.most_tables) + ' of ' + num(q.max_tables), 'tables in the tool that has most');
-    stat(stats, num(q.max_columns), 'columns allowed in one table');
+    $('q-line').textContent = num(used) + ' of ' + num(max) + ' records used in this space';
     $('q-bar').firstElementChild.style.width = (Math.min(1, share) * 100).toFixed(1) + '%';
+    $('q-bar').classList.toggle('is-warn', share >= 0.8);
     $('q-bar').setAttribute('role', 'progressbar');
-    $('q-bar').setAttribute('aria-label', 'Rows used');
+    $('q-bar').setAttribute('aria-label', 'Records used');
     $('q-bar').setAttribute('aria-valuemin', '0');
     $('q-bar').setAttribute('aria-valuemax', '100');
     $('q-bar').setAttribute('aria-valuenow', String(Math.round(Math.min(1, share) * 100)));
+    var answer = (q.answers || [])[0];
+    var said = answer ? ' IT ' + (answer.status === 'granted' ? 'granted' : 'declined') + ' your last request on ' + ui.when(answer.answered_at) +
+      (answer.answer ? ': ' + answer.answer : '.') : '';
     if (used >= max) {
-      ui.say($('q-state'), 'The space is full. Nobody can add a row in any of its tools until rows are deleted or IT gives more. Ask IT below.', 'warn');
+      ui.say($('q-state'), 'The space is full. Nobody can save anything new in its tools until records are deleted or IT gives more.' + said, 'warn');
     } else if (share >= 0.8) {
-      ui.say($('q-state'), 'More than four fifths of the rows are used: ' + num(max - used) + ' are left. Ask IT for more now, before the tools stop taking new rows.', 'warn');
+      ui.say($('q-state'), 'Only ' + num(max - used) + ' records are left. Ask IT for more now, before the tools stop taking new ones.' + said, 'warn');
+    } else if (said) {
+      ui.say($('q-state'), said.trim(), answer.status === 'granted' ? 'ok' : '');
     } else {
-      ui.say($('q-state'), (q.own ? 'IT gave this space limits of its own. ' : 'This space has the site\'s default limits. ') + num(max - used) + ' rows are left.', 'ok');
+      ui.say($('q-state'), '');
     }
-    $('q-tools').closest('section').dataset.badge = used >= max ? '!' : '';
-
-    var body = ui.clear($('q-tools'));
-    var shown = 0;
-    (q.tools || []).forEach(function (t) {
-      if (!Number(t.tables)) { return; }
-      shown += 1;
-      ui.addRow(body, [t.name, num(t.rows), num(t.preview_rows), num(t.tables), num(t.most_columns)]);
-    });
-    $('q-tools-empty').hidden = shown > 0;
-    body.closest('.hub-scroll').hidden = shown === 0;
+    $('q-body').closest('section').dataset.badge = used >= max ? '!' : '';
 
     var r = q.request;
     $('q-open').hidden = !r;
-    $('q-ask').hidden = !!r;
+    // IT does not ask itself: it sets the room in the space's window on its own page.
+    $('q-ask-open').hidden = !!r || isIt;
+    $('q-it').hidden = !isIt;
     if (r) {
-      $('qr-reason').value = '';
-      askTyped = false;
-      $('q-open-text').textContent = r.asked_by.name + ' asked on ' + ui.when(r.asked_at) + ' for ' + limitsText(r) + '. Reason: ' + r.reason;
+      $('q-open-text').textContent = 'Your request waits for IT: ' + r.asked_by.name + ' asked on ' + ui.when(r.asked_at) + ' for ' + limitsText(r) + '. Reason: ' + r.reason;
       var box = ui.clear($('q-open-act'));
       box.appendChild(ui.confirmButton('Take the request back', '', function () {
         act('dame_quota_request_cancel', { p_space: space }, 'The request is taken back.');
       }));
-    } else {
-      // The boxes start at what the space has. Numbers the admin typed stay until the limits change.
-      var now = [q.max_rows, q.max_tables, q.max_columns, q.max_tools].join('/');
-      if (now !== askFor || !askTyped) {
-        $('qr-rows').value = q.max_rows;
-        $('qr-tables').value = q.max_tables;
-        $('qr-columns').value = q.max_columns;
-        $('qr-tools').value = q.max_tools;
-        askTyped = false;
-      }
-      askFor = now;
+      if (askWin) { askWin.hide(); }
     }
+  }
 
-    var list = ui.clear($('q-answers'));
-    (q.answers || []).forEach(function (a) {
-      var li = ui.el('li');
-      li.appendChild(ui.el('strong', null, (a.status === 'granted' ? 'Granted' : 'Declined') + ' on ' + ui.when(a.answered_at) +
-        (a.answered_by ? ' by ' + a.answered_by.name : '')));
-      li.appendChild(ui.el('span', null, 'Asked: ' + limitsText(a) + '. ' + (a.answer ? 'IT wrote: ' + a.answer : 'No note from IT.')));
-      list.appendChild(li);
-    });
-    $('q-answers-block').hidden = !(q.answers && q.answers.length);
+  // The boxes of "Ask IT for more" start at what the space has now.
+  function fillAsk() {
+    var q = lastQuota;
+    if (!q) { return; }
+    $('qr-rows').value = q.max_rows;
+    $('qr-tables').value = q.max_tables;
+    $('qr-columns').value = q.max_columns;
+    $('qr-tools').value = q.max_tools;
+    $('qr-reason').value = '';
+    ui.say($('ask-msg'), '');
   }
 
   // An id needs three characters: a short name like "DX" or "QA" gets a plain ending.
@@ -414,7 +396,8 @@
   }
 
   async function start() {
-    await ui.guard();
+    var me = await ui.guard();
+    isIt = !!me.is_it;
     space = ui.param('space');
     $('main').hidden = false;
     if (!space) {
@@ -432,9 +415,12 @@
     act = ui.runner($('msg'), load);
     // The space at a glance: read beside everything else, it holds nothing up.
     if (window.DameHealth) { window.DameHealth.space($('health'), $('health-again'), space); }
-    loadAudit = ui.audit($('audit'), $('audit-more'), function (limit, before) {
+    // History: one window, read when it opens.
+    loadAudit = ui.history(function (limit, before) {
       return api.rpc('dame_audit_scope_list', { p_space: space, p_tool: null, p_limit: limit, p_before: before });
     });
+    lookWin = ui.pageWindow('look-win', { open: 'look-open', cancel: 'look-cancel', focus: 'sp-name', onOpen: function () { ui.say($('look-msg'), ''); } });
+    askWin = ui.pageWindow('ask-win', { open: 'q-ask-open', cancel: 'ask-cancel', focus: 'qr-rows', onOpen: fillAsk });
 
     $('member-picker').appendChild(ui.picker('Find a person to add to this space', 'Add to space', function (person) {
       act('dame_space_member_add', { p_space: space, p_user: person.id }, person.name + ' is added to the space.');
@@ -443,31 +429,45 @@
       act('dame_space_admin_add', { p_space: space, p_user: person.id }, person.name + ' is now an admin.');
     }));
 
-    ['qr-rows', 'qr-tools', 'qr-tables', 'qr-columns'].forEach(function (id) {
-      $(id).addEventListener('input', function () { askTyped = true; });
-    });
-    $('form-quota').addEventListener('submit', function (ev) {
+    $('form-quota').addEventListener('submit', async function (ev) {
       ev.preventDefault();
       var want = { rows: Number($('qr-rows').value), tables: Number($('qr-tables').value), columns: Number($('qr-columns').value),
         tools: Number($('qr-tools').value) };
       if (![want.rows, want.tables, want.columns, want.tools].every(function (n) { return Number.isInteger(n) && n > 0; })) {
-        ui.say($('msg'), 'Write whole numbers in all the boxes. Leave a number as it is if you do not need more of it.', 'warn');
+        ui.say($('ask-msg'), 'Write whole numbers in all the boxes. Leave a number as it is if you do not need more of it.', 'warn');
         return;
       }
-      act('dame_quota_request', { p_space: space, p_rows: want.rows, p_tables: want.tables, p_columns: want.columns, p_reason: $('qr-reason').value, p_tools: want.tools },
-        'The request is sent to IT. The answer shows here.');
+      $('ask-send').disabled = true;
+      ui.say($('ask-msg'), '');
+      try {
+        await api.rpc('dame_quota_request', { p_space: space, p_rows: want.rows, p_tables: want.tables, p_columns: want.columns, p_reason: $('qr-reason').value, p_tools: want.tools });
+        askWin.hide();
+        await load();
+        ui.say($('msg'), 'The request is sent to IT. The answer shows under Health.', 'ok');
+        $('msg').scrollIntoView({ block: 'nearest' });
+      } catch (err) {
+        ui.sayError($('ask-msg'), err);
+      }
+      $('ask-send').disabled = false;
     });
 
-    $('form-space').addEventListener('submit', function (ev) {
+    $('form-space').addEventListener('submit', async function (ev) {
       ev.preventDefault();
-      document.activeElement.blur();
       var name = $('sp-name').value;
       var desc = $('sp-desc').value;
-      if (!hadLook) { act('dame_space_update', { p_space: space, p_name: name, p_description: desc }, 'Saved.'); return; }
-      // Name and text first, then the tile's icon and colour; the page reloads once, after both.
-      api.rpc('dame_space_update', { p_space: space, p_name: name, p_description: desc }).then(function () {
-        return act('dame_space_look_set', { p_space: space, p_icon: spaceIcon.get(), p_colour: $('sp-colour').value }, 'Saved. The tile on the hub has the new look.');
-      }, function (err) { ui.sayError($('msg'), err); });
+      $('look-save').disabled = true;
+      ui.say($('look-msg'), '');
+      try {
+        // Name and text first, then the tile's icon and colour; the page reloads once, after both.
+        await api.rpc('dame_space_update', { p_space: space, p_name: name, p_description: desc });
+        if (hadLook) { await api.rpc('dame_space_look_set', { p_space: space, p_icon: spaceIcon.get(), p_colour: $('sp-colour').value }); }
+        lookWin.hide();
+        await load();
+        ui.say($('msg'), 'Saved. The tile on the hub has the new name and look.', 'ok');
+      } catch (err) {
+        ui.sayError($('look-msg'), err);
+      }
+      $('look-save').disabled = false;
     });
 
     $('tool-add').addEventListener('click', function () { showNewTool(true); });
@@ -492,6 +492,8 @@
         location.assign(api.href('admin/tool.html') + '?space=' + encodeURIComponent(space) + '&tool=' + encodeURIComponent(id));
         return;
       } catch (err) {
+        // The database's sentence at the tools limit names the earlier "Quota part"; the room is under Health now.
+        if (err && err.message) { err.message = err.message.replace('on the Quota part of this page', 'under Health on this page'); }
         ui.sayError(msg, err);
         msg.scrollIntoView({ block: 'nearest' });
       }

@@ -181,7 +181,9 @@ try {
   const bookJs = await readFile(join(ROOT, 'pages/book.js'), 'utf8');
   const hubJs = await readFile(join(ROOT, 'pages/hub.js'), 'utf8');
   check(bookJs.indexOf('if (!me.is_it)') > 0 && bookJs.indexOf('if (!me.is_it)') < bookJs.indexOf("text('book/index.json')"), 'the book page asks who the person is before it loads the book, and loads nothing for a person who is not an IT admin');
-  check(hubJs.indexOf('if (!me.is_it) { return; }') > 0 && hubJs.indexOf('if (!me.is_it) { return; }') < hubJs.indexOf('book/index.json'), 'the hub shows the site book card to IT admins only');
+  const hubHtml = await readFile(join(ROOT, 'hub.html'), 'utf8');
+  const itHtml = await readFile(join(ROOT, 'admin/it.html'), 'utf8');
+  check(!hubJs.includes('book') && !hubHtml.includes('book.html') && itHtml.includes('href="../book.html"'), 'the site book is off the hub: it is reached from the IT admin page only (F-91W review)');
   const index = JSON.parse(await readFile(join(ROOT, 'book/index.json'), 'utf8'));
   const { existsSync } = await import('node:fs');
   check(index.chapters.length >= 27 && index.chapters.every((c) => existsSync(join(ROOT, 'book', c.file)) && c.part < index.parts.length), 'every chapter the book lists is a file, in a part that exists (' + index.chapters.length + ' chapters, ' + index.parts.length + ' parts)');

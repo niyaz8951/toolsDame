@@ -1,6 +1,8 @@
 <!doctype html>
 <!--
-  admin/it.html - IT admin: approvals, people, site settings, spaces, database quotas, audit.
+  admin/it.html - IT admin, four parts: Health, People (approvals, new users, accounts),
+  Spaces (each tile holds its admins and its limits), Settings (AI button, domains, the default
+  room). History (the audit) is one window, opened above the parts; the site book is a link there.
   Serves: contract 1 (Identity), 3 (Access) and 7 (Audit). Must not change:
   hiding this page protects nothing; every action is refused by the database
   unless the user is an IT admin. The security policy stays the first element
@@ -16,18 +18,20 @@
 <meta name="referrer" content="no-referrer">
 <title>IT admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301517">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301517">
-<script src="../kit/v1/theme.js?v=202611301517"></script>
-<script src="../kit/v1/config.js?v=202611301517" defer></script>
-<script src="../kit/v1/api.js?v=202611301517" defer></script>
-<script src="../kit/v1/shell.js?v=202611301517" defer></script>
-<script src="../pages/health.js?v=202611301517" defer></script>
-<script src="../pages/admin-it.js?v=202611301517" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202612010729">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202612010729">
+<script src="../kit/v1/theme.js?v=202612010729"></script>
+<script src="../kit/v1/config.js?v=202612010729" defer></script>
+<script src="../kit/v1/api.js?v=202612010729" defer></script>
+<script src="../kit/v1/shell.js?v=202612010729" defer></script>
+<script src="../pages/health.js?v=202612010729" defer></script>
+<script src="../pages/admin-it.js?v=202612010729" defer></script>
 </head>
 <body data-page="admin-it" data-sections data-title="IT admin">
 <main class="dame-page" id="main" hidden>
-  <p><a class="dame-btn hub-small hub-back" href="../hub.html">Back to the hub</a></p>
+  <p class="hub-head"><a class="dame-btn hub-small hub-back" href="../hub.html">Back to the hub</a>
+    <span class="hub-head-acts"><a class="dame-btn hub-small" id="book-open" href="../book.html">Site book</a>
+    <button class="dame-btn hub-small" type="button" id="history-open">History</button></span></p>
   <h1>IT admin</h1>
   <p class="dame-card hub-msg" id="msg" role="alert" hidden></p>
 
@@ -39,51 +43,65 @@
       <p><button class="dame-btn hub-small" type="button" id="health-again">Check again</button></p>
     </section>
 
-    <section class="dame-card" data-nav="Approvals">
-      <h2>Waiting for approval</h2>
-      <p class="dame-muted">Approve only people you know. Check the email address.</p>
-      <div class="hub-scroll">
-        <table class="dame-table">
-          <thead><tr><th>Name</th><th>Email</th><th>Asked on</th><th>Decide</th></tr></thead>
-          <tbody id="waiting"></tbody>
-        </table>
-      </div>
-      <p class="dame-empty" id="waiting-empty" hidden>Nobody is waiting.</p>
-    </section>
-
-    <section class="dame-card" id="add-card" data-nav="Add a person">
-      <h2>Add a person</h2>
-      <p class="dame-muted">Make an account with a username and a temporary password. The person signs in with them and must choose his own password at the first sign-in. No email is needed.</p>
-      <div class="dame-row">
-        <button class="dame-btn dame-btn-primary" type="button" id="new-user">New user</button>
-        <button class="dame-btn" type="button" id="by-email">Or add by work email</button>
-      </div>
-      <p class="dame-muted" id="by-email-text" hidden>By work email: the person presses "No account? Request access" on the start page, signs up with exactly this email, chooses his own password and is in at once.</p>
-      <form id="form-add" method="post" novalidate hidden>
-        <div class="hub-two">
-          <label class="hub-field">Name
-            <input class="dame-input" id="add-name" type="text" maxlength="80" autocomplete="off">
-          </label>
-          <label class="hub-field">Work email
-            <input class="dame-input" id="add-email" type="email" maxlength="254" autocomplete="off" placeholder="name@company.com">
-          </label>
-        </div>
-        <button class="dame-btn dame-btn-primary" type="submit">Add this person</button>
-      </form>
-      <p class="hub-sub" id="added-title" hidden>Added, not signed up yet</p>
-      <ul class="hub-list" id="added"></ul>
-    </section>
-
-    <section class="dame-card">
+    <section class="dame-card" data-nav="People">
       <h2>People</h2>
-      <p class="dame-muted">Press Open on a person to correct the details, reset a forgotten password, switch a leaver off or change the role. Another IT admin changes your own account.</p>
-      <div class="hub-scroll">
-        <table class="dame-table">
-          <thead><tr><th>Name</th><th>Sign-in</th><th>State</th><th>Account</th></tr></thead>
-          <tbody id="people"></tbody>
-        </table>
+      <div class="hub-block hub-block-first" id="waiting-block" hidden>
+        <h3>Waiting for approval</h3>
+        <p class="dame-muted">Approve only people you know. Check the email address.</p>
+        <div class="hub-scroll">
+          <table class="dame-table">
+            <thead><tr><th>Name</th><th>Email</th><th>Asked on</th><th>Decide</th></tr></thead>
+            <tbody id="waiting"></tbody>
+          </table>
+        </div>
+        <p class="dame-empty" id="waiting-empty" hidden>Nobody is waiting.</p>
       </div>
-      <p class="dame-empty" id="people-empty" hidden>No accounts yet.</p>
+
+      <div class="hub-block hub-block-first" id="add-card">
+        <div class="dame-row">
+          <button class="dame-btn dame-btn-primary" type="button" id="new-user">New user</button>
+          <button class="dame-btn" type="button" id="by-email">Or add by work email</button>
+        </div>
+        <p class="dame-muted">A new user gets a username and a temporary password, and chooses his own password at the first sign-in. No email is needed.</p>
+        <p class="dame-muted" id="by-email-text" hidden>By work email: the person presses "No account? Request access" on the start page, signs up with exactly this email, chooses his own password and is in at once.</p>
+        <form id="form-add" method="post" novalidate hidden>
+          <div class="hub-two">
+            <label class="hub-field">Name
+              <input class="dame-input" id="add-name" type="text" maxlength="80" autocomplete="off">
+            </label>
+            <label class="hub-field">Work email
+              <input class="dame-input" id="add-email" type="email" maxlength="254" autocomplete="off" placeholder="name@company.com">
+            </label>
+          </div>
+          <button class="dame-btn dame-btn-primary" type="submit">Add this person</button>
+        </form>
+        <p class="hub-sub" id="added-title" hidden>Added, not signed up yet</p>
+        <ul class="hub-list" id="added"></ul>
+      </div>
+
+      <div class="hub-block">
+        <h3>Everyone with an account</h3>
+        <p class="dame-muted">Press Open on a person to correct the details, reset a forgotten password, switch a leaver off or change the role. Another IT admin changes your own account.</p>
+        <div class="hub-scroll">
+          <table class="dame-table">
+            <thead><tr><th>Name</th><th>Sign-in</th><th>State</th><th>Account</th></tr></thead>
+            <tbody id="people"></tbody>
+          </table>
+        </div>
+        <p class="dame-empty" id="people-empty" hidden>No accounts yet.</p>
+      </div>
+    </section>
+
+    <section class="dame-card" data-nav="Spaces">
+      <h2>Spaces</h2>
+      <p class="dame-muted">A space is one department. Press its tile to change its admins, its limits, switch it off or delete it.</p>
+      <div class="dame-row">
+        <button class="dame-btn dame-btn-primary" type="button" id="space-add">Add a space</button>
+        <button class="dame-btn" type="button" id="test-make">Make a test space</button>
+      </div>
+      <p class="dame-hint" id="test-text">A test space has you as its admin and two empty example tools, to try the site. Delete it when you are done.</p>
+      <div class="hub-tiles hub-space-tiles" id="spaces"></div>
+      <p class="dame-empty" id="spaces-empty" hidden>No spaces yet. Press "Add a space".</p>
     </section>
 
     <section class="dame-card" data-nav="Settings">
@@ -106,61 +124,44 @@
         <p class="dame-muted">People who already have an account are not affected. A new account with another address gets no request at all.</p>
         <button class="dame-btn dame-btn-primary" type="button" id="domains-save">Save</button>
       </div>
-    </section>
 
-    <section class="dame-card">
-      <h2>Spaces</h2>
-      <p class="dame-muted">A space is one department. Add a space; then press its tile to change its admins, switch it off or delete it.</p>
-      <div class="dame-row">
-        <button class="dame-btn dame-btn-primary" type="button" id="space-add">Add a space</button>
-        <button class="dame-btn" type="button" id="test-make">Make a test space</button>
+      <div class="hub-block" id="q-body" hidden>
+        <h3>Room every space gets</h3>
+        <p class="dame-muted" id="q-default-text"></p>
+        <p class="dame-muted">A space keeps these until you give it limits of its own, on its tile under Spaces. A full space still opens, changes and deletes; only new records are refused.</p>
+        <button class="dame-btn" type="button" id="q-default">Change the default</button>
       </div>
-      <p class="dame-hint" id="test-text">A test space has you as its admin and two empty example tools, to try the site. Delete it when you are done.</p>
-      <div class="hub-tiles hub-space-tiles" id="spaces"></div>
-      <p class="dame-empty" id="spaces-empty" hidden>No spaces yet. Press "Add a space".</p>
-    </section>
-
-    <section class="dame-card" data-nav="Quotas">
-      <h2>Database quotas</h2>
-      <p class="dame-muted">How much a space may use: rows in the whole space, tools in the space, tables in one tool, columns in one table. A full space still reads, changes and deletes; only new rows are refused, with a sentence that says to ask the space's admin.</p>
-      <div id="q-body" hidden>
-        <div class="dame-row">
-          <button class="dame-btn dame-btn-primary" type="button" id="q-default">Change the default</button>
-        </div>
-        <p class="dame-hint" id="q-default-text"></p>
-        <p class="dame-muted">Each space is a tile. Press a tile to give that space limits of its own, to put it back on the default, or to answer its admin's request for more.</p>
-        <div class="hub-tiles hub-space-tiles" id="q-tiles"></div>
-        <p class="dame-empty" id="q-tiles-empty" hidden>No spaces yet. Add one under Spaces.</p>
-      </div>
-    </section>
-
-    <section class="dame-card">
-      <h2>Audit</h2>
-      <p class="dame-muted">Who did what, when. Nothing here can be changed or deleted.</p>
-      <div class="hub-scroll">
-        <table class="dame-table">
-          <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
-          <tbody id="audit"></tbody>
-        </table>
-      </div>
-      <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
     </section>
   </div>
 </main>
+<div class="hub-focus-back" id="history" data-open="history-open" hidden>
+  <section class="hub-window hub-history" role="dialog" aria-modal="true" aria-label="History">
+    <h2>History</h2>
+    <p class="dame-muted">Who did what on the whole site, newest first. Nothing here can be changed or deleted.</p>
+    <div class="hub-scroll">
+      <table class="dame-table">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </div>
+    <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
+    <div class="dame-row hub-focus-foot"><button class="dame-btn dame-btn-primary" type="button" id="history-close">Close</button></div>
+  </section>
+</div>
 <div class="hub-focus-back" id="quota-default" hidden>
-  <form class="hub-focus hub-focus-small" id="form-quota" method="post" novalidate role="dialog" aria-modal="true" aria-label="Default quota">
-    <h2>Default for every space</h2>
+  <form class="hub-focus hub-focus-small" id="form-quota" method="post" novalidate role="dialog" aria-modal="true" aria-label="Room every space gets">
+    <h2>Room every space gets</h2>
     <p class="dame-muted">What a space gets until you give it limits of its own. A change holds at once for every space on the default; spaces with their own limits keep them.</p>
-    <label class="hub-field">Rows in a space, all its tools together (100 to 10,000,000)
+    <label class="hub-field">Records in a space, all its tools together (100 to 10,000,000)
       <input class="dame-input" id="qd-rows" type="number" min="100" max="10000000" step="1" inputmode="numeric" autocomplete="off">
     </label>
     <label class="hub-field" id="qd-tools-field">Tools in a space (1 to 200)
       <input class="dame-input" id="qd-tools" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
     </label>
-    <label class="hub-field">Tables in one tool (1 to 100)
+    <label class="hub-field">Lists of records in one tool (1 to 100)
       <input class="dame-input" id="qd-tables" type="number" min="1" max="100" step="1" inputmode="numeric" autocomplete="off">
     </label>
-    <label class="hub-field">Columns in one table (1 to 200)
+    <label class="hub-field">Fields in one list (1 to 200)
       <input class="dame-input" id="qd-columns" type="number" min="1" max="200" step="1" inputmode="numeric" autocomplete="off">
     </label>
     <p class="hub-msg" id="qd-msg" role="alert" hidden></p>

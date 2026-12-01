@@ -2,6 +2,21 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-12-01 - Fewer parts, the room as one bar: the F-91W review complete (items 4 and 2)
+Owner, 2026-12-01: "fully implement all changes, check what needs to be updated and test the site as a user once".
+- **IT admin, four parts**: Health; People (waiting people first, with their count on the tab; New user; everyone with an account); Spaces (each tile shows records used, "Asks for more room" and "Full"; its window holds the admins, the request and the room, the limits folded under "Change its limits"; the tab counts requests); Settings (AI button, domains, "Room every space gets" with Change the default). Before: eight parts.
+- **Space admin, three parts**: Tools; People (members, then admins); Health, with the room as one bar on top: records used of allowed, red from four fifths, IT's last answer, **Ask IT for more** as a window; a waiting request shows under the bar with Take back. "Where the rows are" is gone (Health lists records per tool). **Name and look** is a window from a button above the parts. Before: seven parts.
+- **Tool admin, three parts**: Build (the usage guide folded at its end), Data, Access (people, managers, spaces). Before: six parts.
+- **History**: one button above the parts on every admin page, one window (`ui.history` in `kit/v1/shell.js`), read only when opened. Before: an Audit part on each page, read after every change.
+- **Words**: records, lists of records, fields; no rows, tables or columns on the admin screens.
+- **The site book off the hub**: a "Site book" button on IT admin; the book's Back leads there.
+- **A member with one space lands on its tools** after the sign-in (`pages/hub.js`, once, from `pages/index.js`); not for IT or an admin of the space. `ui.replacePage` keeps the Back trail right.
+- **Inline handlers**: `kit/v1/pack.js` renames `on...=` attributes while it reads a page and names them back in the packed page, so newer Chrome reports no policy line during the check. Tools are unchanged.
+- Files: `admin/it.html`, `admin/space.html`, `admin/tool.html`, `hub.html`, `book.html`, `pages/admin-it.js`, `pages/admin-space.js`, `pages/admin-tool.js`, `pages/health.js`, `pages/hub.js`, `pages/index.js`, `kit/v1/shell.js`, `kit/v1/shell.css`, `kit/v1/pack.js`, `help/admin-it.md`, `help/admin-space.md`, `help/admin-tool.md`, `help/hub.md`, book chapters 08, 09, 10, 17, 18, 22, 27. Tests: new `tests/browser/f91w.mjs`; `parts.mjs` opens a window written in the page as a person does; `phase0`, `phase1`, `phase2`, `phase3`, `accounts`, `quotas`, `company` follow the new parts.
+- **Walked as a user** (`docs/JOURNEY.md`, new section): the Build path no longer says "database tables" or "columns" (the window is **What this tool keeps**, with lists and fields); the field window says "Place 2 of 5"; a tool not built yet shows no usage guide fold; Health no longer shows the records twice; a space's or tool's description gets its full stop before the counts; an empty table head no longer prints ":" on a phone.
+- **A window's lock on the page**: the rule that keeps the page still behind a window now holds only while a window is open (a hidden window written in the page held it too).
+- SQL to paste: none.
+
 ## 2026-11-30 - The Build page shows only what is needed (F-91W item 5)
 Owner, 2026-11-30: "Go", with pasting removed.
 - **Versions**: a new tool shows none. One version: one line ("Uploaded, not live yet" with **Make live**, or "Live: the page uploaded ..."). From the second version: **Undo last change** (press twice; the version before the live one is live again) and the list folded under **All versions (n)**. A newer upload waiting shows **Make live** next to Open the preview. The empty six-column table and the note on field settings are gone from a new tool.

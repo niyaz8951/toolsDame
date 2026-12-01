@@ -2,6 +2,15 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-12-01 (fewer parts; the room as one bar; the F-91W review complete)
+- **Fewer parts on the admin pages** (F-91W review, item 4). IT admin: Health, People (waiting people first, new user, accounts), Spaces (each tile holds its admins and its room), Settings (AI button, domains, the default room). Space admin: Tools, People (members and admins), Health. Tool admin: Build (with the usage guide folded at its end), Data, Access (people, managers, spaces). **History** (the audit) is one button above the parts on every admin page and opens the same window; it is read only when opened, so a page no longer fetches it after every change.
+- **The room of a space is one bar inside Health** (item 2): records used of records allowed, red from four fifths, IT's last answer under it, and **Ask IT for more** as a window. "Where the rows are" is gone: Health's table of tools already says it. The screens say records, lists and fields, not rows, tables and columns. IT sets a space's room in its window under Spaces, the default under Settings.
+- **The site book is off the hub**: a button on the IT admin page; the book leads back there.
+- **A member with one space lands on its tools** after the sign-in (not an admin of it, not IT); "Back to the hub" opens the hub, which does not send him away again.
+- Measured by `tests/browser/f91w.mjs` at desktop and 390 px: the number of parts, fewer than 20 things to press per part, no database word on an admin screen. Chapters touched: On every page, Tables, fields and records, Building, Questions, Operations, Where we are.
+- Walked again as a user (`docs/JOURNEY.md`): the Build path speaks of lists and fields ("What this tool keeps"), not database tables and columns; "Place 2 of 5" in the field window; no usage guide fold before the first upload.
+- Also: a page with inline handlers (onclick="...") made the browser report a policy line while the site only read the page (newer Chrome); the reader renames them for the reading and names them back in the packed page. Nothing changes for tools.
+
 ## 2026-11-30 (Build: only what is needed)
 - **The Build page shows only what is needed** (F-91W review, item 5). No versions list for a new tool; one line for one version; from the second, **Undo last change** and the list folded under All versions. A refused page: the red line, Download the AI instructions and the drop zone. The paste box is gone (owner: "Go"); an AI's answer saved as a text file is read like pasted code, and the AI is asked for a file to download. Chapters touched: Releases, Building.
 

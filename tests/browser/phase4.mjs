@@ -159,13 +159,13 @@ async function run(width, height, label) {
     await bring(ita.page, 'tracker');
     await ita.page.waitForSelector('#tables-need:not([hidden])');
     const need = await ita.page.textContent('#tables-need');
-    check(/One thing left/.test(await ita.page.textContent('#up-report')) && /New table bids \(team\): project text, capacity_kw number, due date, status choice \(open, won, lost\), lead person, notes longtext/.test(need), T + 'the site reads which table the page needs and lists it in plain words');
+    check(/One thing left/.test(await ita.page.textContent('#up-report')) && /New list bids \(team\): project text, capacity_kw number, due date, status choice \(open, won, lost\), lead person, notes longtext/.test(need), T + 'the site reads which table the page needs and lists it in plain words');
     check(await ita.page.locator('#up-send').isDisabled(), T + 'the page cannot be uploaded before its table exists');
     await shot(ita.page, '2-tables-needed');
     // The review window: the columns read from the page, and one more added before anything is made.
     await ita.page.waitForSelector('.hub-focus');
     const win = await ita.page.textContent('.hub-focus');
-    check(/bids/.test(win) && /New table/.test(win) && /capacity_kw/.test(win) && /From your page/.test(win) && /The whole team: everyone with the tool sees all records/.test(win), T + 'after the check a window shows the table and the columns read from the page');
+    check(/bids/.test(win) && /New list/.test(win) && /capacity_kw/.test(win) && /From your page/.test(win) && /The whole team: everyone with the tool sees all records/.test(win), T + 'after the check a window shows the table and the columns read from the page');
     await ita.page.fill('.hub-focus-add input >> nth=0', 'id');
     await ita.page.click('.hub-focus-add button');
     check(/already has id by itself/.test(await ita.page.textContent('.hub-focus .hub-warn')), T + 'a column name the site keeps for itself is refused in words');
@@ -357,9 +357,9 @@ async function run(width, height, label) {
     await ita.page.check('#field-win label:has-text("Hidden") input');
     await saveField('Saved: Notes');
     await fieldWin('bids', 'status');
-    check(/Column 4 of 7/.test(await ita.page.textContent('#field-win')), T + 'the window says where the field stands');
+    check(/Place 4 of 7/.test(await ita.page.textContent('#field-win')), T + 'the window says where the field stands');
     for (let i = 0; i < 3; i += 1) { await ita.page.click('#field-win button:text-is("Move left")'); }
-    check(/Column 1 of 7/.test(await ita.page.textContent('#field-win')) && await ita.page.locator('#field-win button:text-is("Move left")').isDisabled(), T + 'Move left goes to the first column and stops there');
+    check(/Place 1 of 7/.test(await ita.page.textContent('#field-win')) && await ita.page.locator('#field-win button:text-is("Move left")').isDisabled(), T + 'Move left goes to the first column and stops there');
     await ita.page.fill('#field-win label:has-text("The choices") input', 'open, won, lost, on hold');
     await saveField('Saved: Status');
     await fieldWin('bids', 'lead');
@@ -613,7 +613,7 @@ async function run(width, height, label) {
     await builder(ita.page, 'tracker');
     await bring(ita.page, 'tracker');
     await ita.page.waitForSelector('#tables-need:not([hidden])');
-    check(/Brought back: the retired field lead of bids/.test(await ita.page.textContent('#tables-need')) && await ita.page.locator('#up-send').isDisabled(), T + 'a page that needs a retired field again is told it will be brought back, before the upload');
+    check(/Brought back: the field lead of bids, taken out earlier/.test(await ita.page.textContent('#tables-need')) && await ita.page.locator('#up-send').isDisabled(), T + 'a page that needs a retired field again is told it will be brought back, before the upload');
     await ita.page.click('#tables-go');
     await said(ita.page, 'The tables are made');
     check((await mock.sql("select (c ? 'retired') as r from core.tool_tables t, jsonb_array_elements(t.columns) c where t.space = 'test-space' and t.tool = 'tracker' and t.name = 'bids' and c ->> 'name' = 'lead'")).rows[0].r === false, T + 'and it is back after one press');

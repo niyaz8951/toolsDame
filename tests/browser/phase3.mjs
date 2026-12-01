@@ -290,7 +290,10 @@ async function run(width, height, label) {
     await openTool(cy.page, 'hello');
     f = await sealed(cy.page, 'h1');
     check((await f.textContent('h1')) === 'Hello tool', T + 'roll back brings version 1 back for everyone');
+    await di.page.click('#history-open');
+    await di.page.waitForSelector('#audit td:not(.dame-muted)');
     check(/rolled back/.test(await di.page.textContent('#audit tr >> nth=0')) && /version 2 > 1/.test(await di.page.textContent('#audit tr >> nth=0')), T + 'the roll back is at the top of the tool\'s audit');
+    await di.page.keyboard.press('Escape');
     await shot(di.page, '4-versions');
 
     // --- a stored file changed behind the platform's back is not run
@@ -448,7 +451,7 @@ async function run(width, height, label) {
     check(/The check passed: index\.html/.test(await ben.page.textContent('#up-report')) && !(await ben.page.locator('#fix-box').isVisible()), T + 'the starter page passes the check as it is');
     await toUpload(ben.page); await ben.page.click('#up-send');
     await said(ben.page, 'Version 1 is uploaded and is the preview');
-    check(/Secret Tool: one line/.test(await ben.page.inputValue('#help-text')) && /usage guide is on the Guide tab/.test(await ben.page.textContent('#after-text')), T + 'the usage guide inside the page goes to the Guide tab with the upload');
+    check(/Secret Tool: one line/.test(await ben.page.inputValue('#help-text')) && /usage guide comes with it/.test(await ben.page.textContent('#after-text')), T + 'the usage guide inside the page becomes the tool\'s guide with the upload (folded under Usage guide)');
     await openTool(ben.page, 'secret', '&preview=1');
     f = await sealed(ben.page, '#hello:has-text("Hello, Ben Admin")');
     check((await f.textContent('h1')) === 'Secret Tool', T + 'the starter page runs with the tool\'s own name, minutes after the tile was made');

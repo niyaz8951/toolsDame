@@ -41,7 +41,7 @@ Everything that is weaker than a production system, in one place, with what clos
 |---|---|---|
 | The quota counts rows, not bytes; stored files of versions are not counted | A space within its row limit can still hold large rows or many versions | A size quota and file clean-up (last phase) |
 | ~~Last save wins on the same row~~ | Closed 2026-11-30 (R6): the second save is refused until its author has seen the first | - |
-| No export, no site-level backup | Loss depends on the Supabase plan | Export (last phase); IT's backups |
+| No site-level export or backup (a tool's saved records export as CSV) | Loss depends on the Supabase plan | IT's backups |
 | Row changes are not in the audit | No history of a row | A history table, if IT wants it |
 | A delete (row, table, tool, space) is final | A mistake cannot be undone from the site | Export and IT's backups; "switch off" until then |
 | Nothing has a retention period: audit, sessions, versions, switched-off accounts stay for good | Growth; data kept longer than needed | A policy set by IT (proposal: restore 35 days, audit 3 years) |
@@ -63,7 +63,7 @@ Everything that is weaker than a production system, in one place, with what clos
 | The shelf library is not checked against a vulnerability list | A flaw in it; it runs sealed, with no network and no session | A check at each release |
 
 ## What is not built at all yet
-Pinned notes and ideas with votes; the per-space SQL console; a quota by size; a health page (per space and for IT); export; groups; end dates on access; charts as a building block; file columns; a space admin tightening site settings for his space.
+Pinned notes and ideas with votes; the per-space SQL console; a quota by size; an export of the whole site; groups; end dates on access; charts as a building block; file columns; a space admin tightening site settings for his space.
 
 ## Hand-over: what moves to IT's platform unchanged
 - **Every tool, as uploaded.** Tools are written against two kit lines and the `Dame` functions. They know no address, no key and no SQL.

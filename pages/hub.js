@@ -1,5 +1,7 @@
 /*
- * pages/hub.js - fills the hub: the caller's shortcuts and his spaces.
+ * pages/hub.js - fills the hub: the caller's shortcuts and his spaces. Right after the sign-in,
+ * a member with one space and nothing to look after goes straight to that space's tools
+ * (F-91W review); the hub stays one press away ("Back to the hub").
  * Serves: contract 2 (Structure). Must not change: everything from the
  * database is written with textContent; a space's address is built from its
  * id, never stored; the list is what the database returns for this user.
@@ -41,11 +43,19 @@
     var shorts = api.rpc('dame_shortcuts_list');
     shorts.catch(function () {});
     var me = await ui.guard();
+    var landed = false;
+    try { landed = sessionStorage.getItem('dame.land') === '1'; sessionStorage.removeItem('dame.land'); } catch (e) { landed = false; }
     $('hello').textContent = 'Hello, ' + me.name;
     $('it-card').hidden = !me.is_it;
-    $('main').hidden = false;
 
     var spaces = await asked;
+    // One space, not its admin, not IT: the hub would only show one tile to press. Only on arrival
+    // from the sign-in, so that "Back to the hub" still opens the hub.
+    if (landed && !me.is_it && (spaces || []).length === 1 && !spaces[0].is_admin && spaces[0].active !== false) {
+      ui.replacePage(api.href('space.html') + '?space=' + encodeURIComponent(spaces[0].id));
+      return;
+    }
+    $('main').hidden = false;
     var box = ui.clear($('spaces'));
     (spaces || []).forEach(function (s) { box.appendChild(tile(s)); });
     $('empty').hidden = (spaces || []).length > 0;
@@ -55,19 +65,6 @@
       (list || []).forEach(function (t) { sb.appendChild(shortcut(t)); });
       $('shorts-empty').hidden = (list || []).length > 0;
     }).catch(function () { $('short-part').hidden = true; });
-
-    // The site book is shown to IT admins only: its card, and its chapters as shortcuts.
-    // The hub works without them.
-    if (!me.is_it) { return; }
-    $('book-card').hidden = false;
-    fetch(api.href('book/index.json'), { cache: 'no-cache', credentials: 'omit' }).then(function (res) { return res.ok ? res.json() : null; }).then(function (index) {
-      var chips = ui.clear($('book-chapters'));
-      ((index && index.chapters) || []).filter(function (c) { return !c.part; }).forEach(function (c, i) {
-        var a = ui.el('a', 'hub-chip', (i + 1) + '. ' + c.title);
-        a.href = api.href('book.html') + '#' + String(c.file).replace(/\.md$/, '');
-        chips.appendChild(a);
-      });
-    }).catch(function () { /* no shortcuts */ });
   }
 
   start().catch(function (err) {

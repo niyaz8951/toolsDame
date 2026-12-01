@@ -6,14 +6,23 @@
 async function reveal(page, selector) {
   if (typeof selector !== 'string') { return; }
   try {
-    for (let i = 0; i < 3; i += 1) {
+    for (let i = 0; i < 4; i += 1) {
       const todo = await page.locator(selector).first().evaluate((node) => {
+        // A window written in the page (History, Name and look, Ask IT for more) opens with its button;
+        // one that is open and does not hold the element is closed first, as a person would.
+        if (!node.isConnected) { return ''; }   // redrawn meanwhile: the action finds it again
+        const win = node.closest('.hub-focus-back[data-open]');
+        if (win && win.hidden) { return 'open:' + win.dataset.open; }
+        const other = [...document.querySelectorAll('.hub-focus-back[data-open]')].find((w) => !w.hidden && !w.contains(node));
+        if (other) { return 'shut:' + other.id; }
         const fold = node.closest('details:not([open])');
         if (fold && !node.closest('summary')) { fold.setAttribute('data-follow', '1'); return 'fold'; }
         const card = node.closest('.hub-part-off');
         return card ? 'part:' + card.dataset.part : '';
       });
       if (!todo) { return; }
+      if (todo.startsWith('open:')) { await page.click('#' + todo.slice(5)); continue; }
+      if (todo.startsWith('shut:')) { await page.keyboard.press('Escape'); await page.waitForSelector('#' + todo.slice(5), { state: 'hidden' }); continue; }
       if (todo === 'fold') {
         const s = page.locator('details[data-follow="1"] > summary').first();
         await page.evaluate(() => { const d = document.querySelector('details[data-follow="1"]'); const c = d && d.closest('.hub-part-off'); return c ? c.dataset.part : ''; })

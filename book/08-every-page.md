@@ -5,8 +5,9 @@ Things the site gives every page and every tool, with no work by the builder.
 ## The bar
 - The mark and name, the page title, the information button, day and night, and one round account button: the person's initials, a press shows the name, My account and Sign out.
 - One line at any width, on a phone too.
-- On an admin page: a row of tabs under the bar, one per part of the page. One part is on screen at a time; the address keeps the open part, so a reload or a link opens the same one.
-- The Approvals tab of IT admin shows a red count when people are waiting.
+- On an admin page: a row of tabs under the bar, one per part of the page, and few of them (F-91W review, 2026-12-01): IT admin has four (Health, People, Spaces, Settings), a space admin three (Tools, People, Health), a tool admin three (Build, Data, Access). One part is on screen at a time; the address keeps the open part, so a reload or a link opens the same one.
+- **History** (the audit) is one button above the parts on every admin page, the same window everywhere; it is read only when it is opened. What is changed rarely is a window too: a space's Name and look, Ask IT for more.
+- The People tab of IT admin shows a red count when people are waiting; the Spaces tab, when a space asks for more room.
 - In a tool: a trail back to the hub and the space, and "Tool admin" for its managers.
 
 ## The information button

@@ -1,12 +1,13 @@
 /*
- * pages/admin-it.js - the IT admin page: approvals, people, spaces, settings, database quotas, audit.
+ * pages/admin-it.js - the IT admin page: health, people (approvals first), spaces (with their room),
+ * settings (with the default room). History is one window (ui.history).
  * Serves: contract 1 (Identity), 2 (Structure), 3 (Access), 7 (Audit).
  * Must not change: everything from the database is written with textContent;
  * each button calls one dame_* function and then reloads the lists, so the
  * page always shows what the database holds, not what the page assumes.
  * Spaces: the page shows "Add a space" and one tile per space; a space is
- * changed or deleted only inside the window its tile opens. Quotas: the same,
- * one tile per space and a window for its limits and its request. People: one line
+ * changed or deleted only inside the window its tile opens; that window also holds
+ * its room (limits) and answers its request for more. People: one line
  * per person; an account is changed only inside the window "Open" shows. A
  * temporary password lives in that window's memory until it closes, nowhere else.
  */
@@ -234,10 +235,12 @@
 
   // A space is one tile: name, what it holds, and "Switched off" when it is. Pressing it opens its window.
   function spaceTile(s) {
+    var q = quotaOf(s.id);
     return ui.tile({
       name: s.name, letter: (s.name.trim().charAt(0) || 'S').toUpperCase(), off: !s.active, data: { space: s.id },
-      text: s.tools + (s.tools === 1 ? ' tool, ' : ' tools, ') + s.members + (s.members === 1 ? ' member' : ' members'),
-      pills: [!s.active && 'Switched off'],
+      text: s.tools + (s.tools === 1 ? ' tool, ' : ' tools, ') + s.members + (s.members === 1 ? ' member' : ' members') +
+        (q ? ', ' + num(q.rows_used) + ' of ' + num(q.max_rows) + ' records' : ''),
+      pills: [!s.active && 'Switched off', q && q.request && 'Asks for more room', q && (isFull(q) ? 'Full' : (isNear(q) && 'Nearly full'))],
       onClick: function () { openSpace(s.id); }
     });
   }
@@ -265,10 +268,10 @@
     if (win === w) { w.msg.scrollIntoView({ block: 'nearest' }); }
   }
 
-  // ---- database quotas: one tile per space; a space's limits are changed, and its
-  // request answered, only inside the window its tile opens. The default has its own small window.
+  // ---- room (database quotas): a space's limits are changed, and its request answered, inside the
+  // window of its tile under Spaces (F-91W review: no Quotas part of its own). The default for every
+  // space is under Settings, with its own small window.
   var quotas = null;   // what dame_quota_list gave (null until the page has loaded)
-  var qwin = null;     // the open quota window, or null
 
   function num(n) { return Number(n || 0).toLocaleString('en'); }
 
@@ -299,33 +302,16 @@
   }
 
   function limits(o) {
-    return num(o.rows) + ' rows in the space, ' + num(o.tools) + ' tools in the space, ' +
-      num(o.tables) + ' tables in a tool, ' + num(o.columns) + ' columns in a table';
+    return num(o.rows) + ' records in the space, ' + num(o.tools) + ' tools in the space, ' +
+      num(o.tables) + ' lists of records in a tool, ' + num(o.columns) + ' fields in a list';
   }
 
   function isFull(q) { return Number(q.rows_used) >= Number(q.max_rows); }
   function isNear(q) { return !isFull(q) && Number(q.rows_used) >= 0.8 * Number(q.max_rows); }
 
-  // A space's quota is one tile: its name, what it uses, and what needs IT's eye.
-  function quotaTile(q) {
-    return ui.tile({
-      name: q.name, letter: (q.name.trim().charAt(0) || 'S').toUpperCase(), off: !q.active, data: { quota: q.space },
-      text: num(q.rows_used) + ' of ' + num(q.max_rows) + ' rows used' + ', ' + num(q.tools_used) + ' of ' + num(q.max_tools) + ' tools',
-      pills: [q.request && 'Request waiting', isFull(q) ? 'Full' : (isNear(q) && 'Nearly full'), q.own && ['Own limits', 'hub-pill-ok']],
-      onClick: function () { openQuota(q.space); }
-    });
-  }
-
-  function closeQuota() {
-    if (!qwin) { return; }
-    var id = qwin.id;
-    qwin.drop('#q-tiles [data-quota="' + id + '"]');
-    qwin = null;
-  }
-
   // One action inside the window: do it, read everything again, draw the window again, say what happened.
   async function inQuota(name, args, done) {
-    var w = qwin;
+    var w = win;
     ui.say(w.msg, '');
     var failed = null;
     // What was typed is kept: after a refusal the window is drawn again and the boxes get it back.
@@ -333,7 +319,7 @@
     Array.prototype.forEach.call(w.body.querySelectorAll('input[id]'), function (i) { typed[i.id] = i.value; });
     try { await api.rpc(name, args); } catch (err) { failed = err; }
     await load().catch(function () {});
-    if (qwin !== w) { return; }
+    if (win !== w) { return; }
     if (failed) {
       Object.keys(typed).forEach(function (id) { var i = document.getElementById(id); if (i) { i.value = typed[id]; } });
       ui.sayError(w.msg, failed);
@@ -343,30 +329,21 @@
     w.msg.scrollIntoView({ block: 'center' });
   }
 
-  function drawQuota(q) {
-    var body = ui.clear(qwin.body);
-    var title = ui.el('h2', null, q.name + ' ');
-    title.appendChild(ui.el('span', 'hub-pill', q.space));
-    title.appendChild(ui.el('span', 'hub-pill' + (q.own ? ' hub-pill-ok' : ''), q.own ? 'Own limits' : 'Site default'));
-    body.appendChild(title);
-    body.appendChild(ui.el('p', 'dame-muted', num(q.rows_used) + ' of ' + num(q.max_rows) + ' rows used' +
-      (isFull(q) ? ': the space is full, its tools take no new rows. ' : '. ') +
-      num(q.tools_used) + ' of ' + num(q.max_tools) + ' tools. ' +
-      'It has ' + num(q.tables) + (Number(q.tables) === 1 ? ' table' : ' tables') + '; the tool with most has ' + num(q.most_tables) + ' of ' + num(q.max_tables) + '.'));
-
+  // The request part goes first in the window (it waits for IT); the limits come after the admins.
+  function drawRequest(body, q) {
     var r = q.request;
     if (r) {
-      body.appendChild(ui.el('p', 'hub-sub', 'Request from the space\'s admin'));
+      body.appendChild(ui.el('p', 'hub-sub', 'The space asks for more room'));
       var card = ui.el('div', 'hub-edit');
       card.setAttribute('data-request', q.space);
       card.appendChild(ui.el('p', null, r.asked_by.name + ' asked on ' + ui.when(r.asked_at) + ' for ' + limits(r) + '.'));
       card.appendChild(ui.el('p', null, 'Reason: ' + r.reason));
       card.appendChild(ui.el('p', 'dame-hint', 'Change a number to give less or more than asked. Granting sets the limits of this space to these numbers.'));
       var two = ui.el('div', 'hub-two');
-      var rows = numberField(two, 'Rows to give', 'rq-rows', r.rows, 100, 10000000);
+      var rows = numberField(two, 'Records to give', 'rq-rows', r.rows, 100, 10000000);
       var rTools = numberField(two, 'Tools in the space', 'rq-tools', r.tools, 1, 200);
-      var tables = numberField(two, 'Tables in one tool', 'rq-tables', r.tables, 1, 100);
-      var cols = numberField(two, 'Columns in one table', 'rq-columns', r.columns, 1, 200);
+      var tables = numberField(two, 'Lists of records in one tool', 'rq-tables', r.tables, 1, 100);
+      var cols = numberField(two, 'Fields in one list', 'rq-columns', r.columns, 1, 200);
       card.appendChild(two);
       var noteLabel = ui.el('label', 'hub-field', 'Note to the space\'s admin (needed when you decline)');
       var note = ui.el('input', 'dame-input');
@@ -379,7 +356,7 @@
       var answer = ui.el('div', 'dame-row');
       var grant = ui.confirmButton('Grant', 'dame-btn-primary', function (btn) {
         var n = whole([rows.value, tables.value, cols.value, rTools.value]);
-        if (!n) { ui.say(qwin.msg, 'Write whole numbers in all the boxes.', 'warn'); btn.disabled = false; btn.textContent = 'Grant'; btn.classList.remove('hub-armed'); return; }
+        if (!n) { ui.say(win.msg, 'Write whole numbers in all the boxes.', 'warn'); btn.disabled = false; btn.textContent = 'Grant'; btn.classList.remove('hub-armed'); return; }
         inQuota('dame_quota_answer', { p_request: r.id, p_grant: true, p_rows: n[0], p_tables: n[1], p_columns: n[2], p_note: note.value, p_tools: n[3] },
           q.name + ' now has ' + limits({ rows: n[0], tables: n[1], columns: n[2], tools: n[3] }) + '.');
       });
@@ -394,17 +371,34 @@
       card.appendChild(answer);
       body.appendChild(card);
     }
+  }
 
-    body.appendChild(ui.el('p', 'hub-sub', 'Limits of this space'));
-    body.appendChild(ui.el('p', 'dame-hint', 'A limit below what is used deletes nothing: only new rows, tools, tables or columns are refused until there is room again.'));
+  function drawLimits(body, q) {
+    body.appendChild(ui.el('p', 'hub-sub', 'Room'));
+    body.appendChild(ui.el('p', 'dame-muted', num(q.rows_used) + ' of ' + num(q.max_rows) + ' records used' +
+      (isFull(q) ? ': the space is full, its tools take no new records. ' : '. ') +
+      num(q.tools_used) + ' of ' + num(q.max_tools) + ' tools. ' + (q.own ? 'Limits of its own.' : 'The site\'s default.')));
+    var fold = ui.el('details', 'hub-more');
+    fold.id = 'sq-fold';
+    // The fold stays as the person left it when the window is drawn again after an action.
+    var w = win;
+    fold.open = !!w.limitsOpen;
+    fold.addEventListener('toggle', function () { w.limitsOpen = fold.open; });
+    var sum = ui.el('summary', 'dame-btn hub-small', 'Change its limits');
+    fold.appendChild(sum);
+    var inner = ui.el('div', 'hub-more-body');
+    fold.appendChild(inner);
+    body.appendChild(fold);
+    body = inner;
+    body.appendChild(ui.el('p', 'dame-hint', 'A limit below what is used deletes nothing: only new records, tools, lists or fields are refused until there is room again.'));
     var form = ui.el('form', 'hub-edit');
     form.id = 'sq-form';
     form.noValidate = true;
     var three = ui.el('div', 'hub-two');
-    var qRows = numberField(three, 'Rows in the space (100 to 10,000,000)', 'sq-rows', q.max_rows, 100, 10000000);
+    var qRows = numberField(three, 'Records in the space (100 to 10,000,000)', 'sq-rows', q.max_rows, 100, 10000000);
     var qTools = numberField(three, 'Tools in the space (1 to 200)', 'sq-tools', q.max_tools, 1, 200);
-    var qTables = numberField(three, 'Tables in one tool (1 to 100)', 'sq-tables', q.max_tables, 1, 100);
-    var qCols = numberField(three, 'Columns in one table (1 to 200)', 'sq-columns', q.max_columns, 1, 200);
+    var qTables = numberField(three, 'Lists of records in one tool (1 to 100)', 'sq-tables', q.max_tables, 1, 100);
+    var qCols = numberField(three, 'Fields in one list (1 to 200)', 'sq-columns', q.max_columns, 1, 200);
     form.appendChild(three);
     var row = ui.el('div', 'dame-row');
     var save = ui.el('button', 'dame-btn hub-small', 'Save these limits');
@@ -421,39 +415,17 @@
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
       var n = whole([qRows.value, qTables.value, qCols.value, qTools.value]);
-      if (!n) { ui.say(qwin.msg, 'Write whole numbers in all the boxes.', 'warn'); return; }
+      if (!n) { ui.say(win.msg, 'Write whole numbers in all the boxes.', 'warn'); return; }
       inQuota('dame_quota_set', { p_space: q.space, p_rows: n[0], p_tables: n[1], p_columns: n[2], p_tools: n[3] }, 'The limits of ' + q.name + ' are saved.');
     });
     body.appendChild(form);
   }
 
-  function openQuota(id) {
-    var q = quotaOf(id);
-    if (!q) { return; }
-    qwin = ui.dialog({ id: 'quota-win', label: 'Database quota of ' + q.name, small: true, closeText: 'Done', primary: true, onClose: closeQuota });
-    qwin.id = id;
-    drawQuota(q);
-    qwin.close.focus();
-  }
-
   function drawQuotas() {
     $('q-body').hidden = false;
-    var d = quotas.defaults;
-    $('q-default-text').textContent = 'Default: ' + limits(d) + '.';
-    var waiting = quotas.spaces.filter(function (q) { return q.request; }).length;
-    $('q-tiles').closest('section').dataset.badge = String(waiting);
-    // Spaces that wait for an answer come first, then full ones, then by name.
-    var order = quotas.spaces.slice().sort(function (x, y) {
-      return (y.request ? 2 : 0) + (isFull(y) ? 1 : 0) - (x.request ? 2 : 0) - (isFull(x) ? 1 : 0) || x.name.localeCompare(y.name);
-    });
-    var box = ui.clear($('q-tiles'));
-    order.forEach(function (q) { box.appendChild(quotaTile(q)); });
-    $('q-tiles-empty').hidden = order.length > 0;
-    // An open window shows what the database holds now; a space that is gone closes its window.
-    if (qwin) {
-      var open = quotaOf(qwin.id);
-      if (open) { drawQuota(open); } else { closeQuota(); }
-    }
+    $('q-default-text').textContent = 'Now: ' + limits(quotas.defaults) + '.';
+    // The count on the Spaces tab: spaces that ask for more room.
+    $('spaces').closest('section').dataset.badge = String(quotas.spaces.filter(function (q) { return q.request; }).length);
   }
 
   function showDefault(on) {
@@ -476,8 +448,10 @@
     title.appendChild(ui.el('span', 'hub-pill', s.id));
     title.appendChild(ui.el('span', 'hub-pill' + (s.active ? ' hub-pill-ok' : ''), s.active ? 'On' : 'Switched off'));
     body.appendChild(title);
-    body.appendChild(ui.el('p', 'dame-muted', (s.description ? s.description + ' ' : '') +
+    body.appendChild(ui.el('p', 'dame-muted', (s.description ? s.description.replace(/[.!?]?\s*$/, '. ') : '') +
       s.tools + (s.tools === 1 ? ' tool, ' : ' tools, ') + s.members + (s.members === 1 ? ' member.' : ' members.')));
+    var q = quotaOf(s.id);
+    if (q) { drawRequest(body, q); }
 
     body.appendChild(ui.el('p', 'hub-sub', 'Admins'));
     var list = ui.el('ul', 'hub-list');
@@ -488,6 +462,7 @@
     body.appendChild(ui.picker('Find a person to name as admin of ' + s.name, 'Name as admin', function (person) {
       inSpace('dame_space_admin_add', { p_space: s.id, p_user: person.id }, person.name + ' is now an admin of ' + s.name + '.');
     }));
+    if (q) { drawLimits(body, q); }
 
     body.appendChild(ui.el('p', 'hub-sub', s.active ? 'Switch off' : 'Switch on'));
     body.appendChild(ui.el('p', 'dame-hint', s.active ? 'Nothing is deleted. Only its admins can open the space until it is switched on again.'
@@ -594,8 +569,6 @@
     // All five questions go out together; the page waits for the slowest, not for the sum.
     var asked = [api.rpc('dame_users_list', { p_status: null }), api.rpc('dame_spaces_all'), api.rpc('dame_settings_get'),
       api.rpc('dame_users_added'), api.rpc('dame_quota_list')];
-    var audit = loadAudit();
-    audit.catch(function () {});
     var got = await Promise.all(asked);
     users = got[0] || [];
     var waiting = ui.clear($('waiting'));
@@ -606,7 +579,8 @@
       if (u.status === 'pending') { waitingRow(waiting, u); nWaiting += 1; } else { personRow(people, u); nPeople += 1; }
     });
     $('waiting-empty').hidden = nWaiting > 0;
-    // The count on the Approvals tab.
+    // Waiting people come first in People, and their count is on its tab.
+    $('waiting-block').hidden = nWaiting === 0;
     $('waiting').closest('section').dataset.badge = String(nWaiting);
     $('people-empty').hidden = nPeople > 0;
 
@@ -615,7 +589,11 @@
 
     spaces = got[1] || [];
     var box = ui.clear($('spaces'));
-    spaces.forEach(function (s) { box.appendChild(spaceTile(s)); });
+    // A space that asks for more room comes first, then a full one; otherwise as the database lists them.
+    function needs(s) { var q = quotaOf(s.id); return q ? (q.request ? 2 : 0) + (isFull(q) ? 1 : 0) : 0; }
+    spaces.map(function (s, i) { return [s, i]; })
+      .sort(function (x, y) { return needs(y[0]) - needs(x[0]) || x[1] - y[1]; })
+      .forEach(function (p) { box.appendChild(spaceTile(p[0])); });
     $('spaces-empty').hidden = spaces.length > 0;
     var hasTest = spaces.some(function (x) { return x.id === 'test-space'; });
     $('test-make').hidden = hasTest;
@@ -646,8 +624,7 @@
       }));
       added.appendChild(li);
     });
-
-    await audit;
+    await loadAudit();
   }
 
   // An id needs three characters: a short name like "DX" or "QA" gets a plain ending.
@@ -661,7 +638,8 @@
       return;
     }
     act = ui.runner($('msg'), load);
-    loadAudit = ui.audit($('audit'), $('audit-more'), function (limit, before) {
+    // History: one window, read when it opens (and again after a change made while it is open).
+    loadAudit = ui.history(function (limit, before) {
       return api.rpc('dame_audit_list', { p_limit: limit, p_before: before });
     });
     // Health is the first part of the page: read beside everything else, it holds nothing up.

@@ -107,7 +107,7 @@ Tools | Run sealed | The same tools, unchanged
 :::cards
 No second factor yet | Comes with company sign-in | warn
 A manager publishes alone | Review by a second person is planned | warn
-No export or backup of our own | Quotas are built; export is the last phase; backups are IT's | warn
+No backup of our own | Quotas and a tool's CSV export are built; backups are IT's | warn
 A delete is final | No bin. "Switch off" is the safe action | warn
 :::
 

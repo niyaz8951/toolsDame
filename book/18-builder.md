@@ -30,7 +30,7 @@ One text, made by the site for this tool (`kit/ai-prompt.md` filled in):
 - the libraries chosen from the shelf;
 - if the tool saves data: how to list its tables, the column kinds, the sharing chosen in the questions, and **"works like any app"**: saved records are listed on opening, each opens again with all its values, is changed with `update` and can be deleted;
 - a short starting page with the tool's name (the long tracker page is no longer handed to the AI: long files to write out make some AIs refuse);
-- the usage guide to put inside the page (`<script type="text/plain" id="dame-guide">`); the site reads it at the upload and puts it under Guide;
+- the usage guide to put inside the page (`<script type="text/plain" id="dame-guide">`); the site reads it at the upload and makes it the tool's guide (folded under Usage guide at the end of Build);
 - the person's own description;
 
 **It holds no address, key, token, email or data.** A test checks that. The page tells the person: no real names, prices or customer data into the AI.

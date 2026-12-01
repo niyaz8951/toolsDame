@@ -169,9 +169,12 @@ async function run(width, height, label) {
     await owner.selectOption('#ai-mode', 'prompt_all');
     await owner.click('#ai-save');
     await owner.waitForSelector('#msg.hub-ok:has-text("Setting saved")');
+    await owner.click('#history-open');
+    await owner.waitForSelector('#audit td:not(.dame-muted)');
     check(/changed a setting/.test(await owner.textContent('#audit tr >> nth=0')), T + 'the change is at the top of the audit');
     check((await owner.locator('#audit tr').count()) >= 6, T + 'audit lists every action');
     await shot(owner, '6-it-admin-after');
+    await owner.keyboard.press('Escape');
 
     // --- the member
     await bea.click('#wait-check');

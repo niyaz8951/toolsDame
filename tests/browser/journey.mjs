@@ -176,7 +176,7 @@ async function run(width, height, label) {
     note('A3 build', 'tables made', await page.textContent('#msg'));
     const after1 = await goLive();
     note('A3 build', 'after the upload', after1 + ' || ' + (await page.textContent('#msg')));
-    check(/Guide tab/.test(after1), T + 'A3 the guide inside the page went to the Guide tab');
+    check(/usage guide comes with it/.test(after1), T + 'A3 the guide inside the page came with the upload');
 
     // A4 execute and view results
     await uma.page.goto(SITE + 'tool.html?space=applied&tool=selection-log');

@@ -620,7 +620,7 @@
     cells.forEach(function (c, i) {
       var td = el('td');
       if (c && c.nodeType) { td.appendChild(c); } else { td.textContent = (c === null || c === undefined) ? '' : String(c); }
-      if (heads[i]) { td.setAttribute('data-label', heads[i].textContent); }
+      if (heads[i] && heads[i].textContent.trim()) { td.setAttribute('data-label', heads[i].textContent); }
       tr.appendChild(td);
     });
     body.appendChild(tr);
@@ -1022,6 +1022,19 @@
     } catch (err) { return null; }
   }
 
+  // Opens another page in place of this one (location.replace): this page leaves the browser's history,
+  // so it leaves the trail too, and a "Back to ..." on the next page does not step back to it.
+  function replacePage(url) {
+    try {
+      if (trail.at >= 0) {
+        trail.list = trail.list.slice(0, trail.at);
+        trail.at -= 1;
+        sessionStorage.setItem('dame.trail', JSON.stringify(trail));
+      }
+    } catch (err) { /* the trail is only a help for Back */ }
+    location.replace(url);
+  }
+
   // True when the page the person came from is this page of the site (for example 'admin/it.html').
   function cameFrom(page) {
     var b = before();
@@ -1043,12 +1056,84 @@
   // it must show what is true now, and nothing at all to a person who has signed out since.
   window.addEventListener('pageshow', function (ev) { if (ev.persisted) { location.reload(); } });
 
+  // A window written in the page (<div class="hub-focus-back" id=... hidden>): o.open (the button
+  // that opens it), o.cancel (a button that closes it), o.onOpen (fills it before it shows), o.focus
+  // (the field that gets the focus). Escape and a press outside close it. Returns { show, hide }.
+  function pageWindow(id, o) {
+    var back = document.getElementById(id);
+    var opener = o.open ? document.getElementById(o.open) : null;
+    function hide() {
+      if (back.hidden) { return; }
+      back.hidden = true;
+      if (opener) { opener.focus(); }
+    }
+    function show() {
+      if (o.onOpen) { o.onOpen(); }
+      back.hidden = false;
+      var f = o.focus ? document.getElementById(o.focus) : back.querySelector('input, select, textarea, button');
+      if (f) { f.focus(); }
+    }
+    if (opener) { opener.addEventListener('click', show); }
+    if (o.cancel) { document.getElementById(o.cancel).addEventListener('click', hide); }
+    back.addEventListener('mousedown', function (ev) { if (ev.target === back) { hide(); } });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { hide(); } });
+    return { show: show, hide: hide, node: back };
+  }
+
+  // ---- History: one window on every admin page (F-91W review, "one audit"). The page holds
+  // <div id="history"> with the table #audit and the button #audit-more, and the button
+  // #history-open above its parts. The lines are read only when the window opens, and again at
+  // every opening, so a page does not fetch them on every change. Returns a function that reads
+  // them again when the window is open (after an action made while it is open).
+  function historyWindow(fetchPage) {
+    var back = document.getElementById('history');
+    var openBtn = document.getElementById('history-open');
+    var body = document.getElementById('audit');
+    if (!back || !openBtn || !body) { return function () { return Promise.resolve(); }; }
+    var load = audit(body, document.getElementById('audit-more'), fetchPage);
+    var closeBtn = document.getElementById('history-close');
+    function shut() {
+      if (back.hidden) { return; }
+      back.hidden = true;
+      openBtn.focus();
+    }
+    openBtn.addEventListener('click', function () {
+      back.hidden = false;
+      clear(body);
+      var wait = el('tr');
+      var cell = el('td', 'dame-muted', 'One moment.');
+      cell.colSpan = 5;
+      wait.appendChild(cell);
+      body.appendChild(wait);
+      closeBtn.focus();
+      load().then(function () {
+        if (body.children.length) { return; }
+        var none = el('tr');
+        var c0 = el('td', 'dame-empty', 'Nothing yet.');
+        c0.colSpan = 5;
+        none.appendChild(c0);
+        body.appendChild(none);
+      }).catch(function () {
+        clear(body);
+        var row = el('tr');
+        var c = el('td', 'hub-warn', 'The history could not be read. Close the window and open it again.');
+        c.colSpan = 5;
+        row.appendChild(c);
+        body.appendChild(row);
+      });
+    });
+    closeBtn.addEventListener('click', shut);
+    back.addEventListener('mousedown', function (ev) { if (ev.target === back) { shut(); } });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { shut(); } });
+    return function () { return back.hidden ? Promise.resolve() : load(); };
+  }
+
   window.DameShell = Object.freeze({
     el: el, clear: clear, say: say, sayError: sayError, guard: guard,
     showUser: showUser, confirmButton: confirmButton, when: when,
     param: param, runner: runner, addRow: addRow, picker: picker, people: people,
-    typedDelete: typedDelete, audit: audit, info: info, openInfo: openInfo, rich: rich, toolGuide: toolGuide, toolFacts: toolFacts,
-    icon: icon, titled: titled, iconPicker: iconPicker, cameFrom: cameFrom,
+    typedDelete: typedDelete, audit: audit, history: historyWindow, pageWindow: pageWindow, info: info, openInfo: openInfo, rich: rich, toolGuide: toolGuide, toolFacts: toolFacts,
+    icon: icon, titled: titled, iconPicker: iconPicker, cameFrom: cameFrom, replacePage: replacePage,
     dialog: dialog, tile: tile, textField: textField, fact: fact, slug: slug
   });
 })();

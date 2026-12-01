@@ -37,6 +37,8 @@
     }
     temp = '';
     if (res && res.status === 'active') {
+      // Just signed in: the hub may send a member with one space straight to its tools (read once there).
+      try { sessionStorage.setItem('dame.land', '1'); } catch (e) { /* the hub opens as always */ }
       location.replace(api.href('hub.html'));
       return;
     }

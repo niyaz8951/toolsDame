@@ -185,7 +185,7 @@
     left.type = 'button';
     right.type = 'button';
     function showPlace() {
-      where.textContent = 'Column ' + (at + 1) + ' of ' + rows.length;
+      where.textContent = 'Place ' + (at + 1) + ' of ' + rows.length;
       left.disabled = at === 0;
       right.disabled = at === rows.length - 1;
     }

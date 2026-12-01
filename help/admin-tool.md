@@ -2,6 +2,8 @@
 
 A tool is one page that lives under the site's bar. The site gives it the look, the sign-in, the people and the database. You bring only what the tool does.
 
+This page has three parts: **Build**, **Data** and **Access**. **History** (who did what on this tool) is a button above them.
+
 ## Before the tool is live
 Nobody but you (its managers and the space admins) can open it. People who have the tool see "being prepared". Take your time: nothing is public until you press Make live.
 
@@ -33,7 +35,7 @@ Press **Improve this tool** and say what you want to change.
 - **Change how the tool works or looks**: describe it, download the instructions for the AI (your tool's page is inside), and bring the new page back. Until you make it live, people use the tool as it is.
 
 ## The guide inside the page
-The AI writes the usage guide into the page itself. At the upload the site puts it under **Guide**, so people see it behind the information button (i). A guide you wrote yourself is never replaced without your press: **Use the page's guide**.
+The AI writes the usage guide into the page itself. At the upload it becomes the tool's guide, so people see it behind the information button (i). It is folded under **Usage guide** at the end of Build, where you can read or change it. A guide you wrote yourself is never replaced without your press: **Use the page's guide**.
 
 ## What to upload
 - One file, `index.html`, is the normal case. Any file name is accepted.
@@ -50,10 +52,10 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 ## If the tool saves data
 - The data goes into this site's database. Nobody writes SQL.
 - It works like any app: people see their saved records in a list, open one with all its values, change it and save it again. The site refuses a page that only adds records nobody can open again.
-- The page lists the tables and columns it needs. After the check a window shows you that list. You can add more columns there. Nothing is made until you press **Create in the database and go on**.
-- A column you add is shown by itself in a page that draws its form from its list of tables. Any other page must be told; the site writes that message for you.
-- Every table has a sharing rule: **team** (everyone with the tool sees all rows), **private** (each person sees only his own), **reference** (everyone reads, only managers change).
-- The preview has its own empty copy of each table, so trying things never touches real rows.
+- The page lists what it keeps: one or more lists of records and their fields. After the check a window, **What this tool keeps**, shows them. You can add more fields there. Nothing is made until you press **Create in the database and go on**.
+- A field you add is shown by itself in a page that draws its form from the site. Any other page must be told; the site writes that message for you.
+- Every list has a sharing rule: **team** (everyone with the tool sees all records), **private** (each person sees only his own), **reference** (everyone reads, only managers change).
+- The preview has its own empty copy of each list, so trying things never touches real records.
 - **Saved records** (under each table): press **Show the saved records**: they open in a window of their own, as large as the screen. There you see what people saved, sort by a column, open a record, or **Export as CSV**. Each look and export is recorded under your name. Records are changed in the tool itself. A table where each person sees only his own records shows you nothing, unless it was made with "and the managers for reports".
 - **Data** shows each table like a sheet: one column per thing that is saved, under the name people see, and two made-up lines in grey. The saved records are under **Saved records** below it.
 - **Press a column's name** to change what people see: the name on screen, a line of help, **Must be filled in**, **Hidden**, and its place (**Move left / right**). Press **Save**. People see it the next time they open the tool; no new page is needed. "Must be filled in" is checked by the site itself; a record saved before must be completed when it is next changed.
@@ -62,8 +64,8 @@ The AI writes the usage guide into the page itself. At the upload the site puts 
 - A tool that keeps nothing shows no tables and nothing to set up.
 
 ## After it is live
-- **Usage guide**: write the steps people get behind the information button in the tool.
-- **Access**: give or take a level per person: read, contribute (add rows), edit (change anyone's rows), approve (also delete).
-- **Access > Spaces**: give the tool to another space as well. Pick the space, the most its people may do (read or contribute) and who gets it: everyone there, or only people picked by their side. With "picked", the admins of that space choose the people; under **Keepers and people** you can name more people of that space to do it, and **See who was picked** shows the list. A keeper hands the tool out in his own space and nothing else: he cannot open this page. **End share** takes the tile away there; no record is deleted.
+- **Usage guide** (folded at the end of Build): the steps people get behind the information button in the tool. Normally the AI writes them into the page.
+- **Access**: give or take a level per person: read, contribute (add records), edit (change anyone's records), approve (also delete). Its managers are listed below the people.
+- **Access, Spaces**: give the tool to another space as well. Pick the space, the most its people may do (read or contribute) and who gets it: everyone there, or only people picked by their side. With "picked", the admins of that space choose the people; under **Keepers and people** you can name more people of that space to do it, and **See who was picked** shows the list. A keeper hands the tool out in his own space and nothing else: he cannot open this page. **End share** takes the tile away there; no record is deleted.
 - **Undo last change**: brings back the page that was live before, at once (press twice). Every upload is kept; **All versions** (shown from the second upload) lists them, to bring back an older one.
-- **Audit**: who did what on this tool.
+- **History** (above the parts): who did what on this tool.

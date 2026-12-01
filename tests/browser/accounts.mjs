@@ -200,7 +200,8 @@ async function run(width, height, label) {
     await shot(ada, '4-reset');
     await ada.click('#person-win-close');
     check(!(await ada.content()).includes(temp), T + 'after Done the temporary password is nowhere on the page');
-    await ada.click('#part-audit');
+    await ada.click('#history-open');
+    await ada.waitForSelector('#audit td:not(.dame-muted)');
     check(/reset the password of/.test(await ada.textContent('#audit')) && !(await ada.textContent('#audit')).includes(temp), T + 'the reset is in the audit, without the password');
     await ada.click('#part-people');
     await ada.click('#people tr:has-text("(you)") button:text-is("Open")');
@@ -234,7 +235,10 @@ async function run(width, height, label) {
     await bea.fill('#np-password', 'After-Reset-2027');
     await bea.fill('#np-password2', 'After-Reset-2027');
     await bea.click('#np-save');
-    await bea.waitForURL(SITE + 'hub.html');
+    // Bea is a member of one space: after the sign-in she lands on its tools (F-91W review).
+    await bea.waitForURL((u) => /\/space\.html$/.test(u.pathname));
+    check(true, T + 'a member with one space lands on its tools after the new password');
+    await bea.goto(SITE + 'hub.html');
     await bea.waitForSelector('#main:not([hidden])');
     check(/Hello, Bea Member-Smith/.test(await bea.textContent('#hello')), T + 'with the new password the person is in, under the corrected name');
     check((await bea.locator('#spaces .hub-tile').count()) === 1, T + 'and has what he had before');
@@ -270,7 +274,7 @@ async function run(width, height, label) {
     check(true, T + 'the person who was told the temporary password by voice gets in');
 
     // ------------------------------------------------ a temporary password that is too old
-    await ada.click('#part-add-a-person');
+    await ada.click('#part-people');
     await ada.click('#new-user');
     await ada.waitForSelector('#user-new');
     await ada.fill('#nu-username', 'tim.new');

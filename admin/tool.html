@@ -1,7 +1,8 @@
 <!doctype html>
 <!--
-  admin/tool.html - tool admin: the guided builder (starter kit, check, upload,
-  versions), the tool's tables (Data) and access; help text later.
+  admin/tool.html - tool admin, three parts: Build (the guided builder, versions, and the usage
+  guide folded at the end), Data (what the tool saves, the saved records), Access (people, managers,
+  spaces). History is one window opened above the parts (F-91W review).
   Serves: contract 3 (Access: a tool's manager gives and takes access to his
   tool), later 5 (Data) and 6 (Releases). Must not change: every action is
   refused by the database unless the user is an admin of the space or a manager
@@ -19,19 +20,20 @@
 <meta name="referrer" content="no-referrer">
 <title>Tool admin - DAME</title>
 <link rel="icon" href="../kit/v1/icon.svg">
-<link rel="stylesheet" href="../kit/v1/dame.css?v=202611301517">
-<link rel="stylesheet" href="../kit/v1/shell.css?v=202611301517">
-<script src="../kit/v1/theme.js?v=202611301517"></script>
-<script src="../kit/v1/config.js?v=202611301517" defer></script>
-<script src="../kit/v1/api.js?v=202611301517" defer></script>
-<script src="../kit/v1/shell.js?v=202611301517" defer></script>
-<script src="../pages/shares.js?v=202611301517" defer></script>
-<script src="../pages/admin-tool-sheet.js?v=202611301517" defer></script>
-<script src="../pages/admin-tool.js?v=202611301517" defer></script>
+<link rel="stylesheet" href="../kit/v1/dame.css?v=202612010729">
+<link rel="stylesheet" href="../kit/v1/shell.css?v=202612010729">
+<script src="../kit/v1/theme.js?v=202612010729"></script>
+<script src="../kit/v1/config.js?v=202612010729" defer></script>
+<script src="../kit/v1/api.js?v=202612010729" defer></script>
+<script src="../kit/v1/shell.js?v=202612010729" defer></script>
+<script src="../pages/shares.js?v=202612010729" defer></script>
+<script src="../pages/admin-tool-sheet.js?v=202612010729" defer></script>
+<script src="../pages/admin-tool.js?v=202612010729" defer></script>
 </head>
 <body data-page="admin-tool" data-sections data-title="Tool admin">
 <main class="dame-page" id="main" hidden>
-  <p><a class="dame-btn hub-small hub-back" id="back" href="../hub.html">Back</a></p>
+  <p class="hub-head"><a class="dame-btn hub-small hub-back" id="back" href="../hub.html">Back</a>
+    <span class="hub-head-acts"><button class="dame-btn hub-small" type="button" id="history-open">History</button></span></p>
   <h1 id="title">Tool admin</h1>
   <p class="dame-muted" id="text"></p>
   <p class="dame-card hub-msg" id="msg" role="alert" hidden></p>
@@ -235,11 +237,11 @@
           <div id="tables-need" hidden>
             <p id="tables-text"></p>
             <ul class="hub-list hub-report" id="tables-list"></ul>
-            <button class="dame-btn dame-btn-primary" type="button" id="tables-create">See the columns and create the tables</button>
+            <button class="dame-btn dame-btn-primary" type="button" id="tables-create">See the fields and create the lists</button>
           </div>
           <div class="dame-row">
-            <button class="dame-btn" type="button" id="tables-review" hidden>See the tables and columns of this page</button>
-            <button class="dame-btn dame-btn-primary" type="button" id="cols-copy" hidden>Copy a request for the AI to use the new columns</button>
+            <button class="dame-btn" type="button" id="tables-review" hidden>See what this page keeps</button>
+            <button class="dame-btn dame-btn-primary" type="button" id="cols-copy" hidden>Copy a request for the AI to use the new fields</button>
           </div>
           <p class="dame-muted" id="cols-text" hidden>The columns you added are in the database, but this page has no field for them yet. You can upload it as it is and add the fields later, or give this request to the AI first and bring its new page.</p>
         </section>
@@ -284,20 +286,31 @@
           <p class="dame-muted">Bringing back an older page keeps the field settings (names on screen, order, hidden, must be filled in) as they are.</p>
         </div>
       </details>
+
+      <!-- The usage guide comes inside the page from the AI; writing one here is the exception. -->
+      <details class="hub-more" id="guide-fold">
+        <summary class="dame-btn hub-small" id="guide-sum">Usage guide</summary>
+        <div class="hub-more-body">
+          <p class="dame-muted">The text people get when they press the information button (i) in this tool. Say in a few steps how to use it. If you leave it empty, the site writes a short guide by itself from the tool's name, description and what it saves.</p>
+          <label class="hub-field">Guide for the people who use this tool
+            <textarea class="dame-input" id="help-text" rows="8" maxlength="4000" placeholder="1. Type the four efficiency values.&#10;2. Read the weighted value in the Result card.&#10;- Ask the Applied team if a value looks wrong."></textarea>
+          </label>
+          <div class="dame-row">
+            <button class="dame-btn dame-btn-primary" type="button" id="help-save">Save the guide</button>
+            <button class="dame-btn" type="button" id="help-fill">Start from the site's own text</button>
+            <button class="dame-btn" type="button" id="help-see">See it as users will</button>
+          </div>
+          <p class="dame-muted" id="help-by"></p>
+        </div>
+      </details>
     </section>
 
-    <section class="dame-card" data-nav="Guide">
-      <h2>Usage guide</h2>
-      <p class="dame-muted">The text people get when they press the information button (i) in this tool. Say in a few steps how to use it. If you leave it empty, the site writes a short guide by itself from the tool's name, description and tables.</p>
-      <label class="hub-field">Guide for the people who use this tool
-        <textarea class="dame-input" id="help-text" rows="8" maxlength="4000" placeholder="1. Type the four efficiency values.&#10;2. Read the weighted value in the Result card.&#10;- Ask the Applied team if a value looks wrong."></textarea>
-      </label>
-      <div class="dame-row">
-        <button class="dame-btn dame-btn-primary" type="button" id="help-save">Save the guide</button>
-        <button class="dame-btn" type="button" id="help-fill">Start from the site's own text</button>
-        <button class="dame-btn" type="button" id="help-see">See it as users will</button>
-      </div>
-      <p class="dame-muted" id="help-by"></p>
+    <section class="dame-card">
+      <h2>Data</h2>
+      <p class="dame-muted" id="data-text" hidden>What this tool saves, and the saved records to look at and export.</p>
+      <div id="data-tables"></div>
+      <p class="dame-empty" id="data-empty" hidden>This tool keeps nothing. It works things out and saves no records, so there is nothing to set up here.</p>
+      <p class="dame-muted" id="data-how" hidden>To save something new, use <b>Improve this tool</b> under Build.</p>
     </section>
 
     <section class="dame-card">
@@ -316,39 +329,32 @@
         </label>
         <div id="access-picker"></div>
       </div>
+      <div class="hub-block">
+        <h3>Managers</h3>
+        <p class="dame-muted">Managers look after this tool and have the top level. The space admin names them on the space admin page.</p>
+        <ul class="hub-list" id="managers"></ul>
+      </div>
       <div class="hub-block" id="spaces-block">
         <h3>Spaces</h3>
         <div id="spaces-box"></div>
       </div>
     </section>
-
-    <section class="dame-card">
-      <h2>Managers</h2>
-      <p class="dame-muted">Managers look after this tool and have the top level. The space admin names them on the space admin page.</p>
-      <ul class="hub-list" id="managers"></ul>
-    </section>
-
-    <section class="dame-card">
-      <h2>Data</h2>
-      <p class="dame-muted" id="data-text" hidden>What this tool saves, and the saved records to look at and export.</p>
-      <div id="data-tables"></div>
-      <p class="dame-empty" id="data-empty" hidden>This tool keeps nothing. It works things out and saves no records, so there is nothing to set up here.</p>
-      <p class="dame-muted" id="data-how" hidden>To save something new, use <b>Improve this tool</b> under Build.</p>
-    </section>
-
-    <section class="dame-card">
-      <h2>Audit</h2>
-      <p class="dame-muted">Who did what on this tool. Nothing here can be changed or deleted.</p>
-      <div class="hub-scroll">
-        <table class="dame-table">
-          <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
-          <tbody id="audit"></tbody>
-        </table>
-      </div>
-      <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
-    </section>
   </div>
 </main>
+<div class="hub-focus-back" id="history" data-open="history-open" hidden>
+  <section class="hub-window hub-history" role="dialog" aria-modal="true" aria-label="History">
+    <h2>History</h2>
+    <p class="dame-muted">Who did what on this tool, newest first. Nothing here can be changed or deleted.</p>
+    <div class="hub-scroll">
+      <table class="dame-table">
+        <thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th><th>About</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+    </div>
+    <button class="dame-btn" type="button" id="audit-more" hidden>Show older</button>
+    <div class="dame-row hub-focus-foot"><button class="dame-btn dame-btn-primary" type="button" id="history-close">Close</button></div>
+  </section>
+</div>
 <iframe id="packer" src="../pack.html" title="File reader" hidden></iframe>
 </body>
 </html>

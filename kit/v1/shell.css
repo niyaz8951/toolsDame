@@ -414,7 +414,7 @@ input[type="color"].dame-input { width: 72px; min-height: 40px; padding: 4px; cu
 .dame-btn:not(:disabled):active { transform: scale(.97); }
 
 /* A window is open: the page behind it stays still. */
-html:has(.hub-sheet-back, .hub-focus-back, .hub-present) { overflow: hidden; }
+html:has(.hub-sheet-back:not([hidden]), .hub-focus-back:not([hidden]), .hub-present) { overflow: hidden; }
 .hub-sheet, .hub-focus-back, .hub-slide { overscroll-behavior: contain; }
 .hub-sheet { padding-bottom: calc(32px + env(safe-area-inset-bottom)); }
 .hub-present-bar { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
@@ -855,3 +855,24 @@ button.hub-tile { font: inherit; text-align: left; cursor: pointer; width: 100%;
 .hub-health-looks li { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hub-health-looks li > span { flex: 1; }
 .hub-report li.hub-health-warn { border-left-color: #C98A00; }
+
+/* ---- F-91W review (2026-12-01): fewer parts on the admin pages.
+   The head row: the way back on the left, the page's windows (History, Name and look, Site book) on the right. */
+.dame-page > .hub-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+.hub-head-acts { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+/* A block right under the card's title needs no line above it. */
+.dame-card > h2 + .hub-block-first, .dame-card > h2 + .hub-block-first[hidden] + .hub-block-first { border-top: 0; padding-top: 0; }
+/* History: the widest window, the table scrolls inside it. It looks like every window (.hub-focus)
+   without that class, which the pages keep for the windows they draw themselves. */
+.hub-window { background: var(--dame-surface); border-radius: 22px; padding: 28px; box-shadow: var(--dame-shadow-lg); animation: hub-rise .35s var(--dame-ease) both; }
+.hub-window h2 { font-size: 1.3rem; }
+.hub-window .hub-focus-foot { justify-content: flex-end; }
+@media (max-width: 640px) { .hub-window { padding: 18px; } .hub-window .hub-focus-foot { margin: 16px -18px -18px; padding: 14px 18px; bottom: -18px; } }
+.hub-history { width: min(1080px, 100%); max-height: calc(100vh - 48px); overflow: auto; }
+/* Room of a space: one bar inside Health. */
+.hub-room { padding: 14px 16px; margin: 0 0 16px; border-radius: 18px; border: 1px solid var(--dame-line); background: var(--dame-surface); }
+.hub-room-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 10px; }
+.hub-room-top p { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hub-room .hub-msg { margin: 10px 0 0; }
+.hub-room-open { margin-top: 10px; }
+.dame-progress.is-warn span { background: var(--dame-warn, #c2410c); }

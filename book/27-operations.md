@@ -31,7 +31,7 @@ No vault is needed because the demo has no secret in use. The SQL console of the
 ## What is watched today
 **Since 2026-11-30 the site has a Health part** (`pages/health.js`, `db/08_health.sql`): for IT the whole site, for a space admin his space. It answers "is anything stopping people, and what needs me" from counts and states in the database: the security check, people waiting, spaces near or at their limit, tools not built or not made live, retired fields kept. It does not watch servers: uptime, response times and server errors are the provider's on the demo and IT's monitoring on the target.
 
-- **By a person, on the site:** the audit (IT admin page), the Approvals tab with its red count, a tool's script errors shown to its manager.
+- **By a person, on the site:** the History window (IT admin page), the red counts on the People and Spaces tabs, a tool's script errors shown to its manager.
 - **By the provider:** the Supabase dashboard has its own logs of API calls, sign-ins and database errors, and the Security Advisor. Refused calls are visible there, not in our audit.
 - **Not built:** alerts sent to someone (the Health part must be opened to be seen), a count of refused attempts, usage figures, the audit forwarded to IT's log system.
 

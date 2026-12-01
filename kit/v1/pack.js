@@ -283,7 +283,11 @@
         problem('Rename the page ' + name + ': small letters, digits, dot, dash or underscore, ending in .html.');
         continue;
       }
-      var doc = new DOMParser().parseFromString(text(map[name]), 'text/html');
+      // The parser is inert (nothing in the page runs here), but the browser still reports each
+      // inline handler (onclick="...") against this page's policy. They are renamed for the reading
+      // and named back in the packed page, where the sealed frame allows the tool's own inline code.
+      var source = text(map[name]).replace(/<[a-zA-Z][^>]*>/g, function (tag) { return tag.replace(/(\s)on([a-z]+\s*=)/gi, '$1data-dame-on-$2'); });
+      var doc = new DOMParser().parseFromString(source, 'text/html');
       var head = doc.head;
 
       var block = doc.querySelector('script#dame-tables');
@@ -412,7 +416,7 @@
       head.insertBefore(kitJs, head.firstChild);
       head.insertBefore(kitCss, head.firstChild);
 
-      var html = '<!doctype html>\n' + doc.documentElement.outerHTML;
+      var html = ('<!doctype html>\n' + doc.documentElement.outerHTML).replace(/<[a-zA-Z][^>]*>/g, function (tag) { return tag.replace(/(\s)data-dame-on-([a-z]+\s*=)/gi, '$1on$2'); });
       var bytes = new TextEncoder().encode(html);
       if (bytes.length > MAX_PAGE) { problem(name + ' is larger than 20 MB once its pictures and scripts are packed in. Make the pictures smaller.'); }
       pages.push({ name: name, bytes: bytes, size: bytes.length, sha256: hex(await crypto.subtle.digest('SHA-256', bytes)) });

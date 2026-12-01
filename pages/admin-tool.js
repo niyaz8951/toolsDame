@@ -1,6 +1,6 @@
 /*
- * pages/admin-tool.js - the tool admin page: the builder, files and versions,
- * access, audit. The Data part (the tables drawn as sheets) is its own file,
+ * pages/admin-tool.js - the tool admin page: Build (the builder, versions, usage guide), Access
+ * (people, managers, spaces); History is one window (ui.history). The Data part (the tables drawn as sheets) is its own file,
  * pages/admin-tool-sheet.js, loaded just before this one.
  * Serves: contract 6 (Releases), 3 (Access), 7 (Audit), and 5 (Data) through
  * the sheet.
@@ -80,8 +80,6 @@
   async function load() {
     // The four questions go out together; the page waits for the slowest, not for the sum.
     var asked = [api.rpc('dame_tool_admin_get', { p_space: space, p_tool: tool }), api.rpc('dame_versions_list', { p_space: space, p_tool: tool }), sheet.showTables()];
-    var audit = loadAudit();
-    audit.catch(function () {});
     var got = await Promise.all(asked);
     var t = got[0];
     document.title = t.name + ' admin - DAME';
@@ -137,6 +135,8 @@
       }));
     }
     $('ver-all').hidden = state.versions.length < 2;
+    // The usage guide comes inside the page: before the first upload there is nothing to read or change.
+    $('guide-fold').hidden = state.versions.length === 0 && !currentGuide;
     $('ver-all-sum').textContent = 'All versions (' + state.versions.length + ')';
     $('open-live').href = toolUrl(false);
     $('open-live').hidden = state.live === null;
@@ -166,7 +166,7 @@
         person.name + ' no longer has access by name.');
     }, levelSelect);
     ui.people($('managers'), t.managers, 'No manager. The space admins look after this tool.', '', null);
-    await audit;
+    await loadAudit();
   }
 
   // ------------------------------------------------------------------ the builder
@@ -197,7 +197,7 @@
   var sourceText = '';     // the page as text, when the check was of one page: added columns are written into it
   var focus = null;        // the review window, while it is open
   var newColumns = [];     // columns added in the review window that the page has no field for yet
-  var currentGuide = '';   // the usage guide saved for this tool, as the Guide tab shows it
+  var currentGuide = '';   // the usage guide saved for this tool, as the Usage guide (under Build) shows it
   var pageGuide = '';      // the usage guide the checked page carries (its dame-guide block)
 
   function draftKey() { return 'dame.brief.' + space + '.' + tool; }
@@ -507,8 +507,8 @@
     $('up-form').hidden = uploaded;
     $('guide-found').hidden = !pageGuide || pageGuide === currentGuide;
     $('guide-found').textContent = currentGuide
-      ? 'This page carries its own usage guide. The guide on the Guide tab stays; after the upload you can take the page\'s instead.'
-      : 'This page carries its own usage guide. It goes to the Guide tab with the upload, so people see it behind the information button (i).';
+      ? 'This page carries its own usage guide. The guide written under Usage guide stays; after the upload you can take the page\'s instead.'
+      : 'This page carries its own usage guide. It comes with the upload, so people see it behind the information button (i).';
     if (now === 'step-2' && aiMode !== 'off') { recap(); }
     if (now === 'imp-field') { impForm(); }
     if (now === 'imp-plan') { impPlan(); }
@@ -762,21 +762,21 @@
           var old = have.columns.filter(function (x) { return x.name === c.name; })[0] || have.columns.filter(function (x) { return x.was === c.name; })[0];
           if (!old) { plan.add.push({ table: want.name, column: { name: c.name, type: c.type, choices: c.choices } }); }
           else if (old.retired && old.type === c.type) { plan.back.push({ table: want.name, column: c.name }); }
-          else if (old.type !== c.type) { plan.clash.push('The column ' + want.name + '.' + c.name + ' exists as ' + old.type + ', the page asks for ' + c.type + '.'); }
+          else if (old.type !== c.type) { plan.clash.push('The field ' + want.name + '.' + c.name + ' exists as ' + old.type + ', the page asks for ' + c.type + '.'); }
         });
       });
     }
     var list = ui.clear($('tables-list'));
-    plan.create.forEach(function (t) { list.appendChild(ui.el('li', '', 'New table ' + describe(t))); });
+    plan.create.forEach(function (t) { list.appendChild(ui.el('li', '', 'New list ' + describe(t))); });
     plan.add.forEach(function (a) { list.appendChild(ui.el('li', '', 'New field in ' + a.table + ': ' + a.column.name + ' (' + (TYPE_WORDS[a.column.type] || a.column.type).toLowerCase() + ')')); });
-    plan.back.forEach(function (b) { list.appendChild(ui.el('li', '', b.column ? 'Brought back: the retired field ' + b.column + ' of ' + b.table + ', with what was saved in it' : 'Brought back: the retired table ' + b.table + ', with its records')); });
-    plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A table cannot be changed that way. Use another name for it in the page.')); });
+    plan.back.forEach(function (b) { list.appendChild(ui.el('li', '', b.column ? 'Brought back: the field ' + b.column + ' of ' + b.table + ', taken out earlier, with what was saved in it' : 'Brought back: the list ' + b.table + ', taken out earlier, with its records')); });
+    plan.clash.forEach(function (c) { list.appendChild(ui.el('li', 'hub-warn', 'Fix this: ' + c + ' A field cannot change its kind. Use another name for it in the page.')); });
     var pending = plan.create.length + plan.add.length + plan.back.length;
     $('tables-need').hidden = pending + plan.clash.length === 0;
     $('tables-create').hidden = pending === 0 || plan.clash.length > 0;
     $('tables-review').hidden = !wanted.length || plan.clash.length > 0;
-    $('tables-text').textContent = plan.clash.length ? 'The page and the tool\'s tables do not agree:'
-      : plan.create.length ? 'This tool saves data in the database. It needs the following tables. The site makes them for you (one for real use, one empty copy for the preview). Read the list, then press the button:'
+    $('tables-text').textContent = plan.clash.length ? 'The page and what the tool keeps do not agree:'
+      : plan.create.length ? 'This tool saves records in the database. It needs the following lists. The site makes them for you (one for real use, one empty copy for the preview). Read them, then press the button:'
       : 'This page keeps something the database does not have yet. The site adds it for you; nothing saved is touched. Read the list, then press the button:';
     $('up-send').disabled = !packed || pending > 0 || plan.clash.length > 0;
     show();
@@ -805,10 +805,10 @@
     closeFocus();
     if (!wanted.length) { return; }
     // A press outside does not close it: columns typed here would be lost.
-    focus = ui.dialog({ id: 'tables-win', label: 'The database tables of this tool', closeText: 'Not now', closeId: 'tables-later', outside: false, onClose: closeFocus });
+    focus = ui.dialog({ id: 'tables-win', label: 'What this tool keeps', closeText: 'Not now', closeId: 'tables-later', outside: false, onClose: closeFocus });
     var box = focus.body;
-    box.appendChild(ui.el('h2', null, 'The database tables of this tool'));
-    box.appendChild(ui.el('p', 'dame-muted', 'Your page saves data in this site\'s database. These are the tables and columns the site read from your page. Add more columns if you need them. Nothing is made in the database until you press the button at the bottom.'));
+    box.appendChild(ui.el('h2', null, 'What this tool keeps'));
+    box.appendChild(ui.el('p', 'dame-muted', 'Your page saves records in this site\'s database. These are the lists and their fields, as the site read them from your page. Add more fields if you need them. Nothing is made in the database until you press the button at the bottom.'));
     var warn = ui.el('p', 'hub-msg hub-warn');
     warn.hidden = true;
     warn.setAttribute('role', 'alert');
@@ -818,7 +818,7 @@
       var card = ui.el('div', 'hub-focus-table');
       card.setAttribute('data-want', want.name);
       var title = ui.el('h3', null, want.name + ' ');
-      title.appendChild(ui.el('span', 'hub-pill' + (have ? ' hub-pill-ok' : ''), have ? 'Already in the database' : 'New table'));
+      title.appendChild(ui.el('span', 'hub-pill' + (have ? ' hub-pill-ok' : ''), have ? 'Already in the database' : 'New list'));
       card.appendChild(title);
       card.appendChild(ui.el('p', 'dame-muted', (SHARE_WORDS[want.sharing] || want.sharing) + '.' + (want.report ? ' The people who look after the tool can also see and export all records; the tool must say so to people.' : '')));
       var list = ui.el('ul', 'hub-list hub-cols');
@@ -848,10 +848,10 @@
       var name = ui.el('input', 'dame-input');
       name.type = 'text';
       name.maxLength = 41;
-      name.placeholder = 'new column, for example remarks';
-      name.setAttribute('aria-label', 'Name of a new column in ' + want.name);
+      name.placeholder = 'new field, for example remarks';
+      name.setAttribute('aria-label', 'Name of a new field in ' + want.name);
       var type = ui.el('select', 'dame-input');
-      type.setAttribute('aria-label', 'What the new column holds');
+      type.setAttribute('aria-label', 'What the new field holds');
       Object.keys(TYPE_WORDS).forEach(function (t) { var o = ui.el('option', null, TYPE_WORDS[t]); o.value = t; type.appendChild(o); });
       var choices = ui.el('input', 'dame-input');
       choices.type = 'text';
@@ -859,15 +859,15 @@
       choices.setAttribute('aria-label', 'The choices');
       choices.hidden = true;
       type.addEventListener('change', function () { choices.hidden = type.value !== 'choice'; });
-      var add = ui.el('button', 'dame-btn', 'Add column');
+      var add = ui.el('button', 'dame-btn', 'Add field');
       add.type = 'button';
       add.addEventListener('click', function () {
         // "Unit Price" becomes unit_price: small letters, digits, underscore.
         var id = name.value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
         var list2 = type.value === 'choice' ? choices.value.split(',').map(function (x) { return x.trim(); }).filter(Boolean) : null;
-        var problem = !/^[a-z][a-z0-9_]{1,40}$/.test(id) ? 'A column name starts with a letter and has 2 to 41 small letters, digits or underscores, for example unit_price.'
-          : ['id', 'owner', 'created_at', 'updated_at', 'updated_by'].indexOf(id) >= 0 ? 'Every table already has ' + id + ' by itself. Choose another name.'
-          : want.columns.some(function (x) { return x.name === id; }) ? 'This table already has a column named ' + id + '.'
+        var problem = !/^[a-z][a-z0-9_]{1,40}$/.test(id) ? 'A field name starts with a letter and has 2 to 41 small letters, digits or underscores, for example unit_price.'
+          : ['id', 'owner', 'created_at', 'updated_at', 'updated_by'].indexOf(id) >= 0 ? 'Every list already has ' + id + ' by itself. Choose another name.'
+          : want.columns.some(function (x) { return x.name === id; }) ? 'This list already has a field named ' + id + '.'
           : (type.value === 'choice' && (!list2 || list2.length < 2)) ? 'Write at least two choices, with commas between them.' : '';
         warn.hidden = !problem;
         warn.textContent = problem;
@@ -883,7 +883,7 @@
       box.appendChild(card);
     });
 
-    box.appendChild(ui.el('p', 'dame-muted', 'Every table also keeps by itself who added a row and when. A column you add here is made in the database; a page that draws its form from its list of tables shows it by itself, any other page must be told (the site writes that message for you).'));
+    box.appendChild(ui.el('p', 'dame-muted', 'Every list also keeps by itself who added a record and when. A field you add here is made in the database; a page that draws its form from the site shows it by itself, any other page must be told (the site writes that message for you).'));
     box.appendChild(warn);
     var pending = plan.create.length + plan.add.length + plan.back.length;
     var go = ui.el('button', 'dame-btn dame-btn-primary', pending ? 'Create in the database and go on' : 'Nothing new to create. Go on');
@@ -987,11 +987,11 @@
         undeclared.forEach(function (name) {
           lines.push(['Note: the page saves rows in a table named "' + name + '", but does not list that table and its columns, and this tool has no such table. Saving there will not work. If it should, ask the AI to add the list of tables (the block with id="dame-tables") and give the complete index.html again.', '']);
         });
-        lines.unshift(['The check passed: ' + result.pages.map(function (p) { return p.name; }).join(', ') + ' (' + size(result.total) + '). ' + (waits ? 'One thing left before the upload: the database tables below.' : 'Press "Next: upload".'), 'hub-ok']);
+        lines.unshift(['The check passed: ' + result.pages.map(function (p) { return p.name; }).join(', ') + ' (' + size(result.total) + '). ' + (waits ? 'One thing left before the upload: what it keeps, below.' : 'Press "Next: upload".'), 'hub-ok']);
         // A page that saves into a table it does not list passes the rules, but saving there cannot work: said in the headline, not only in a note.
         verdict('ok', undeclared.length ? 'Your page fits the site, with one warning.' : 'Your page fits the site.',
           undeclared.length ? 'It saves into "' + undeclared.join('", "') + '", which it does not list: saving there will not work. Read the note below before you upload.'
-            : waits ? 'One thing left: its database tables, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
+            : waits ? 'One thing left: what it keeps, below.' : 'Press "Next: upload".' + (pageGuide ? ' Its usage guide comes with it.' : ''), 0);
       } else {
         lastProblems = result.problems;
         lastNotes = result.notes;
@@ -1062,14 +1062,14 @@
     $('msg').scrollIntoView({ block: 'nearest' });
   }
 
-  // The page's own usage guide (its dame-guide block) goes to the Guide tab. A guide a manager wrote
+  // The page's own usage guide (its dame-guide block) becomes the tool's guide. A guide a manager wrote
   // by hand is not overwritten without his press: then the site only offers it.
   async function takeGuide(force) {
     var text = pageGuide;
     if (!text || text === currentGuide) { return ''; }
     if (currentGuide && !force) {
       $('guide-take').hidden = false;
-      return ' The page carries its own usage guide; yours stays on the Guide tab until you press "Use the page\'s guide".';
+      return ' The page carries its own usage guide; yours stays until you press "Use the page\'s guide" under Usage guide.';
     }
     try {
       await api.rpc('dame_tool_help_set', { p_space: space, p_tool: tool, p_text: text });
@@ -1077,9 +1077,9 @@
       $('help-text').value = text;
       $('help-by').textContent = 'Taken from the page of the last upload.';
       $('guide-take').hidden = true;
-      return ' Its usage guide is on the Guide tab now: people see it behind the information button (i).';
+      return ' Its usage guide comes with it: people see it behind the information button (i).';
     } catch (e) {
-      return ' The usage guide could not be saved: ' + ((e && e.message) || 'try again on the Guide tab.');
+      return ' The usage guide could not be saved: ' + ((e && e.message) || 'try again under Usage guide.');
     }
   }
 
@@ -1217,6 +1217,7 @@
     var first = await guide();
     if (first !== null) {
       currentGuide = first.text || '';
+      if (currentGuide) { $('guide-fold').hidden = false; }
       $('help-text').value = first.text;
       $('help-by').textContent = first.text ? 'Last written by ' + (first.by || 'a manager') + ', ' + ui.when(first.at) + '.' : 'No guide written yet: people get the site\'s own short text.';
     }
@@ -1260,7 +1261,8 @@
       tables: function () { return tables; },
       setTables: function (list) { tables = list; }
     });
-    loadAudit = ui.audit($('audit'), $('audit-more'), function (limit, before) {
+    // History: one window, read when it opens.
+    loadAudit = ui.history(function (limit, before) {
       return api.rpc('dame_audit_scope_list', { p_space: space, p_tool: tool, p_limit: limit, p_before: before });
     });
     $('access-picker').appendChild(ui.picker('Find a person to give access', 'Give access', function (person) {
