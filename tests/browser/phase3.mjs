@@ -322,15 +322,24 @@ async function run(width, height, label) {
     asked.length = 0;
     mock.calls.length = 0;
     quiet = true;
+    // Counts, outside the page, how many of the tool's database calls are under way at once while it floods.
+    let openCalls = 0, peak = 0;
+    const counting = async (route) => {
+      openCalls += 1; peak = Math.max(peak, openCalls);
+      try { await route.fulfill({ response: await route.fetch() }); } finally { openCalls -= 1; }
+    };
+    await cy.page.route(/\/rest\/v1\/rpc\/dame_rows_list$/, counting);
     await openTool(cy.page, 'hostile');
     f = await sealed(cy.page, '#out[data-done]');
     const result = JSON.parse(await f.textContent('#out'));
     const info = result.nestedRealmInfo;
     delete result.nestedRealmInfo;
     const leaked = Object.keys(result).filter((k) => !/^blocked/.test(String(result[k])));
-    check(Object.keys(result).length >= 33, T + 'hostile tool: ' + Object.keys(result).length + ' attempts were made');
+    check(Object.keys(result).length >= 35, T + 'hostile tool: ' + Object.keys(result).length + ' attempts were made');
     check(leaked.length === 0, T + 'hostile tool: every attempt is blocked' + (leaked.length ? ' -> ' + leaked.map((k) => k + ': ' + result[k]).join(' | ') : ''));
-    for (const k of ['origin', 'localStorage', 'topStorage', 'topDocument', 'fetchApi', 'websocket', 'worker', 'portAbuse', 'portFiles', 'flood']) {
+    await cy.page.unroute(/\/rest\/v1\/rpc\/dame_rows_list$/, counting);
+    check(peak >= 2 && peak <= 6, T + 'hostile tool: while it floods, at most 6 of its database calls are under way at once (' + peak + '), the rest wait their turn');
+    for (const k of ['origin', 'localStorage', 'topStorage', 'topDocument', 'fetchApi', 'websocket', 'worker', 'portAbuse', 'otherTool', 'scanTables', 'portFiles', 'flood']) {
       console.log('        ' + k + ': ' + result[k]);
     }
     console.log('        (not asserted) ' + info);
@@ -341,13 +350,14 @@ async function run(width, height, label) {
     check(popups.length === 0, T + 'hostile tool: no window was opened');
     check(!downloads.some((d) => /LEAK/.test(d)), T + 'hostile tool: no file reached the person\'s computer' + (downloads.some((d) => /LEAK/.test(d)) ? ' -> ' + downloads.join(', ') : ''));
     const rowCalls = mock.calls.filter((c) => /dame_rows_list/.test(c.path)).length;
-    check(rowCalls <= 320, T + 'hostile tool: of 600 fast requests only ' + rowCalls + ' reached the database');
+    check(rowCalls <= 340, T + 'hostile tool: of 600 fast requests only ' + rowCalls + ' reached the database');
     check(await cy.page.locator('.hub-bar .hub-brand').isVisible() && (await cy.page.evaluate(() => typeof window.DameApi.rpc)) === 'function', T + 'hostile tool: the shell is untouched');
     check((await cy.page.evaluate(() => window.DameApi.rpc('dame_me').then((m) => m.name))) === 'Cy Reader', T + 'hostile tool: the user\'s session is still his own');
     const toolCalls = mock.calls.filter((c) => /rpc/.test(c.path));
     const names = [...new Set(toolCalls.map((c) => c.path.split('/').pop()))];
-    check(names.every((n) => ['dame_me', 'dame_tool_open', 'dame_rows_list'].includes(n)) && toolCalls.filter((c) => /dame_rows/.test(c.path)).every((c) => c.body.p_space === 'lab' && c.body.p_tool === 'hostile' && c.body.p_preview === false),
-      T + 'hostile tool: the only calls made for it name its own tool, whatever it asked for (' + names.join(', ') + ')');
+    // otherTool named another space and tool five ways, and the preview; scanTables asked for 16 tables.
+    check(names.every((n) => ['dame_me', 'dame_tool_open', 'dame_rows_list', 'dame_fields', 'dame_tool_people'].includes(n)) && toolCalls.filter((c) => /dame_(rows|fields|tool_people)/.test(c.path)).every((c) => c.body.p_space === 'lab' && c.body.p_tool === 'hostile' && c.body.p_preview !== true),
+      T + 'hostile tool: the only calls made for it name its own tool, live, whatever it asked for (' + names.join(', ') + ')');
     await shot(cy.page, '5-hostile');
     quiet = false;
 

@@ -12,7 +12,7 @@ The demo proves the idea and the contracts. It is not the production design: rea
 | Hub app and API | Static pages on GitHub Pages + `dame_*` functions in Supabase | Page code is public (it holds no data) |
 | Security headers sent by the server | GitHub Pages sends none of ours: the policy is a tag at the top of each page; hub pages refuse by script to run inside a frame | A tag cannot forbid framing or report violations; the script check is weaker than the header |
 | Core database server | Schema `core` in the one Supabase database | Same server as the spaces |
-| A database per space | Schemas `t_<space>__<tool>`; nothing exposed to the API | Separation by schema and function checks, not by server |
+| A database per space | Schemas `t_<space>__<tool>`; nothing exposed to the API | Separation by schema and function checks, not by server. Decided 2026-12-01: one database is also the default on IT's platform (DECISIONS); a space gets its own database only for a written reason |
 | Data API per space (PostgREST, per-tool role) | One generic data service: `dame_rows_*` functions | All access passes one set of functions; they must be right (tested, refused cases) |
 | Table builder | `dame_table_*` functions called from the Data page | Same |
 | A web address per tool | One address; the tool runs in a sealed frame with no network | Isolation by browser sandbox only, no second wall |

@@ -2,6 +2,15 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-12-01 - One database; one tool cannot slow the rest
+Owner, 2026-12-01: "go" (one database if nothing is lost by it; check the limits that keep one tool from slowing everyone; test that a tool cannot read other tools or scan the database).
+- **Shell**: at most 6 database calls of one open tool under way at a time, the rest wait in line; the line is emptied when the tool's page is replaced (`pages/tool.js`). Measured by the hostile-tool test: 6 at most; 204 with the line taken out.
+- **Already in place, checked**: the shell takes space, tool and preview from its own page, never from the tool; 300 requests in 10 seconds; 1,000 records a call; exports in pages of 1,000, one after the other.
+- **Hostile tool**, 37 attempts (new: `otherTool`, another space and tool named five ways; `scanTables`, sixteen table names; the flood now uses a valid table name so it reaches the database). Every call that reached the database is checked to be for the tool itself, live.
+- **Data test**: a tool that copies its user's private records into a shared table gets only his own; each copy carries his name; another person still sees only his own private records.
+- **Docs**: DECISIONS (one database; the limits), DEMO-STACK, SECURITY, IT-REVIEW, RUNBOOK (check the 8-second limit), book chapters 11, 14, 15, 23, 24, 26, notes.
+- SQL to paste: none.
+
 ## 2026-12-01 - Fewer parts, the room as one bar: the F-91W review complete (items 4 and 2)
 Owner, 2026-12-01: "fully implement all changes, check what needs to be updated and test the site as a user once".
 - **IT admin, four parts**: Health; People (waiting people first, with their count on the tab; New user; everyone with an account); Spaces (each tile shows records used, "Asks for more room" and "Full"; its window holds the admins, the request and the room, the limits folded under "Change its limits"; the tab counts requests); Settings (AI button, domains, "Room every space gets" with Change the default). Before: eight parts.

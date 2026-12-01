@@ -35,6 +35,13 @@ node tests/browser/company.mjs    (the rehearsal)
 3. Wait a minute or two, then open the address Pages shows.
 4. The start page must show the DAME bar and "Database address is set".
 
+## The time limit for one call
+Supabase stops a signed-in call after 8 seconds; the site relies on it (book, The database: One tool cannot slow the rest). To see it is set, in the SQL editor:
+```
+select rolname, rolconfig from pg_roles where rolname in ('authenticated', 'anon');
+```
+`authenticated` must show `statement_timeout=8s` (or less). If it shows nothing, ask before setting it: it is a project setting, not part of `db/`.
+
 ## The Supabase project
 - Only the project URL and the publishable key are written down, in `kit/v1/config.js`.
 - The secret key, service role key and database password stay with the owner. Never in a file, a chat or a screenshot. If one leaks: rotate it at once in Supabase and note it in `STATUS.md`.

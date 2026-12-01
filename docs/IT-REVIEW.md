@@ -30,7 +30,7 @@ Result: 103 checks, all passed. Together with the other tests: five SQL test fil
 | Who can get an account? | Only addresses from the domains IT lists, and then only after IT approves. A refused address leaves no row. | `access_requests_test.sql`, company test |
 | Can uploaded code steal a session, call the internet, read another tool? | No: sealed frame, no network, no token. 33 attack tries, with control runs that prove the test notices a leak. | hostile-tool test |
 | Can a tool drop a program onto a PC? | No. Files are saved by the site, only of 13 named kinds (Excel, CSV, PDF, pictures, text...), 100 MB, 20 a minute. | hostile-tool test |
-| Can a tool flood the database? | Slowed to 300 requests in 10 seconds per open tool. | hostile-tool test |
+| Can a tool flood the database? | Slowed to 300 requests in 10 seconds per open tool, at most 6 under way at a time, 1,000 records a call, 8 seconds a call. | hostile-tool test |
 | SQL injection through table or column names? | Names are checked against a pattern, looked up in the site's own list, and written with `format('%I')`. Tile admins never type SQL. | `data_test.sql` |
 | Is there an audit trail? | Yes, append-only: sign-ins, approvals, spaces, tools, access, tables, versions, go-lives. Row edits inside a tool are not logged (each row keeps who changed it last). | SQL tests |
 | Secrets in the repo? | None. Only the project address and the publishable key, which are public by design. A test fails on anything else. | `tests/phase0.mjs` |

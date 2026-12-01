@@ -501,6 +501,23 @@ async function run(width, height, label) {
     check(/not shown to the people who look after the tool/.test(memoBox) && /cannot be opened now/.test(memoBox) && (await ita.page.locator('[data-records="memos"] button').count()) === 0, T + 'a private table with records shows nothing to the manager and cannot be opened afterwards');
     const sneak = await ita.page.evaluate(() => window.DameApi.rpc('dame_data_rows', { p_space: 'test-space', p_tool: 'tracker', p_table: 'memos' }).then(() => 'READ', (e) => e.message));
     check(/each person sees only his own records/.test(sneak), T + 'asked directly, the database refuses too, also for an IT admin (' + sneak.slice(0, 50) + ')');
+    // A tool that copies what its user can see into a shared table: it can (it is his own data, in his
+    // own tool), but only his own, and every copy carries his name, set by the database, not by the tool.
+    await mock.sql("insert into t_test_space__tracker.memos (owner, updated_by, memo) values ('" + edi.id + "', '" + edi.id + "', 'edi keeps this')");
+    await openTool(cat.page, 'tracker');
+    f = await sealed(cat.page, '#body tr');
+    const copied = await kit(f, `Dame.table('memos').list({ limit: 1000 }).then((rows) => Promise.all(rows.map((r) => Dame.table('bids').add({ project: 'COPY ' + r.memo, capacity_kw: 1 }))))`);
+    check(Array.isArray(copied) && copied.length === 1 && copied[0].project === 'COPY for my eyes only' && copied[0].owner === cat.id && copied[0].updated_by === cat.id,
+      T + 'a tool that copies private records into a shared table gets only its own user\'s records, and each copy is marked as his' + (Array.isArray(copied) ? '' : ' -> ' + String(copied).slice(0, 120)));
+    await openTool(edi.page, 'tracker');
+    fe = await sealed(edi.page, '#body tr');
+    const ediMemos = await kit(fe, `Dame.table('memos').list({ limit: 1000 })`);
+    const ediCopies = await kit(fe, `Dame.table('bids').list({ where: { project: 'COPY for my eyes only' } })`);
+    check(Array.isArray(ediMemos) && ediMemos.length === 1 && ediMemos[0].memo === 'edi keeps this' && Array.isArray(ediCopies) && ediCopies.length === 1 && ediCopies[0].owner === cat.id,
+      T + 'another person still sees only his own private records; the copy shows whose data it was');
+    await mock.sql("delete from t_test_space__tracker.bids where project like 'COPY %'");
+    await mock.sql("delete from t_test_space__tracker.memos where owner = '" + edi.id + "'");
+
     await ita.page.click('[data-records="drafts"] [data-report="drafts"]');
     await ita.page.click('[data-records="drafts"] [data-report="drafts"]');
     await said(ita.page, 'can now see and export the records of drafts');

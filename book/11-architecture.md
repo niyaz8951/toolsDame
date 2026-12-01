@@ -25,7 +25,7 @@ This part of the book is for IT. Every chapter says how a thing is done, why it 
 :::lanes
 The tool | Calls `Dame.table('requests').add({...})`. It runs in a sealed frame and cannot call anything itself
 The kit | `dame.js`, inside the frame, sends a message over its private line: action `table.add`, table name, the row
-The shell | `pages/tool.js` checks the message: a known action, a well-formed table name, a size limit, at most 300 requests in 10 seconds
+The shell | `pages/tool.js` checks the message: a known action, a well-formed table name, a size limit, at most 300 requests in 10 seconds and at most 6 under way at a time
 The shell | Calls `dame_rows_add(space, tool, table, row, preview)` with **the person's own session**. Space and tool are the ones it opened: the tool cannot name another
 The database | `core.rows_gate` runs `core.require_tool(space, tool, 'read')`: signed in, newest session, not older than 12 hours, approved, not switched off, has this tool
 The database | Looks the table up in `core.tool_tables`. A table not listed there does not exist for the service

@@ -96,7 +96,9 @@ None of this was chosen as a retention policy. It is the absence of one, and is 
 | One row | 300,000 characters |
 | Rows returned by one list | 100 by default, 1,000 at most |
 | Pages in a version; one page; a version | 50; 20 MB; 200 MB |
-| Requests from one open tool | 300 in 10 seconds (in the shell) |
+| Requests from one open tool | 300 in 10 seconds, at most 6 under way at a time (in the shell) |
+| Records in one answer | 1,000 at most (in the database) |
+| Time for one call | 8 seconds, then the provider stops it (Supabase's own limit for signed-in calls) |
 | Files saved by a tool | 100 MB each, 20 a minute |
 | Rows in a whole space | 10,000 by default, set per space by IT (the quota) |
 | **Size in bytes, stored files, tools per space** | **No limit yet** |

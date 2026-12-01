@@ -12,7 +12,9 @@
  *  - an outside link opens only after the person confirms;
  *  - a file the tool made is saved by this page, not by the tool, and only if
  *    it is of a harmless kind; the sealed frame itself cannot download;
- *  - a tool that asks too fast is slowed down, so it cannot flood the database.
+ *  - a tool that asks too fast is slowed down, and at most OPEN of its database
+ *    calls are under way at one time (the rest wait their turn), so one tool
+ *    cannot flood the database or fill its connections for everyone else.
  */
 (function () {
   'use strict';
@@ -30,6 +32,12 @@
   // A tool may hand the person a file it made, of these kinds only. Nothing that runs when opened.
   var FILE_OK = /\.(xlsx|xlsm|csv|txt|json|pdf|png|jpg|jpeg|docx|pptx|xml|md)$/i;
   var stamps = [];       // times of the tool's recent requests
+  // At most this many database calls of the tool under way at once; the rest wait in line.
+  // A person's browser opens many more on its own, and a few such tools could fill the
+  // database's small pool of connections and slow every other person of the site.
+  var OPEN = 6;
+  var open = 0;
+  var waiting = [];
   var saved = [];        // times of recent file saves
   var reports = 0;       // problems the tool reported
 
@@ -204,9 +212,26 @@
     }
   }
 
+  // Every database call the tool asks for goes through here: in order, at most OPEN at a time.
+  function call(name, params) {
+    return new Promise(function (resolve, reject) {
+      waiting.push(function () {
+        open += 1;
+        var done = function () { open -= 1; next(); };
+        try {
+          api.rpc(name, params).then(resolve, reject).then(done);
+        } catch (e) { reject(e); done(); }
+      });
+      next();
+    });
+  }
+  function next() {
+    while (open < OPEN && waiting.length) { waiting.shift()(); }
+  }
+
   // Calls the database for the tool and hands the answer, or the refusal, back to it.
   function ask2(id, name, params) {
-    api.rpc(name, params).then(function (result) { answer(id, result === undefined ? null : result); },
+    call(name, params).then(function (result) { answer(id, result === undefined ? null : result); },
       function (err) { refuse(id, (err && err.message) || 'That did not work. Try again.', (err && err.code) || 'error'); });
   }
 
@@ -242,9 +267,9 @@
     // and sends it with a change. The database refuses the change when the record was changed since
     // (code "changed"). This works for every tool, also those written before; a tool cannot switch it off.
     if (what === 'update' && seen[p.p_id]) { p.p_seen = seen[p.p_id]; }
-    api.rpc('dame_rows_' + what, p).catch(function (err) {
+    call('dame_rows_' + what, p).catch(function (err) {
       // A database that does not know p_seen yet (the upgrade was not run): saved as before.
-      if (p.p_seen && err && err.status === 404) { delete p.p_seen; return api.rpc('dame_rows_' + what, p); }
+      if (p.p_seen && err && err.status === 404) { delete p.p_seen; return call('dame_rows_' + what, p); }
       throw err;
     }).then(function (result) {
       remember(what === 'list' ? result : [result]);
@@ -267,6 +292,7 @@
   // Each load of the sealed frame gets a fresh private line; the old one dies.
   function connect() {
     if (line) { line.onmessage = null; line.close(); }
+    waiting = [];        // calls of the page before that had not started yet are not made
     var channel = new MessageChannel();
     line = channel.port1;
     line.onmessage = onMessage;

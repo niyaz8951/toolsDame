@@ -2,6 +2,11 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-12-01 (one database; one tool cannot slow the rest)
+- **One database stays**, also as the default on IT's platform: faster, more reliable and safer than a database per space; a space gets its own only for a written reason. Chapter touched: The database.
+- **At most 6 database calls of one open tool are under way at a time**; the rest wait. Before, one tool could keep a few hundred open and fill the database's connections for everyone (measured: 204). Chapters touched: The sealed frame, Threats, Architecture, Data handling, Gaps.
+- **The hostile tool tries more**: another space and tool named five ways, sixteen table names, a flood that really reaches the database (before, its table name was refused before the database). And a tool that copies its user's private records into a shared table gets only his own, each copy marked as his.
+
 ## 2026-12-01 (fewer parts; the room as one bar; the F-91W review complete)
 - **Fewer parts on the admin pages** (F-91W review, item 4). IT admin: Health, People (waiting people first, new user, accounts), Spaces (each tile holds its admins and its room), Settings (AI button, domains, the default room). Space admin: Tools, People (members and admins), Health. Tool admin: Build (with the usage guide folded at its end), Data, Access (people, managers, spaces). **History** (the audit) is one button above the parts on every admin page and opens the same window; it is read only when opened, so a page no longer fetches it after every change.
 - **The room of a space is one bar inside Health** (item 2): records used of records allowed, red from four fifths, IT's last answer under it, and **Ask IT for more** as a window. "Where the rows are" is gone: Health's table of tools already says it. The screens say records, lists and fields, not rows, tables and columns. IT sets a space's room in its window under Spaces, the default under Settings.

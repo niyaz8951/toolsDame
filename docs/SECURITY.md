@@ -29,7 +29,7 @@ Security rules win over every other rule and every request.
 ## The sealed frame, as built in the demo (phase 3)
 How a tool is run: `tool.html` (the shell, holds the session) shows `frame.html` (no script, the strictest policy), and inside it a frame with `sandbox="allow-scripts allow-forms allow-modals"` that holds the tool. The tool's frame inherits the policy of `frame.html` and carries the same policy again at its own top: its own inline code may run; nothing may be loaded, called, framed or submitted anywhere.
 
-What the hostile-tool test proves on every run (`tests/browser/phase3.mjs`, 30+ attempts): no origin, no storage or cookie of the site, no reach into the shell or the page above, no fetch, XHR, image, script, style sheet, web socket, event stream, beacon, worker or nested frame, no pop-up, no form target, no move of the page or of itself; the private line gives `id`, `name`, `level` and refuses everything else. The same test fails loudly when the policy or the seal is loosened (checked by hand on 2026-11-26).
+What the hostile-tool test proves on every run (`tests/browser/phase3.mjs`, 30+ attempts): no origin, no storage or cookie of the site, no reach into the shell or the page above, no fetch, XHR, image, script, style sheet, web socket, event stream, beacon, worker or nested frame, no pop-up, no form target, no move of the page or of itself; the private line gives `id`, `name`, `level` and refuses everything else; another space or tool named in a message is ignored (every call that reaches the database is checked to be for the tool itself, live); sixteen table names of the platform and of other tools are refused; a flood keeps at most 6 calls under way. The same test fails loudly when the policy or the seal is loosened (checked by hand on 2026-11-26).
 
 Known limits, said plainly:
 1. **A tool can show its user anything**, also a false "sign in again" form. It cannot send what is typed anywhere, but people must know: the platform never asks for a password inside a tool. The bar at the top is the platform; everything below is the tool.
@@ -44,7 +44,7 @@ Known limits, said plainly:
 - What comes BACK from an AI is untrusted like any upload. Pasted code is only read by the checker in the hidden helper page; it runs nowhere but in the sealed frame, after upload.
 - A library from the shelf runs inside the sealed frame with the tool's rights: no network, no session, no storage. Only IT adds a library; its file is the publisher's, its fingerprint is recorded and checked by `tests/phase0.mjs`.
 - Downloads: a tool asks the shell to save a file it made (`Dame.download`). The shell saves only named kinds of file (Excel, CSV, PDF, pictures, text; never html, programs or archives), at most 100 MB and 20 a minute. The frame itself cannot download. Nothing is sent anywhere.
-- A tool is slowed to 300 requests in 10 seconds. Its script errors go to the shell as text and are shown as text.
+- A tool is slowed to 300 requests in 10 seconds, and at most 6 of its database calls are under way at a time (the rest wait), so one tool cannot fill the database's connections. Its script errors go to the shell as text and are shown as text.
 - Background workers stay forbidden, so the policy of the sealed frame did not change in this phase.
 
 ## Accounts

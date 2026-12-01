@@ -6,6 +6,7 @@ The full history of every delivery is in `docs/CHANGELOG.md`; the reasons are in
 - **The live database is the final version.** After `db/upgrade-8-keepers.sql`, `db/check.sql` on the live project says `yes` (2026-11-30). No upgrade file is waiting; `db/` holds only the final files `01` to `10`.
 - **Everything in the site book's "Built" list is in the repo and tested locally**: twenty-one SQL test files, eleven browser tests (desktop and 390 px), the hostile-tool test, the journey of a normal user (`docs/JOURNEY.md`), the F-91W measure (`tests/browser/f91w.mjs`).
 - **The F-91W simplification is complete** (2026-12-01): all five items, screens only, no database change.
+- **One database** stays, also as the default on IT's platform (owner, 2026-12-01; DECISIONS). One open tool keeps at most 6 database calls under way at a time.
 - **Relay** stays parked on the branch `relay-parked` (owner, 2026-11-30), to come back after IT approves the basics.
 - **Feature freeze.** No new feature until the steps below are done.
 

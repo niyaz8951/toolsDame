@@ -58,6 +58,19 @@ The local tests run it after every file and after every test. Empty every time.
 ## Where SQL is built at run time
 Only in two places: the table maker and the row service. Both follow the same three steps: the name is checked against a pattern (`^[a-z][a-z0-9_]{1,40}$`), looked up in the site's own list (`core.tool_tables`), and written into the statement with `format('%I')`, which quotes it as a name. A table or column the site did not record cannot be named at all.
 
+## One tool cannot slow the rest
+One database for all spaces means one heavy tool could slow everyone. What stops it, from the tool outwards:
+| Limit | Where |
+|---|---|
+| No tool writes SQL: only the platform's functions run | The database |
+| 300 requests in 10 seconds per open tool | The shell |
+| At most 6 database calls of one open tool under way at a time; the rest wait | The shell |
+| At most 1,000 records in one answer | The database |
+| 8 seconds a call, then it is stopped | Supabase's own limit for signed-in calls |
+| Records per space (the quota) | The database |
+| Exports read 1,000 at a time, one after the other | The Data window |
+| A tool that misbehaves is switched off by its manager or IT; the others carry on | Admin pages |
+
 ## Why this way
 - **Functions only** makes the API small enough to read in an afternoon, and makes "what can a signed-in person do" a finite list.
 - **Empty search path** closes a classic way to hijack owner-rights functions.
@@ -66,4 +79,4 @@ Only in two places: the table maker and the row service. Both follow the same th
 ## Considered and not done
 - **Exposing tables with row policies** (the usual Supabase way): quicker to build, but every table, column and policy becomes API surface, and tables made by tile admins would each need generated policies. Rejected.
 - **Migrations run by a pipeline**: needs a secret in a pipeline. For a demo, the owner pasting a file he has read is safer. The target has a pipeline.
-- **One database per space**: the target design. In the demo, separation is by schema and by the function checks.
+- **One database per space** (owner's question, 2026-12-01): not the default, here or on IT's platform. One database is faster (the right check and the data change are one call, no hop to a second server), more reliable (a change and its audit line are saved together or not at all; one backup and one restore always agree on who may see what) and safer (one place to watch). Separation already holds by schema, row rules and the functions. A space moves to a database of its own only for a written reason: a law that keeps a country's data apart, or a department's confidentiality rule. Tools would not notice: they only talk to `dame.js`.

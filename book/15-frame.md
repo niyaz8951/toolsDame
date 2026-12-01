@@ -46,7 +46,7 @@ In words: the tool's own inline code and styles may run; pictures and fonts only
 | `download` | Saves a file the tool made: only xlsx, xlsm, csv, txt, json, pdf, png, jpg, jpeg, docx, pptx, xml, md; 100 MB; 20 a minute |
 | `error` | The tool's own script error, as text, shown in a strip (details to managers only) |
 
-Anything else is refused. Every message is checked: known action, well-formed names, capped sizes, and at most 300 requests in 10 seconds.
+Anything else is refused. Every message is checked: known action, well-formed names, capped sizes, and at most 300 requests in 10 seconds. At most **6 database calls of one open tool are under way at a time**; the rest wait their turn (2026-12-01). Without that line one browser could keep a few hundred calls open at once and fill the database's small pool of connections, so that every other person waits.
 
 ## What the tool can never do, and why
 | It cannot | Because |
@@ -59,7 +59,7 @@ Anything else is refused. Every message is checked: known action, well-formed na
 | Leave a program on the PC | Saving goes through the shell's list of file kinds |
 
 ## The hostile-tool test
-`tests/browser/fixtures/hostile/index.html` is a tool written to attack: 33 attempts (origin, storage, the page above, fetch, XHR, images, scripts, style sheets, web sockets, event streams, beacons, workers, nested frames, pop-ups, form targets, moving the page, abusing the line, file drops, a flood). The test uploads it, makes it live, opens it as a real person, and checks every attempt was blocked. It was also run once with the seal loosened on purpose, to prove it then fails.
+`tests/browser/fixtures/hostile/index.html` is a tool written to attack: 37 attempts (origin, storage, the page above, fetch, XHR, images, scripts, style sheets, web sockets, event streams, beacons, workers, nested frames, pop-ups, form targets, moving the page, abusing the line, naming another space and tool five ways, asking for sixteen tables of the platform and of other tools, file drops, a flood that really reaches the database). The test also reads every call that reached the database and checks each was for the tool itself, live, and counts how many were under way at once (at most 6; without the line it was over 200). The test uploads it, makes it live, opens it as a real person, and checks every attempt was blocked. It was also run once with the seal loosened on purpose, to prove it then fails.
 
 ## Known limits
 1. **A tool can draw anything**, also a false "sign in again" box. It cannot send what is typed anywhere. People must know: the site never asks for a password inside a tool. Review before go-live is planned.

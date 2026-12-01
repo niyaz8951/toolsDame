@@ -8,7 +8,7 @@ Everything that is weaker than a production system, in one place, with what clos
 - Anyone could ask for access > email domains set by IT.
 - Sign-ins were not audited > they are.
 - A tool could start any download > saving goes through the shell with a list of file kinds.
-- A tool could flood the database > 300 requests in 10 seconds.
+- A tool could flood the database > 300 requests in 10 seconds; and (2026-12-01) at most 6 of its calls under way at a time, so it cannot fill the database's connections.
 - A tool whose code failed showed a blank page > its manager sees the error in words.
 - An empty date from a form was refused > saved as "no value".
 
