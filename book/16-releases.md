@@ -20,6 +20,12 @@ Contract 6: upload, check, preview, make live, roll back. A version never change
 6. **Make live.** `dame_version_make_live` moves the live pointer. Two presses on the page. Refused unless every page passed today's rules, or an IT admin let a held version through; a version checked with older rules is checked again first, by the page itself.
 7. **Roll back** is "make live" of an older version. On screen (F-91W review, 2026-11-30) it is one button, **Undo last change**, which makes the version before the live one live again; the list of all versions is folded away and shown from the second version on. Every version is kept. Each version records what its page uses (tables and fields); a field or table retired since comes back with its values when the older version is made live, and a version whose field was deleted for good is refused in words.
 
+## Download the code (2026-12-04)
+- **Download the code** on the tool's admin page gives the live version (before the first go-live, the preview) as `<tool>-v<n>.zip`; **Download** in All versions gives any older one.
+- The browser reads the version's pages from the store with the read rule below (whoever looks after the tool reads every version), proves each against its fingerprint and packs them into a zip itself. A page that does not match is not downloaded.
+- The way back is the normal upload ("I have an HTML page"): the guard's check, the preview, Make live. There is no editing on the site and no code shown on it.
+- No database function, no new right, no audit line: the button reads only what its user could already read.
+
 ## The file store's rule
 The bucket is private. Two policies exist, both a single question to the database, `dame_file_allowed(path, action)`:
 - **Read**: the caller manages the tool; or the version is `ready`, is the tool's live version, and the caller has the tool.
@@ -50,4 +56,6 @@ The file store and the database are two systems. The fingerprint recorded at ann
 ## Considered and not done
 - **Storing scripts, styles and pictures as separate files**: the sealed frame would then need a way to load them, which means a hole in the policy. Rejected.
 - **Letting a version be patched**: rejected; a fix is a new version.
+- **Showing and editing the code on the site** (2026-12-04): the owner chose download only. Showing untrusted code on the admin page, where the session is, is the riskiest screen a site can have; an editor would be a second way to make a version, beside the upload. Download, change at home, upload.
+- **Keeping a copy of the files as uploaded** next to the packed pages: the packed page uploads again unchanged, and a copy would need a database change. Not done.
 - **A second person approving before go-live**: wanted, planned, not built. Today a manager can publish alone; the frame is what limits the damage.

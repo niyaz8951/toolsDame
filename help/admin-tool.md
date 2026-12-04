@@ -34,6 +34,15 @@ Press **Improve this tool** and say what you want to change.
 - **Change a field that is there**: you land on **Data**; press the field's name.
 - **Change how the tool works or looks**: describe it, download the instructions for the AI (your tool's page is inside), and bring the new page back. Until you make it live, people use the tool as it is.
 
+## Download the code
+**Download the code** (beside Open the tool) gives you the page people use as a zip, named after the tool and the version. **All versions** has a **Download** button for every older version.
+1. Open the zip on your computer and change the page (yourself, or with the approved AI).
+2. Come back here, choose **I have an HTML page** and bring the zip or the page.
+3. It is checked like any upload. Write in **What changed** what you did: it shows in All versions.
+4. Try the preview, then press **Make live**. Until then people keep the tool as it is.
+
+The zip holds the pages exactly as they were checked and stored. A tool made of several files comes back as one page per page, with its styles, scripts and pictures written inside.
+
 ## The guide inside the page
 The AI writes the usage guide into the page itself. At the upload it becomes the tool's guide, so people see it behind the information button (i). It is folded under **Usage guide** at the end of Build, where you can read or change it. A guide you wrote yourself is never replaced without your press: **Use the page's guide**.
 

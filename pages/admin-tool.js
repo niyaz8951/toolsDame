@@ -1,5 +1,5 @@
 /*
- * pages/admin-tool.js - the tool admin page: Build (the builder, versions, usage guide), Access
+ * pages/admin-tool.js - the tool admin page: Build (the builder, versions and their download, usage guide), Access
  * (people, managers, spaces); History is one window (ui.history). The Data part (the tables drawn as sheets) is its own file,
  * pages/admin-tool-sheet.js, loaded just before this one.
  * Serves: contract 6 (Releases), 3 (Access), 7 (Audit), and 5 (Data) through
@@ -85,6 +85,11 @@
         goLive(v.version, back ? 'Rolled back: version ' + v.version + ' is live again.' : 'Version ' + v.version + ' is live. Everyone with the tool gets it now.');
       }));
     }
+    var get = ui.el('button', 'dame-btn hub-small', 'Download');
+    get.type = 'button';
+    get.setAttribute('aria-label', 'Download the code of version ' + v.version);
+    get.addEventListener('click', function () { download(v.version, get); });
+    does.appendChild(get);
     ui.addRow(body, [v.version + (v.note ? ': ' + v.note : ''), ui.when(v.at), v.by, pills, does]);
   }
 
@@ -162,6 +167,7 @@
     isLive = state.live !== null;
     // The page people use (or, before the first go-live, the preview): "Improve this tool" works on it.
     builtVersion = state.live !== null ? state.live : state.preview;
+    $('ver-download').hidden = builtVersion === null;
     if (!way) { show(); }
     var body = ui.clear($('versions'));
     state.versions.forEach(function (v) { versionRow(body, v, state); });
@@ -239,6 +245,105 @@
       await load().catch(function () {});
       ui.sayError($('msg'), err);
     }
+    $('msg').scrollIntoView({ block: 'nearest' });
+  }
+
+  // ------------------------------------------------------------------ download the code (owner, 2026-12-04)
+  // A version's stored pages as one zip, so a manager can change them on his own computer and bring
+  // the zip back with "I have an HTML page": the same check, preview and Make live as any upload.
+  // There is no editing on the site. The store already lets whoever looks after the tool read every
+  // version (dame_file_allowed, db/06_releases.sql); this adds no right and no database call. The
+  // pages are read as bytes and packed: nothing in them is shown or run on this page. Each page is
+  // proved against the fingerprint fixed at upload, so the zip is exactly what was checked.
+
+  var CRC_TABLE = null;
+  function crc32(bytes) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n += 1) {
+        var c = n;
+        for (var k = 0; k < 8; k += 1) { c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; }
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < bytes.length; i += 1) { crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8); }
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  // The browser's own packing; where it has none, the file is stored as it is (a zip allows both).
+  async function deflate(bytes) {
+    if (typeof CompressionStream !== 'function') { return null; }
+    try {
+      var stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // A plain zip, as a computer's "compress" makes it: files = [{ name, bytes }], all at the top.
+  async function zipOf(files) {
+    var now = new Date();
+    var time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+    var date = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+    var parts = [];
+    var central = [];
+    var at = 0;
+    var dirSize = 0;
+    for (var i = 0; i < files.length; i += 1) {
+      var name = new TextEncoder().encode(files[i].name);
+      var raw = files[i].bytes;
+      var packedBytes = await deflate(raw);
+      var method = packedBytes && packedBytes.length < raw.length ? 8 : 0;
+      var data = method === 8 ? packedBytes : raw;
+      var crc = crc32(raw);
+      var head = new DataView(new ArrayBuffer(30));
+      head.setUint32(0, 0x04034b50, true); head.setUint16(4, 20, true); head.setUint16(6, 0x0800, true);
+      head.setUint16(8, method, true); head.setUint16(10, time, true); head.setUint16(12, date, true);
+      head.setUint32(14, crc, true); head.setUint32(18, data.length, true); head.setUint32(22, raw.length, true);
+      head.setUint16(26, name.length, true);
+      var cen = new DataView(new ArrayBuffer(46));
+      cen.setUint32(0, 0x02014b50, true); cen.setUint16(4, 20, true); cen.setUint16(6, 20, true); cen.setUint16(8, 0x0800, true);
+      cen.setUint16(10, method, true); cen.setUint16(12, time, true); cen.setUint16(14, date, true);
+      cen.setUint32(16, crc, true); cen.setUint32(20, data.length, true); cen.setUint32(24, raw.length, true);
+      cen.setUint16(28, name.length, true); cen.setUint32(42, at, true);
+      parts.push(head.buffer, name, data);
+      central.push(cen.buffer, name);
+      at += 30 + name.length + data.length;
+      dirSize += 46 + name.length;
+    }
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, dirSize, true); end.setUint32(16, at, true);
+    return new Blob(parts.concat(central, [end.buffer]), { type: 'application/zip' });
+  }
+
+  async function download(version, button) {
+    var v = ((lastState && lastState.versions) || []).filter(function (x) { return x.version === version; })[0];
+    if (!v) { ui.say($('msg'), 'This version was not found. Reload the page.', 'warn'); return; }
+    var name = tool + '-v' + version + '.zip';
+    if (button) { button.disabled = true; }
+    ui.say($('msg'), 'Packing version ' + version + '. A moment, please.', '');
+    try {
+      var files = [];
+      for (var i = 0; i < v.files.length; i += 1) {
+        var bytes = new Uint8Array(await api.fileBytes(space + '/' + tool + '/' + version + '/' + v.files[i].name));
+        var sha = Array.prototype.map.call(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)),
+          function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        if (sha !== v.files[i].sha256) {
+          throw { name: 'DameError', message: 'The stored page ' + v.files[i].name + ' of version ' + version + ' is not the one that was uploaded. Nothing was downloaded. Tell an IT admin.' };
+        }
+        files.push({ name: v.files[i].name, bytes: bytes });
+      }
+      saveFile(name, await zipOf(files), 'application/zip');
+      ui.say($('msg'), 'The file ' + name + ' is in your downloads: the ' + (files.length === 1 ? 'page' : files.length + ' pages') +
+        ' of version ' + version + '. To change the tool: open the zip, change the page, and bring the zip (or the page) back here with ' +
+        '"I have an HTML page". It is checked like any upload, and people keep the tool as it is until you press Make live.', 'ok');
+    } catch (err) {
+      ui.sayError($('msg'), err);
+    }
+    if (button) { button.disabled = false; }
     $('msg').scrollIntoView({ block: 'nearest' });
   }
 
@@ -549,8 +654,8 @@
     }
   }
 
-  function saveFile(name, content) {
-    var url = URL.createObjectURL(new Blob([content], { type: 'text/markdown' }));
+  function saveFile(name, content, type) {
+    var url = URL.createObjectURL(new Blob([content], { type: type || 'text/markdown' }));
     var a = ui.el('a');
     a.href = url;
     a.download = name;
@@ -1328,6 +1433,7 @@
       $('imp-pre').hidden = !$('imp-pre').hidden;
     });
     $('imp-page').addEventListener('click', function () { saveFile(tool + '-index.html', builtPage); });
+    $('ver-download').addEventListener('click', function () { download(builtVersion, $('ver-download')); });
     $('go-ai').addEventListener('click', function () { begin('ai'); });
     $('go-own').addEventListener('click', function () { begin('own'); });
     $('wz-next').addEventListener('click', next);

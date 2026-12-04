@@ -2,6 +2,18 @@
 
 Newest first. One entry per delivery: what changed, what the owner must do.
 
+## 2026-12-04 - Download the code of any version
+Owner, 2026-12-04: managers should be able to take a tool's code, change it on their own computer and make it live through the existing process; "lets just allow download ... that should be enough". Reasons: DECISIONS, "download the code".
+- **Download the code** on the tool's admin page, beside Open the tool: the live version (or the preview, before anything is live) as `<tool>-v<n>.zip`. **Download** on every row of All versions, for any older version.
+- The zip holds the version's stored pages at the top, each proved against the fingerprint fixed at upload: what is in the zip is exactly what was checked and runs. A page changed behind the site is not downloaded; the person is told to tell IT.
+- After the download the page says how to bring it back: change the page, then "I have an HTML page" with the zip or the page. Same check, preview and Make live as any upload; people keep the tool as it is until Make live.
+- The note of an upload is now asked as **What changed** (it was "Note for this version") and shown in All versions, so the list reads as a history.
+- Who: whoever looks after the tool (its managers, the space admins, IT), the same people the file store already lets read every version. Members and the keepers of another space do not reach the tool admin page.
+- **No database change**: no new function, no new right, no SQL to paste. The zip is made in the browser with its own packing (no library).
+- Tests: `phase3.mjs`, desktop and 390 px: the button, the live version downloaded with both pages, each page byte for byte the stored one, any older version from the list, the site reads its own zip back, a zip changed at home passes the check and becomes the preview while readers keep the live tool, What changed in the list, a reader cannot read an older page, a tampered page is not downloaded. `phase0`, `f91w`, `journey`, `guard`, `phase4`, `shares` pass as before.
+- Files: `admin/tool.html`, `pages/admin-tool.js`, `help/admin-tool.md`, `tests/browser/phase3.mjs`, `tests/README.md`, docs (DECISIONS, STATUS, CHANGELOG), the site book (`16-releases.md`, `10-notes.md`).
+- **SQL to paste**: none. `db/upgrade-9-guard.sql` is still waiting from the last delivery.
+
 ## 2026-12-01 - The guard: the site checks every page itself, and watches live tools
 Owner, 2026-12-01: "yes make it in one phase ... built best ideas now and let IT master it, but we must ensure things and guidelines are in place". Reasons: DECISIONS, "the guard".
 - **The database checks every page** before a version is closed (`dame_version_scan`): from the page's text, after proving it is the stored file (SHA-256 and size). Refused: never closed, never live. Held: the preview, waits for IT. `dame_version_seal` refuses a page that was not checked; `dame_version_make_live` refuses a version that did not pass today's rules (`core.version_may_go_live`). 18 rules, one list (`core.guard_rules`).

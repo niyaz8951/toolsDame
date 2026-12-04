@@ -2,6 +2,9 @@
 
 The running log of the site. Newest first. Every change to the site adds a line here and updates the chapter it touches.
 
+## 2026-12-04 (download the code)
+- **Download the code** of any version of a tool, as a zip of its pages, for whoever looks after the tool. It is changed on the person's own computer and comes back through the normal upload: check, preview, Make live. No viewer or editor on the site, no database change. The upload's note is now "What changed". Chapter touched: Uploads and versions.
+
 ## 2026-12-01 (the guard)
 - **The database checks every page itself** before it can go live, from the page's own text proven to be the stored file: 18 rules; a page that calls out, stores in the browser or reaches for the site is refused and never goes live; a page that hides what its code does waits for an IT admin to read it (never the one who uploaded it). Nothing goes live that did not pass today's rules; older versions are checked again first, by the page itself, and IT has "Check them now".
 - **The database watches live tools**: too many changes a minute are refused; bulk deletions or overwrites of other people's records pause the tool for everyone until IT starts it again; deleted records are kept 30 days and put back with one press.

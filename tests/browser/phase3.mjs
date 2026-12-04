@@ -12,7 +12,8 @@
  * Run:         node tests/browser/phase3.mjs        (exit code 0 = all passed)
  */
 import { readFile, mkdir } from 'node:fs/promises';
-import { deflateRawSync } from 'node:zlib';
+import { deflateRawSync, inflateRawSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -85,6 +86,35 @@ function zip(files, folder) {
   end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(at, 16);
   return Buffer.concat([...parts, dir, end]);
 }
+
+// Reads a zip the site made: { name: bytes }. Also proves its form: every entry's size and CRC.
+function unzip(buf) {
+  const out = {};
+  let end = buf.length - 22;
+  while (end >= 0 && buf.readUInt32LE(end) !== 0x06054b50) { end -= 1; }
+  if (end < 0) { throw new Error('no end record'); }
+  const count = buf.readUInt16LE(end + 10);
+  let at = buf.readUInt32LE(end + 16);
+  for (let i = 0; i < count; i += 1) {
+    if (buf.readUInt32LE(at) !== 0x02014b50) { throw new Error('bad central record'); }
+    const method = buf.readUInt16LE(at + 10);
+    const crc = buf.readUInt32LE(at + 16);
+    const csize = buf.readUInt32LE(at + 20);
+    const size = buf.readUInt32LE(at + 24);
+    const nlen = buf.readUInt16LE(at + 28);
+    const local = buf.readUInt32LE(at + 42);
+    const name = buf.subarray(at + 46, at + 46 + nlen).toString('utf8');
+    if (buf.readUInt32LE(local) !== 0x04034b50) { throw new Error('bad local record'); }
+    const start = local + 30 + buf.readUInt16LE(local + 26) + buf.readUInt16LE(local + 28);
+    const raw = buf.subarray(start, start + csize);
+    const data = method === 8 ? inflateRawSync(raw) : Buffer.from(raw);
+    if (data.length !== size || crc32(data) !== crc) { throw new Error('size or CRC wrong for ' + name); }
+    out[name] = data;
+    at += 46 + nlen + buf.readUInt16LE(at + 30) + buf.readUInt16LE(at + 32);
+  }
+  return out;
+}
+const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 
 // ------------------------------------------------------------------ the run
 
@@ -295,6 +325,52 @@ async function run(width, height, label) {
     check(/rolled back/.test(await di.page.textContent('#audit tr >> nth=0')) && /version 2 > 1/.test(await di.page.textContent('#audit tr >> nth=0')), T + 'the roll back is at the top of the tool\'s audit');
     await di.page.keyboard.press('Escape');
     await shot(di.page, '4-versions');
+
+    // --- download the code, change it elsewhere, bring it back (owner, 2026-12-04)
+    const stored = await di.page.evaluate(() => window.DameApi.rpc('dame_versions_list', { p_space: 'lab', p_tool: 'hello' }));
+    const fingerprints = (n) => Object.fromEntries(stored.versions.find((v) => v.version === n).files.map((x) => [x.name, x.sha256]));
+    check(await di.page.locator('#ver-download').isVisible(), T + 'a built tool offers Download the code beside Open the tool');
+    let dlWait = di.page.waitForEvent('download');
+    await di.page.click('#ver-download');
+    let dlFile = await dlWait;
+    let zipped = unzip(await readFile(await dlFile.path()));
+    await said(di.page, 'hello-v1.zip is in your downloads');
+    check(dlFile.suggestedFilename() === 'hello-v1.zip' && Object.keys(zipped).sort().join(',') === 'about.html,index.html', T + 'it downloads the live version as hello-v1.zip with its two pages at the top');
+    check(Object.entries(fingerprints(1)).every(([n, h]) => zipped[n] && sha256(zipped[n]) === h), T + 'each page in the zip is byte for byte the page that was checked and stored');
+    check(/I have an HTML page/.test(await di.page.textContent('#msg')), T + 'the page says how to bring it back');
+    const asDownloaded = await readFile(await dlFile.path());
+    await upload(di.page, [{ name: 'hello-v1.zip', mimeType: 'application/zip', buffer: asDownloaded }]);
+    check(/The check passed/.test(await di.page.textContent('#up-report')), T + 'the site reads its own zip back as it was downloaded');
+    await di.page.click('#wz-restart');
+    dlWait = di.page.waitForEvent('download');
+    await di.page.click('#versions tr:has(td:text-is("2: second")) button:text-is("Download")');
+    dlFile = await dlWait;
+    zipped = unzip(await readFile(await dlFile.path()));
+    check(dlFile.suggestedFilename() === 'hello-v2.zip' && /version two/.test(zipped['index.html'].toString()) && sha256(zipped['index.html']) === fingerprints(2)['index.html'], T + 'any version in All versions downloads, not only the live one');
+    const changed = Object.entries(zipped).map(([name, buffer]) => ({ name, buffer: name === 'index.html' ? Buffer.from(buffer.toString().replace('version two', 'version three, changed at home')) : buffer }));
+    const back = zip(changed, 'hello-v2');
+    await upload(di.page, [{ name: 'hello-v2.zip', mimeType: 'application/zip', buffer: back }], 'changed at home');
+    check(/The check passed/.test(await di.page.textContent('#up-report')) && await di.page.locator('#up-send').isEnabled(), T + 'the downloaded zip, changed, passes the check again');
+    await di.page.click('#up-send');
+    await said(di.page, 'Version 3 is uploaded and is the preview');
+    await openTool(di.page, 'hello', '&preview=1');
+    f = await sealed(di.page, 'h1:has-text("version three, changed at home")');
+    check(true, T + 'the changed page is the preview');
+    await openTool(cy.page, 'hello');
+    f = await sealed(cy.page, 'h1');
+    check((await f.textContent('h1')) === 'Hello tool', T + 'readers keep the live version until Make live');
+    await di.page.goto(SITE + 'admin/tool.html?space=lab&tool=hello');
+    await di.page.waitForSelector('#body:not([hidden])');
+    check(/3: changed at home/.test(await di.page.textContent('#versions')), T + 'All versions shows what changed');
+    const theirs = await cy.page.evaluate(() => window.DameApi.fileBytes('lab/hello/2/index.html').then(() => 'READ', (e) => e.code));
+    check(theirs === 'file', T + 'a reader cannot read an older version\'s page (' + theirs + ')');
+    {
+      mock.tamper('lab/hello/2/index.html', '<!doctype html><html><body>changed behind the site</body></html>');
+      const before = downloads.length;
+      await di.page.click('#versions tr:has(td:text-is("2: second")) button:text-is("Download")');
+      await di.page.waitForSelector('#msg.hub-bad, #msg.hub-warn');
+      check(/is not the one that was uploaded/.test(await di.page.textContent('#msg')) && downloads.length === before, T + 'a stored page changed behind the site is not downloaded');
+    }
 
     // --- a stored file changed behind the platform's back is not run
     mock.tamper('lab/hello/1/index.html', '<!doctype html><html><body><h1 id="evil">changed</h1></body></html>');

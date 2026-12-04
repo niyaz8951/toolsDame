@@ -2,7 +2,8 @@
 
 The full history of every delivery is in `docs/CHANGELOG.md`; the reasons are in `docs/DECISIONS.md`. This page says only where things stand now.
 
-## Where we are (2026-12-01)
+## Where we are (2026-12-04)
+- **Download the code** (2026-12-04, owner's go, one item past the freeze): on the tool's admin page, any version as a zip of its pages; changed on the person's computer and brought back through the normal upload. Screens only, no database change. DECISIONS "download the code".
 - **One upgrade file is waiting: `db/upgrade-9-guard.sql`** (the guard). Until the owner runs it, the live database is the keepers version (`db/check.sql` says no on it, by design). `db/` holds the final files `01` to `11`, `install.sql`, `check.sql` and this one upgrade file.
 - **The guard is built** (2026-12-01, owner's go for one phase): the database checks every page itself before it can go live, holds code that hides what it does for IT, watches what a live tool does to the data and pauses it, keeps deleted records 30 days, and the shell stops a misbehaving tool on one screen. SECURITY "The guard"; DECISIONS.
 - **Everything in the site book's "Built" list is in the repo and tested locally**: twenty-two SQL test files, twelve browser tests (desktop and 390 px), the hostile-tool test, the guard's rule lists (`tests/guard-rules.mjs`), the upgrade (`tests/sql/upgrade-check.mjs`), the journey of a normal user (`docs/JOURNEY.md`), the F-91W measure (`tests/browser/f91w.mjs`).
